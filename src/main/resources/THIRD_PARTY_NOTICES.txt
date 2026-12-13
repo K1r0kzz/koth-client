@@ -1,0 +1,16 @@
+Optional companion mod (not included; KOTH's Accounts button appears when it is installed):
+
+In-Game Account Switcher (IAS), by VidTu and contributors
+  License: GNU Lesser General Public License v3.0 or later
+  Source:  https://github.com/The-Fireplace-Minecraft-Mods/In-Game-Account-Switcher
+  Mod page: https://modrinth.com/mod/in-game-account-switcher
+
+Fonts (in assets/kothclient/font, each with its license file):
+
+Inter, by The Inter Project Authors
+  License: SIL Open Font License 1.1 (ofl.txt)
+  Source:  https://github.com/rsms/inter
+
+DM Sans, by The DM Sans Project Authors (used by the ArrayList)
+  License: SIL Open Font License 1.1 (dmsans-ofl.txt)
+  Source:  https://github.com/googlefonts/dm-fonts

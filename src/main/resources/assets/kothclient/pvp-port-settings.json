@@ -1,0 +1,7050 @@
+[
+  {
+    "name": "Auto Pearl Catch",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Auto Aim",
+        "check",
+        true,
+        "Aims the pearl and the wind charge for you."
+      ],
+      [
+        "Silent Aim",
+        "check",
+        true,
+        "Aims server-side only; your camera doesn't move."
+      ],
+      [
+        "High Delay",
+        "range",
+        [
+          2.0,
+          2.0
+        ],
+        "Ticks to wait after the high pearl before the wind charge.",
+        0.0,
+        10.0,
+        1
+      ],
+      [
+        "Retry",
+        "check",
+        true,
+        "Tries again if the catch fails."
+      ],
+      [
+        "Switch Back",
+        "check",
+        true,
+        "Switches back to the slot you held before."
+      ],
+      [
+        "High Pearl Catch",
+        "key",
+        "-1",
+        "Throws a high pearl and catches it with a wind charge."
+      ],
+      [
+        "Low Pearl Catch",
+        "key",
+        "-1",
+        "Throws a low pearl and catches it with a wind charge."
+      ],
+      [
+        "Instant Pearl Catch",
+        "key",
+        "-1",
+        "Throws the pearl and the wind charge right away."
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "engine.PearlCatch"
+  },
+  {
+    "name": "Auto Re Mace",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Rotation Smoothing",
+        "number",
+        0.5,
+        "Scales the re-aim rotation speed (x). Lower = slower, more human.",
+        0.0,
+        2.0,
+        0.1
+      ],
+      [
+        "Above Them",
+        "number",
+        30.0,
+        "Aims this far above the target when re-macing (degrees).",
+        0.0,
+        100.0,
+        1
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.AutoReMace"
+  },
+  {
+    "name": "Breach Swap",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Chance",
+        "number",
+        100.0,
+        "Rolls this chance on each Breach swap opportunity (%).",
+        0.0,
+        100.0,
+        1
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.BreachSwap"
+  },
+  {
+    "name": "Diagonal Pearl Catch",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Trajectory",
+        "Trajectory simulates a perfect intercept; Macro throws on a fixed delay.",
+        [
+          "Trajectory",
+          "Macro"
+        ]
+      ],
+      [
+        "Wind Charge Delay",
+        "number",
+        100.0,
+        "Waits this long between the pearl and the wind charge (ms).",
+        10.0,
+        300.0,
+        1
+      ],
+      [
+        "Silent Aim",
+        "check",
+        true,
+        "Uses the computed angle server-side; your camera never moves."
+      ],
+      [
+        "Max Yaw Delta",
+        "number",
+        180.0,
+        "Caps silent aim at this yaw offset (degrees). 180 = no cap.",
+        10.0,
+        180.0,
+        1
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.DiagonalPearlCatch"
+  },
+  {
+    "name": "Elytra Wind Charge",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.ElytraWindCharge"
+  },
+  {
+    "name": "Fast Pearl Catch",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Swap",
+        "Swap switches hotbar slots between the two throws. Offhand swap-hands the wind charge into your offhand first, then throws pearl (mainhand) and wind charge (offhand) back-to-back with no slot swap between them — faster — then restores your original offhand item.",
+        [
+          "Swap",
+          "Offhand"
+        ]
+      ],
+      [
+        "Pearl Angle",
+        "number",
+        48.0,
+        "Pearl throw angle above horizontal (degrees), along your view direction. 90 = straight up (classic Auto Pearl Catch); lower = flatter and farther forward.",
+        0.0,
+        90.0,
+        1
+      ],
+      [
+        "Offhand Pearl Angle",
+        "number",
+        70.0,
+        "Pearl throw angle above horizontal (degrees) in Offhand mode. Steeper keeps the pearl closer above you so the offhand wind charge meets it sooner.",
+        0.0,
+        90.0,
+        1
+      ],
+      [
+        "Offhand Wind Charge Angle",
+        "number",
+        66.0,
+        "Wind charge throw angle above horizontal (degrees) in Offhand mode. Tune against Offhand Pearl Angle to control where the intercept happens — steeper meets the pearl earlier/closer.",
+        0.0,
+        90.0,
+        1
+      ],
+      [
+        "Wind Charge Angle",
+        "number",
+        40.0,
+        "Wind charge throw angle above horizontal (degrees). Tune relative to the pearl angle to control where the intercept happens — steeper meets the pearl earlier/closer, shallower later/farther.",
+        0.0,
+        90.0,
+        1
+      ],
+      [
+        "Swap Back",
+        "check",
+        true,
+        "Returns to your original hotbar slot right after the wind charge throw, so you land holding what you had at enable (e.g. mace)."
+      ],
+      [
+        "Legit Rotate",
+        "check",
+        false,
+        "Moves your real camera instead of snapping server-side. Swap mode only."
+      ],
+      [
+        "Smoothing",
+        "number",
+        0.5,
+        "Scales the camera rotation speed (x). Lower = slower, more human.",
+        0.1,
+        2.0,
+        0.01
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.FastPearlCatch"
+  },
+  {
+    "name": "Key Wind Charge",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Normal",
+        "Normal switches your hotbar; Silent swaps server-side only.",
+        [
+          "Normal",
+          "Silent"
+        ]
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          10.0,
+          30.0
+        ],
+        "Waits a random time in this range between actions (ms).",
+        0.0,
+        50.0,
+        1
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.KeyWindCharge"
+  },
+  {
+    "name": "Mace Pot",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Delay",
+        "number",
+        300.0,
+        "Waits this long between potion throws (ms).",
+        50.0,
+        300.0,
+        1
+      ],
+      [
+        "Auto Disable",
+        "check",
+        false,
+        "Turns the module off after potting."
+      ],
+      [
+        "Pitch",
+        "number",
+        70.0,
+        "Throws potions at this pitch (degrees).",
+        50.0,
+        90.0,
+        0.5
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.MacePot"
+  },
+  {
+    "name": "Mace Prediction",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Outline",
+        "Draws predictions as a box, an outline, or both.",
+        [
+          "Box",
+          "Outline",
+          "Both"
+        ]
+      ],
+      [
+        "Predict Air Path",
+        "check",
+        true,
+        "Traces the target's airborne arc to its landing point."
+      ],
+      [
+        "Max Air Pred. Ticks",
+        "number",
+        100.0,
+        "Simulates the air path up to this many ticks ahead. Higher = more CPU.",
+        1.0,
+        500.0,
+        1
+      ],
+      [
+        "Air Path Color",
+        "color",
+        "#FFFF00FF",
+        "Sets the air path color."
+      ],
+      [
+        "Air Landing Color",
+        "color",
+        "#00FF00FF",
+        "Sets the air landing marker color."
+      ],
+      [
+        "Predict Ground Path",
+        "check",
+        true,
+        "Traces the target's on-ground movement ahead."
+      ],
+      [
+        "Ground Pred. Ticks",
+        "number",
+        6.0,
+        "Simulates the ground path this many ticks ahead.",
+        1.0,
+        15.0,
+        1
+      ],
+      [
+        "Ground Path Color",
+        "color",
+        "#0096FFFF",
+        "Sets the ground path color."
+      ],
+      [
+        "Range Circles",
+        "check",
+        true,
+        "Draws circles at current and predicted landing positions."
+      ],
+      [
+        "Circle Inner",
+        "color",
+        "#FF0000FF",
+        "Sets the inner circle color."
+      ],
+      [
+        "Circle Outer",
+        "color",
+        "#00FF00FF",
+        "Sets the outer circle color."
+      ],
+      [
+        "Circle Alpha",
+        "number",
+        255.0,
+        "Sets circle opacity (0–255).",
+        0.0,
+        255.0,
+        1
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.MacePrediction"
+  },
+  {
+    "name": "Pearl Wind Charge",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Auto Swap",
+        "check",
+        true,
+        "Switches to the pearl and wind charge for you."
+      ],
+      [
+        "Jump",
+        "check",
+        true,
+        "Jumps as the combo starts for extra height."
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.PearlWindCharge"
+  },
+  {
+    "name": "Wind No Fall",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Min Fall",
+        "number",
+        5.0,
+        "Only saves you from falls of at least this many blocks.",
+        3.0,
+        60.0,
+        0.5
+      ],
+      [
+        "Auto Aim",
+        "check",
+        true,
+        "Predicts where you will be and aims the wind charge at the ground under you. Off throws straight down."
+      ],
+      [
+        "Silent Aim",
+        "check",
+        true,
+        "Aims server-side only; your camera doesn't move."
+      ],
+      [
+        "Blast Height",
+        "number",
+        1.0,
+        "How high above the ground you should be when the blast hits you (blocks). The throw is timed for this.",
+        0.3,
+        2.0,
+        0.1
+      ],
+      [
+        "Pre Rotate",
+        "check",
+        false,
+        "Sends the aim rotation one tick before the throw, like a player turning first. Safer on strict servers."
+      ],
+      [
+        "Switch Back",
+        "check",
+        true,
+        "Switches back to the slot you held before."
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.WindNoFall"
+  },
+  {
+    "name": "Wind Pearl Launch",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Jump",
+        "check",
+        true,
+        "Jumps as the launch wind charge is thrown for extra height."
+      ],
+      [
+        "Launch Pitch",
+        "number",
+        90.0,
+        "Angle of the launch wind charge. 90 throws it straight down for the most height; lower launches you forward.",
+        45.0,
+        90.0,
+        1
+      ],
+      [
+        "Pearl Throw Delay",
+        "number",
+        8.0,
+        "Ticks after the launch before the pearl is thrown (at least 10, the wind charge cooldown).",
+        0.0,
+        20.0,
+        1
+      ],
+      [
+        "Wind Charge Delay",
+        "number",
+        2.0,
+        "Ticks between the pearl and the catching wind charge (the combat engine's High Delay).",
+        1.0,
+        10.0,
+        1
+      ],
+      [
+        "Pearl Direction",
+        "select",
+        "Crosshair",
+        "Crosshair throws the pearl where you look; Straight Up throws it up.",
+        [
+          "Crosshair",
+          "Straight Up"
+        ]
+      ],
+      [
+        "Auto Aim",
+        "check",
+        true,
+        "The combat engine aims the catching wind charge at the pearl. Off throws it where you look."
+      ],
+      [
+        "Silent Aim",
+        "check",
+        true,
+        "Aims server-side only (the combat engine's Silent Aim); your camera doesn't move."
+      ],
+      [
+        "Switch Back",
+        "check",
+        true,
+        "Switches back to the slot you held before."
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.WindPearlLaunch"
+  },
+  {
+    "name": "Triple Tap",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Target Range",
+        "number",
+        6.0,
+        "Stops the combo when the target is farther than this (blocks).",
+        3.0,
+        10.0,
+        0.5
+      ],
+      [
+        "Action Delay",
+        "number",
+        1.0,
+        "Ticks between combo actions. 1 = one click per tick.",
+        0.0,
+        5.0,
+        1
+      ],
+      [
+        "Hit Cooldown",
+        "number",
+        0.9,
+        "Sword charge needed for the mid-air hit (0-1).",
+        0.0,
+        1.0,
+        0.05
+      ],
+      [
+        "Pop Crystals",
+        "number",
+        2.0,
+        "Crystals placed under the target for the totem pops.",
+        1.0,
+        2.0,
+        1
+      ],
+      [
+        "Pop Delay",
+        "number",
+        10.0,
+        "Ticks between the pop crystal breaks. 10 waits out their hurt time so each blast can pop a totem.",
+        1.0,
+        20.0,
+        1
+      ],
+      [
+        "Min Damage",
+        "number",
+        6.0,
+        "A pop crystal must deal at least this much damage to the target.",
+        0.0,
+        20.0,
+        0.5
+      ],
+      [
+        "Max Self Damage",
+        "number",
+        8.0,
+        "Never uses a crystal spot that would deal you more than this.",
+        0.0,
+        20.0,
+        0.5
+      ],
+      [
+        "Anti Suicide",
+        "check",
+        true,
+        "Never uses a crystal spot that could kill you."
+      ],
+      [
+        "Players Only",
+        "check",
+        true,
+        "Only starts the combo on players."
+      ],
+      [
+        "Only With Sword",
+        "check",
+        true,
+        "Only starts the combo when you hit with a sword."
+      ],
+      [
+        "Silent Aim",
+        "check",
+        true,
+        "Aims server-side only (the combat engine's Silent Aim); your camera doesn't move."
+      ],
+      [
+        "Pre Rotate",
+        "check",
+        false,
+        "Turns one tick before every click, like a player turning first. Safer on strict servers, one tick slower per action."
+      ],
+      [
+        "Switch Back",
+        "check",
+        true,
+        "Goes back to the slot you held when the combo ends."
+      ],
+      [
+        "Render",
+        "check",
+        true,
+        "Shows the obsidian spots the combo uses."
+      ],
+      [
+        "Color",
+        "color",
+        "#E03A3A",
+        "Color of the shown spots."
+      ]
+    ],
+    "modes": [
+      "crystal",
+      "sword"
+    ],
+    "source": "mace.TripleTap"
+  },
+  {
+    "name": "Speed",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "MinemenClub",
+        "How the speed is gained. Legit only optimizes your own movement.",
+        [
+          "MinemenClub",
+          "Legit",
+          "Grim Entity",
+          "Motion",
+          "Strafe"
+        ]
+      ],
+      [
+        "Strafe",
+        "number",
+        1.0,
+        "Strafe mode speed.",
+        0.01,
+        10.0,
+        0.01
+      ],
+      [
+        "Motion",
+        "number",
+        1.0,
+        "Motion mode speed.",
+        0.01,
+        10.0,
+        0.01
+      ],
+      [
+        "Boost",
+        "number",
+        0.1,
+        "Extra boost per step.",
+        0.01,
+        0.5,
+        0.01
+      ],
+      [
+        "Boat Boost",
+        "number",
+        0.5,
+        "Boost while in a boat.",
+        0.01,
+        0.75,
+        0.01
+      ]
+    ],
+    "modes": [],
+    "source": "engine.Speed"
+  },
+  {
+    "name": "Timer",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Timer",
+        "number",
+        1.0,
+        "Game speed multiplier (x). 1 = normal.",
+        0.5,
+        10.0,
+        0.05
+      ]
+    ],
+    "modes": [],
+    "source": "engine.Timer"
+  },
+  {
+    "name": "No Slow",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "vanilla",
+        "vanilla removes the slowdown; Grim uses a bypass for that anticheat.",
+        [
+          "vanilla",
+          "Grim"
+        ]
+      ],
+      [
+        "Delay Ticks",
+        "number",
+        2.0,
+        "Ticks after you start using an item before the slowdown is removed.",
+        0.0,
+        10.0,
+        1
+      ],
+      [
+        "Enable Sneak",
+        "check",
+        false,
+        "Also removes the sneaking slowdown."
+      ]
+    ],
+    "modes": [],
+    "source": "engine.NoSlow"
+  },
+  {
+    "name": "Fast Stairs",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [],
+    "modes": [],
+    "source": "engine.FastStairs"
+  },
+  {
+    "name": "Chest Stealer",
+    "category": "Utilities",
+    "icon": "⚙",
+    "settings": [
+      [
+        "Initial Delay",
+        "number",
+        150.0,
+        "Waits this long after opening the chest (ms).",
+        1.0,
+        1000.0,
+        1
+      ],
+      [
+        "Take Delay",
+        "number",
+        70.0,
+        "Waits this long between items (ms).",
+        1.0,
+        1000.0,
+        1
+      ],
+      [
+        "Close Delay",
+        "number",
+        50.0,
+        "Waits this long before closing the chest (ms).",
+        1.0,
+        1000.0,
+        1
+      ],
+      [
+        "Only Important",
+        "check",
+        false,
+        "Only takes useful PvP items."
+      ]
+    ],
+    "modes": [],
+    "source": "engine.ChestStealer"
+  },
+  {
+    "name": "Shield Drain",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Horizontal Target Dist",
+        "number",
+        5.0,
+        "Searches for shielders within this horizontal distance (blocks).",
+        0.0,
+        6.0,
+        0.1
+      ],
+      [
+        "Max Range",
+        "number",
+        4.5,
+        "Ignores targets beyond this distance (blocks).",
+        3.0,
+        6.0,
+        0.1
+      ],
+      [
+        "Min Fall Distance",
+        "number",
+        0.0,
+        "Drains only after falling this far (blocks). 0 = always.",
+        0.0,
+        50.0,
+        1
+      ],
+      [
+        "Only On Crosshair",
+        "check",
+        false,
+        "Drains only the player under your crosshair."
+      ],
+      [
+        "Require Mace",
+        "check",
+        true,
+        "Runs only while holding a mace; disables auto-swap."
+      ],
+      [
+        "Pause On Ground",
+        "check",
+        false,
+        "Stops draining when you touch the ground."
+      ],
+      [
+        "Clicks Per Tick",
+        "number",
+        2.0,
+        "Sends this many attacks per tick. 3 ≈ 60 CPS; 10 ≈ 200 CPS, blatant.",
+        1.0,
+        10.0,
+        1
+      ],
+      [
+        "Auto Swap",
+        "check",
+        true,
+        "Switches to a mace when you are not holding one."
+      ],
+      [
+        "Silent",
+        "check",
+        false,
+        "Returns to the previous slot once the target stops shielding."
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.ShieldDrain"
+  },
+  {
+    "name": "Short Wind Charge",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Legit",
+        "Legit rotates your real camera; Silent rotates server-side only.",
+        [
+          "Legit",
+          "Silent"
+        ]
+      ],
+      [
+        "Min Delay",
+        "range",
+        [
+          30.0,
+          50.0
+        ],
+        "Waits a random time in this range between actions (ms).",
+        0.0,
+        200.0,
+        1
+      ],
+      [
+        "Switch Back",
+        "check",
+        true,
+        "Returns to the previous slot after the throw."
+      ],
+      [
+        "Auto Jump",
+        "check",
+        true,
+        "Jumps as the wind charge is thrown."
+      ],
+      [
+        "Pitch 1",
+        "number",
+        40.0,
+        "Throws the wind charge at this pitch (degrees).",
+        30.0,
+        90.0,
+        1
+      ],
+      [
+        "Smoothing",
+        "number",
+        0.5,
+        "Scales the camera rotation speed (x). Lower = slower, more human.",
+        0.1,
+        2.0,
+        0.01
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.ShortWindCharge"
+  },
+  {
+    "name": "Wind Charge Aura",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Reach",
+        "number",
+        2.95,
+        "Attacks within this eye-to-hitbox distance (blocks). Server caps at 3.0.",
+        1.0,
+        3.0,
+        0.1
+      ],
+      [
+        "Humanized Aim",
+        "check",
+        true,
+        "Adds a small distance-scaled yaw/pitch jitter to the attack rotation so every hit doesn't ship the exact eye-vector angle. Same jitter KillAura uses; auto-scales spread by 1/distance and clamps pitch to ±89.9 for Grim BadPacketsN."
+      ],
+      [
+        "Max Yaw",
+        "number",
+        180.0,
+        "Caps rotations at this yaw offset from your view (degrees).",
+        0.0,
+        180.0,
+        1
+      ],
+      [
+        "In Air Only",
+        "check",
+        true,
+        "Only attacks wind charges while you are airborne."
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.WindChargeAura"
+  },
+  {
+    "name": "Extended Reach",
+    "category": "Combat",
+    "icon": "↑",
+    "settings": [
+      [
+        "Chance",
+        "number",
+        100.0,
+        "Rolls this chance on each extended-reach hit (%).",
+        0.0,
+        100.0,
+        1
+      ],
+      [
+        "Weapons",
+        "multi",
+        [
+          "Sword",
+          "Axe",
+          "Mace"
+        ],
+        "Extends reach for swords, axes, and/or maces.",
+        [
+          "Sword",
+          "Axe",
+          "Mace"
+        ]
+      ],
+      [
+        "Works With Triggerbot",
+        "check",
+        true,
+        "Lets Triggerbot fire on extended-reach targets."
+      ],
+      [
+        "Ride Reach",
+        "check",
+        false,
+        "Hits further while you are in a vehicle or the target rides something (Grim skips its reach check then)."
+      ],
+      [
+        "Ride Reach Range",
+        "number",
+        5.5,
+        "Ride Reach distance in blocks; capped just under the server limit.",
+        3.0,
+        5.9,
+        0.1
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "spear.ExtendedReach"
+  },
+  {
+    "name": "Instant Lunge",
+    "category": "Combat",
+    "icon": "↑",
+    "settings": [
+      [
+        "Swap Back",
+        "check",
+        true,
+        "Returns to the previous slot after the lunge."
+      ],
+      [
+        "Early Stab",
+        "check",
+        true,
+        "Stabs on the first tick the server accepts (up to 5 ticks before vanilla) and waits instead of sending a stab the server would drop."
+      ],
+      [
+        "Swap Back Delay",
+        "range",
+        [
+          20.0,
+          70.0
+        ],
+        "Waits a random time in this range before swapping back (ms).",
+        0.0,
+        300.0,
+        1
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "spear.InstantLunge"
+  },
+  {
+    "name": "Spear Damage Indicator",
+    "category": "Combat",
+    "icon": "↑",
+    "settings": [],
+    "modes": [
+      "mace"
+    ],
+    "source": "spear.SpearDamageIndicator"
+  },
+  {
+    "name": "Spear Mace Double Tap",
+    "category": "Combat",
+    "icon": "↑",
+    "settings": [
+      [
+        "Trigger Fall Distance",
+        "number",
+        3.0,
+        "Swaps to the mace after falling this far (blocks).",
+        0.0,
+        20.0,
+        0.5
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "spear.SpearMaceDoubleTap"
+  },
+  {
+    "name": "Anchor Exploder",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Only Own Anchors",
+        "check",
+        true,
+        "Touches only anchors you placed."
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          30.0,
+          50.0
+        ],
+        "Waits a random time in this range between actions (ms).",
+        0.0,
+        200.0,
+        1
+      ],
+      [
+        "Glowstone",
+        "check",
+        true,
+        "Charges anchors with glowstone before exploding."
+      ],
+      [
+        "Glowstone Swap",
+        "select",
+        "Swap",
+        "None uses the held item; Swap switches hotbar.",
+        [
+          "None",
+          "Swap"
+        ]
+      ],
+      [
+        "Glowstone Swap Back",
+        "check",
+        false,
+        "Returns to the previous slot after charging."
+      ],
+      [
+        "Explode",
+        "check",
+        true,
+        "Explodes charged anchors."
+      ],
+      [
+        "Explode Swap",
+        "select",
+        "Swap",
+        "None uses the held item; Swap switches hotbar.",
+        [
+          "None",
+          "Swap"
+        ]
+      ],
+      [
+        "Explode Slot",
+        "number",
+        8.0,
+        "Holds this hotbar slot while exploding (put a totem here).",
+        1.0,
+        9.0,
+        1
+      ],
+      [
+        "Explode Swap Back",
+        "check",
+        false,
+        "Returns to the previous slot after exploding."
+      ],
+      [
+        "Explode Damage Tick",
+        "check",
+        true,
+        "Explodes only when the enemy can take damage."
+      ],
+      [
+        "Disable After Explode",
+        "check",
+        false,
+        "Turns the module off after an explode."
+      ],
+      [
+        "Silent Aim",
+        "multi",
+        [],
+        "Aims server-side when charging and exploding; your camera never moves.",
+        [
+          "Glowstone",
+          "Explode"
+        ]
+      ],
+      [
+        "Silent Aim FOV",
+        "number",
+        180.0,
+        "Caps silent aim at this yaw offset (degrees).",
+        0.0,
+        180.0,
+        1
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.AnchorExploder"
+  },
+  {
+    "name": "Anchor Pearl Catch",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Scan Range",
+        "number",
+        48.0,
+        "Only tracks enemy pearls thrown within this distance (blocks).",
+        16.0,
+        96.0,
+        1
+      ],
+      [
+        "Min Damage",
+        "number",
+        15.0,
+        "Only catches pearls whose landing the anchor can hit for at least this predicted damage (pre-armor HP).",
+        0.0,
+        40.0,
+        0.5
+      ],
+      [
+        "Max Self Damage",
+        "number",
+        10.0,
+        "Skips catches whose self-damage would exceed this (HP, armor-aware).",
+        0.0,
+        36.0,
+        0.5
+      ],
+      [
+        "Anti Suicide",
+        "check",
+        true,
+        "Never detonates if the blast could kill you."
+      ],
+      [
+        "Damage Tick",
+        "check",
+        true,
+        "Detonates only when the target can actually take damage (no i-frames)."
+      ],
+      [
+        "Safe Anchor",
+        "check",
+        true,
+        "Places a cover block before charging to cut the self-damage."
+      ],
+      [
+        "Safe Block",
+        "select",
+        "Glowstone",
+        "Block to place as the blast cover.",
+        [
+          "Glowstone",
+          "Obsidian"
+        ]
+      ],
+      [
+        "Rotate Silently",
+        "check",
+        true,
+        "Aims server-side via RotationManager; your camera never moves."
+      ],
+      [
+        "Silent Aim FOV",
+        "number",
+        180.0,
+        "Caps silent aim at this yaw offset (degrees).",
+        0.0,
+        180.0,
+        1
+      ],
+      [
+        "Swap Back",
+        "check",
+        true,
+        "Returns to your previous slot after the catch finishes."
+      ],
+      [
+        "Place Delay",
+        "range",
+        [
+          0.0,
+          40.0
+        ],
+        "Random ms between the anchor place and the safe-cover step.",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Charge Delay",
+        "range",
+        [
+          20.0,
+          60.0
+        ],
+        "Random ms between anchor place/cover and the glowstone charge.",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Detonate Delay",
+        "range",
+        [
+          40.0,
+          120.0
+        ],
+        "Random ms after they land before the detonate click.",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Render",
+        "check",
+        true,
+        "Draws the landing spot, the anchor, and the cover, plus a landing-ETA tag."
+      ],
+      [
+        "Anchor Color",
+        "color",
+        "#FF5A3CFF",
+        "Color for the anchor position."
+      ],
+      [
+        "Safe Color",
+        "color",
+        "#FFDC5AFF",
+        "Color for the safe-cover position."
+      ],
+      [
+        "Landing Color",
+        "color",
+        "#50AAFFFF",
+        "Color for the predicted pearl landing."
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.AnchorPearlCatch"
+  },
+  {
+    "name": "Anchor Placer",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Fire Mode",
+        "select",
+        "One-Shot",
+        "One-Shot auto-disables after each action; Persistent never auto-disables (use a hold-bind on the module itself for hold-to-fire).",
+        [
+          "One-Shot",
+          "Persistent"
+        ]
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          30.0,
+          50.0
+        ],
+        "Waits a random time in this range between actions (ms).",
+        0.0,
+        200.0,
+        1
+      ],
+      [
+        "Swap",
+        "select",
+        "Swap",
+        "None uses the held item; Swap switches hotbar.",
+        [
+          "None",
+          "Swap"
+        ]
+      ],
+      [
+        "Swap Back",
+        "check",
+        false,
+        "Returns to the previous slot after placing."
+      ],
+      [
+        "Silent Aim",
+        "check",
+        false,
+        "Aims at placement spots server-side; your camera never moves."
+      ],
+      [
+        "Silent Aim FOV",
+        "number",
+        180.0,
+        "Caps silent aim at this yaw offset (degrees).",
+        0.0,
+        180.0,
+        1
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.AnchorPlacer"
+  },
+  {
+    "name": "Anti Action",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Double Glowstone",
+        "check",
+        true,
+        "Blocks double-filling an anchor with glowstone."
+      ],
+      [
+        "Open E-Chest",
+        "check",
+        true,
+        "Blocks opening an ender chest while holding combat items."
+      ],
+      [
+        "Place Glowstone",
+        "check",
+        true,
+        "Blocks placing glowstone anywhere but an anchor."
+      ],
+      [
+        "Ground Firework",
+        "check",
+        true,
+        "Blocks firing a firework rocket while not gliding on elytra. Skipped if a crossbow is in your offhand."
+      ],
+      [
+        "Sword Shield",
+        "check",
+        true,
+        "Blocks hitting a shield with a sword."
+      ]
+    ],
+    "modes": [],
+    "source": "combat.AntiAction"
+  },
+  {
+    "name": "Anti Bot",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Mode",
+        "multi",
+        [
+          "Packet",
+          "UUID",
+          "TabList",
+          "Ping"
+        ],
+        "Detects bots by packet order, UUID version, tab-list presence, and sustained zero-ping.",
+        [
+          "Packet",
+          "UUID",
+          "TabList",
+          "Ping"
+        ]
+      ],
+      [
+        "Validation Threshold",
+        "number",
+        1.0,
+        "Requires this many EntityPositionS2CPackets from a player before whitelisting them. 1 = current single-packet trust; 2–3 hardens against crafted single-packet Grim bypasses at the cost of a slightly longer trust window.",
+        1.0,
+        5.0,
+        1
+      ],
+      [
+        "Tab-List Grace",
+        "number",
+        500.0,
+        "Waits this long (ms) after a player spawns before rejecting them for missing a tab-list entry — avoids flagging legit players for the one tick between spawn and tab-list packets.",
+        0.0,
+        2000.0,
+        1
+      ],
+      [
+        "Ping Grace",
+        "number",
+        3000.0,
+        "Requires a player to hold latency == 0 for at least this long (ms) before flagging as a bot. One server keepalive cycle is enough for a real client to reply.",
+        0.0,
+        10000.0,
+        1
+      ]
+    ],
+    "modes": [],
+    "source": "combat.AntiBot"
+  },
+  {
+    "name": "Anti Web",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Legit",
+        "Legit is a triggerbot: you aim at the web yourself and it places/scoops automatically. Blatant needs no aiming and runs fully automatic.",
+        [
+          "Legit",
+          "Blatant"
+        ]
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          40.0,
+          90.0
+        ],
+        "Waits a random time in this range between actions (ms).",
+        0.0,
+        600.0,
+        1
+      ],
+      [
+        "Swap",
+        "select",
+        "Normal",
+        "None uses the held water bucket; Normal switches hotbar.",
+        [
+          "None",
+          "Normal"
+        ]
+      ],
+      [
+        "Swap Back",
+        "check",
+        true,
+        "Returns to your previous slot after escaping."
+      ],
+      [
+        "Partial Webs",
+        "check",
+        true,
+        "Also triggers when your hitbox only clips the edge of a web (block-boundary straddle), not just when you're fully in it."
+      ]
+    ],
+    "modes": [
+      "uhc"
+    ],
+    "source": "combat.AntiWeb"
+  },
+  {
+    "name": "Auto Anchor",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Target Range",
+        "number",
+        10.0,
+        "Acquires the nearest valid player within this radius.",
+        1.0,
+        16.0,
+        0.1
+      ],
+      [
+        "Min Damage",
+        "number",
+        6.0,
+        "Skips candidates dealing less than this to the target.",
+        0.0,
+        36.0,
+        0.5
+      ],
+      [
+        "Max Self Damage",
+        "number",
+        10.0,
+        "Skips candidates dealing more than this to you.",
+        0.0,
+        36.0,
+        0.5
+      ],
+      [
+        "Anti Suicide",
+        "check",
+        true,
+        "Never detonates if self damage would kill you."
+      ],
+      [
+        "Safe Anchor",
+        "check",
+        true,
+        "Places a cover block to reduce self-damage before charging."
+      ],
+      [
+        "Safe Block",
+        "select",
+        "Glowstone",
+        "Block to place as the blast cover.",
+        [
+          "Glowstone",
+          "Obsidian"
+        ]
+      ],
+      [
+        "Rotate Silently",
+        "check",
+        true,
+        "Server-side rotations via RotationManager; camera never moves."
+      ],
+      [
+        "Swap Back",
+        "check",
+        true,
+        "Returns to the previous slot after the sequence idles."
+      ],
+      [
+        "Place Delay",
+        "range",
+        [
+          0.0,
+          40.0
+        ],
+        "Random ms between the anchor place and the safe-cover step.",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Charge Delay",
+        "range",
+        [
+          20.0,
+          60.0
+        ],
+        "Random ms between anchor place/cover and glowstone charge.",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Detonate Delay",
+        "range",
+        [
+          20.0,
+          60.0
+        ],
+        "Random ms between charge and detonate.",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Only Existing",
+        "check",
+        false,
+        "Never place anchors — only detonate existing ones."
+      ],
+      [
+        "Render",
+        "check",
+        true,
+        "Draw boxes for target + candidate."
+      ],
+      [
+        "Anchor Color",
+        "color",
+        "#FF5A3CFF",
+        "Color for the picked anchor position."
+      ],
+      [
+        "Safe Color",
+        "color",
+        "#FFDC5AFF",
+        "Color for the safe-cover position."
+      ],
+      [
+        "Target Color",
+        "color",
+        "#FF5050FF",
+        "Color for the target highlight."
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.AutoAnchor"
+  },
+  {
+    "name": "Auto Drain",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Legit",
+        "Legit drains your crosshair target; Silent Aim finds nearby liquid itself.",
+        [
+          "Legit",
+          "Silent Aim"
+        ]
+      ],
+      [
+        "Liquid",
+        "multi",
+        [
+          "Water",
+          "Lava",
+          "Water On Web",
+          "Lava On Web"
+        ],
+        "Drains these liquid types.",
+        [
+          "Water",
+          "Lava",
+          "Water On Web",
+          "Lava On Web"
+        ]
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          50.0,
+          100.0
+        ],
+        "Waits a random time in this range between actions (ms).",
+        0.0,
+        600.0,
+        1
+      ],
+      [
+        "Swap",
+        "select",
+        "None",
+        "Switches to an empty bucket when targeting liquid.",
+        [
+          "None",
+          "Normal"
+        ]
+      ],
+      [
+        "Fallback to Cobweb",
+        "check",
+        true,
+        "Places cobweb on the liquid when no empty bucket is left."
+      ],
+      [
+        "Interact",
+        "check",
+        true,
+        "Scoops the liquid automatically after swapping."
+      ],
+      [
+        "Swap Back",
+        "check",
+        true,
+        "Returns to the previous slot after collecting."
+      ],
+      [
+        "Silent Aim FOV",
+        "number",
+        180.0,
+        "Caps silent aim at this yaw offset (degrees).",
+        0.0,
+        180.0,
+        1
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.AutoDrain"
+  },
+  {
+    "name": "Auto Elytra",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Require Land",
+        "check",
+        true,
+        "Arms only while you are on the ground."
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          50.0,
+          100.0
+        ],
+        "Waits a random time in this range between actions (ms).",
+        0.0,
+        300.0,
+        1
+      ],
+      [
+        "Firework",
+        "check",
+        true,
+        "Boosts with fireworks after takeoff."
+      ],
+      [
+        "Auto Disable",
+        "check",
+        true,
+        "Turns the module off after a set flight time."
+      ],
+      [
+        "Fly Time",
+        "number",
+        300.0,
+        "Flies this long before turning off (ms).",
+        0.0,
+        1000.0,
+        1
+      ],
+      [
+        "Silent Inventory",
+        "check",
+        false,
+        "Equips without opening your inventory screen."
+      ],
+      [
+        "Auto Jump",
+        "check",
+        false,
+        "Jumps to start the glide."
+      ],
+      [
+        "Firework on Space",
+        "check",
+        false,
+        "Fires a firework rocket when you press Space while gliding."
+      ],
+      [
+        "Space Cooldown",
+        "range",
+        [
+          400.0,
+          600.0
+        ],
+        "Random ms between space-triggered rockets. Prevents Grim rapid-interact flags at very low values.",
+        0.0,
+        3000.0,
+        1
+      ]
+    ],
+    "modes": [
+      "crystal",
+      "mace"
+    ],
+    "source": "combat.AutoElytra"
+  },
+  {
+    "name": "Auto Safe Cart",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Silent",
+        "Silent scans for threatening carts and covers them itself; Legit only covers the spot you are looking at.",
+        [
+          "Silent",
+          "Legit"
+        ]
+      ],
+      [
+        "Protect",
+        "select",
+        "Both",
+        "Which carts get covered: Only Self covers carts you placed, Only Enemy covers carts other players placed.",
+        [
+          "Both",
+          "Only Self",
+          "Only Enemy"
+        ]
+      ],
+      [
+        "Min Damage",
+        "number",
+        5.0,
+        "Covers only carts that would deal at least this damage (HP).",
+        0.0,
+        30.0,
+        0.5
+      ],
+      [
+        "Max Damage",
+        "number",
+        5.0,
+        "Stops covering once the damage left after placed blocks is at most this (HP).",
+        0.0,
+        30.0,
+        0.5
+      ],
+      [
+        "Blocks",
+        "multi",
+        [
+          "Logs",
+          "Planks",
+          "Cobblestone",
+          "Obsidian"
+        ],
+        "Blocks the cover can be built from; the first one found in your hotbar is used. Logs and Planks match every wood type.",
+        [
+          "Logs",
+          "Planks",
+          "Cobblestone",
+          "Obsidian"
+        ]
+      ],
+      [
+        "Max Blocks",
+        "number",
+        2.0,
+        "Caps how many blocks are placed against one cart; a second block is placed when the first does not soak enough damage.",
+        1.0,
+        4.0,
+        1
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          80.0,
+          160.0
+        ],
+        "Waits a random time in this range (ms) when a cart first threatens you and again between blocks. Re-rolled per placement so back-to-back covers don't share one rhythm.",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Swap",
+        "select",
+        "Normal",
+        "None uses the held item; Normal switches hotbar; Silent swaps server-side.",
+        [
+          "None",
+          "Normal",
+          "Silent"
+        ]
+      ],
+      [
+        "Range",
+        "number",
+        10.0,
+        "Scans for TNT carts within this distance (blocks).",
+        3.0,
+        15.0,
+        0.1
+      ],
+      [
+        "FOV",
+        "number",
+        180.0,
+        "Caps rotations at this yaw offset (degrees).",
+        0.0,
+        180.0,
+        1
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.AutoSafeCart"
+  },
+  {
+    "name": "Auto Shield",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Target Distance",
+        "number",
+        5.0,
+        "Blocks with a target within this distance (blocks).",
+        1.0,
+        10.0,
+        0.1
+      ],
+      [
+        "FOV",
+        "number",
+        90.0,
+        "Blocks with a target within this view angle (degrees).",
+        0.0,
+        180.0,
+        1
+      ],
+      [
+        "Movement Threshold",
+        "number",
+        0.1,
+        "Counts the target as moving above this speed.",
+        0.0,
+        10.0,
+        0.1
+      ],
+      [
+        "Sword Cooldown Correction",
+        "number",
+        10.0,
+        "Counts your sword swing as recovered this much earlier (%).",
+        0.0,
+        30.0,
+        0.5
+      ],
+      [
+        "Disable Tracker",
+        "check",
+        true,
+        "Detects shield-disable (axe crit) and stops holding useKey for the ~5s server-side lockout so incoming crystal damage isn't 'using-item'-reduced and same-tick swaps aren't blocked."
+      ],
+      [
+        "Swap To Sword",
+        "check",
+        false,
+        "Silently switch to a hotbar sword when the shield gets disabled so the dead time becomes offensive time."
+      ]
+    ],
+    "modes": [
+      "sword",
+      "uhc"
+    ],
+    "source": "combat.AutoShield"
+  },
+  {
+    "name": "Cart Aura",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Reaction Delay",
+        "range",
+        [
+          100.0,
+          250.0
+        ],
+        "Rolls a random delay in this window (ms) each time a new cart is acquired; the hit only fires once it passes. Aim starts tracking immediately — only the attack waits — so it reads as a human noticing the cart rather than an instant aura.",
+        0.0,
+        1000.0,
+        1
+      ],
+      [
+        "Swap Delay",
+        "number",
+        50.0,
+        "Waits this long between the sword swap and the hit (ms). The swap always settles for at least one full tick regardless of this value.",
+        0.0,
+        300.0,
+        1
+      ],
+      [
+        "Swap Back",
+        "check",
+        true,
+        "Returns to the slot you were holding before the sword swap once the hit lands."
+      ],
+      [
+        "Swap Back Delay",
+        "number",
+        50.0,
+        "Waits this long between the hit and the swap back (ms).",
+        0.0,
+        300.0,
+        1
+      ],
+      [
+        "Attack Delay",
+        "range",
+        [
+          50.0,
+          150.0
+        ],
+        "Rolls a random minimum delay in this window (ms) between consecutive hits — a fixed cadence between attack packets is an aura fingerprint, so the gap is re-rolled after every swing.",
+        0.0,
+        1000.0,
+        1
+      ],
+      [
+        "Target FOV",
+        "number",
+        180.0,
+        "Filters candidate carts to those inside this angular cone from your view at acquisition time (degrees). 180 = hemisphere, 360 = disabled.",
+        30.0,
+        360.0,
+        1
+      ],
+      [
+        "Humanized Aim",
+        "check",
+        true,
+        "Adds a small distance-scaled jitter to the attack rotation so every hit doesn't ship the exact box-center angle — same correlate KillAura's Humanized Aim breaks for player targets."
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.CartAura"
+  },
+  {
+    "name": "Cart Pearl Catch",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Scan Range",
+        "number",
+        48.0,
+        "Only tracks enemy pearls thrown within this distance (blocks).",
+        16.0,
+        96.0,
+        1
+      ],
+      [
+        "Min Damage",
+        "number",
+        15.0,
+        "Only punishes when the predicted pre-armor blast damage at their landing is at least this (HP).",
+        0.0,
+        40.0,
+        0.5
+      ],
+      [
+        "Max Self Damage",
+        "number",
+        6.0,
+        "Skips placements whose worst-case self-damage would exceed this (HP, armor-aware).",
+        0.0,
+        30.0,
+        0.5
+      ],
+      [
+        "Prefer Xbow",
+        "check",
+        true,
+        "Detonates with flint & steel + charged crossbow when both are in your hotbar; otherwise uses the bow."
+      ],
+      [
+        "Switch Delay",
+        "number",
+        2.0,
+        "Waits this many ticks between rail, cart, and fire steps.",
+        0.0,
+        20.0,
+        1
+      ],
+      [
+        "Silent Aim",
+        "check",
+        true,
+        "Aims at placements and the shot server-side; your camera never moves."
+      ],
+      [
+        "Silent Aim FOV",
+        "number",
+        180.0,
+        "Caps silent aim at this yaw offset per tick (degrees).",
+        0.0,
+        180.0,
+        1
+      ],
+      [
+        "Render",
+        "check",
+        true,
+        "Shows a TNT-minecart tag at the spot the cart will be placed, with the pearl's landing ETA."
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.CartPearlCatch"
+  },
+  {
+    "name": "Cobweb Placer",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Manual",
+        "Manual places at your crosshair; Auto predicts landings and places itself.",
+        [
+          "Manual",
+          "Auto"
+        ]
+      ],
+      [
+        "Target Range",
+        "number",
+        6.0,
+        "Auto-places only with an enemy within this distance (blocks).",
+        1.0,
+        16.0,
+        0.1
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          30.0,
+          50.0
+        ],
+        "Waits a random time in this range between actions (ms).",
+        0.0,
+        200.0,
+        1
+      ],
+      [
+        "Lead Ticks",
+        "number",
+        10.0,
+        "Predicts the enemy this many ticks ahead for the placement (ignored when Only When Falling is on Ã¢â‚¬â€ that mode walks the trajectory until it hits ground).",
+        1.0,
+        30.0,
+        1
+      ],
+      [
+        "Only When Falling",
+        "check",
+        false,
+        "Only fires while the target is airborne and falling; steps their trajectory forward until it hits ground and drops the web at their landing block so they fall into the top of it."
+      ],
+      [
+        "Max Webs Per Fall",
+        "number",
+        1.0,
+        "Caps how many webs get placed per fall so it doesn't spam a stack; resets once the target lands or a different target is picked.",
+        1.0,
+        10.0,
+        1
+      ],
+      [
+        "Silent",
+        "check",
+        false,
+        "Swaps between items server-side."
+      ],
+      [
+        "Switch Back",
+        "select",
+        "Slot",
+        "Switches to a chosen slot or your original after placing.",
+        [
+          "Slot",
+          "Original"
+        ]
+      ],
+      [
+        "Switch Slot",
+        "number",
+        1.0,
+        "Switches to this hotbar slot after placing.",
+        1.0,
+        9.0,
+        1
+      ],
+      [
+        "Swap",
+        "select",
+        "Swap",
+        "None places only with cobweb in hand; Swap visibly switches to it.",
+        [
+          "None",
+          "Swap"
+        ]
+      ],
+      [
+        "From Inventory",
+        "check",
+        true,
+        "If no cobweb is in the hotbar, pulls one from the main inventory with a silent SWAP (matches the AutoPickaxe hotbarÃ¢â€ â€™inventory upgrade). Reversed on the following tick so the loadout looks untouched."
+      ],
+      [
+        "Head Trap",
+        "check",
+        false,
+        "Also tries the head-level block; the best candidate wins."
+      ],
+      [
+        "Auto Switch Back",
+        "select",
+        "Off",
+        "Off keeps cobweb in hand; Slot switches on the next free tick; Original restores what you held before the cobweb swap on the next free tick.",
+        [
+          "Off",
+          "Slot",
+          "Original"
+        ]
+      ],
+      [
+        "Auto Switch Slot",
+        "number",
+        1.0,
+        "Switches to this hotbar slot after placing.",
+        1.0,
+        9.0,
+        1
+      ],
+      [
+        "Render",
+        "check",
+        true,
+        "Outlines the predicted placement position."
+      ],
+      [
+        "Render Color",
+        "color",
+        "#00C8FFFF",
+        "Sets the prediction outline color."
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.CobwebPlacer"
+  },
+  {
+    "name": "Double Anchor",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Chance",
+        "number",
+        100.0,
+        "Rolls this chance on each double anchor (%).",
+        0.0,
+        100.0,
+        1
+      ],
+      [
+        "Glow Stone",
+        "check",
+        false,
+        "Places glowstone after the double anchor."
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          50.0,
+          100.0
+        ],
+        "Waits a random time in this range before the glowstone (ms).",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Macro Bind",
+        "key",
+        "-1",
+        "Press to run the full anchor sequence at your crosshair."
+      ],
+      [
+        "Macro Hold Repeat",
+        "check",
+        false,
+        "Keeps re-running the double anchor sequence as long as the bind is held; releases stop after the current sequence."
+      ],
+      [
+        "Macro Delay",
+        "range",
+        [
+          30.0,
+          50.0
+        ],
+        "Waits a random time in this range between sequence stages (ms).",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Macro Swap",
+        "select",
+        "Swap",
+        "None uses the held item per stage; Swap switches hotbar slots.",
+        [
+          "None",
+          "Swap"
+        ]
+      ],
+      [
+        "Macro Swap Back",
+        "check",
+        true,
+        "Returns to the slot you held when you pressed the bind."
+      ],
+      [
+        "Macro Explode Slot",
+        "number",
+        8.0,
+        "Holds this hotbar slot during the explode step (put a totem here).",
+        1.0,
+        9.0,
+        1
+      ],
+      [
+        "Macro Damage Tick",
+        "check",
+        true,
+        "Waits for the target's hurt time to clear before the second anchor."
+      ],
+      [
+        "Macro Damage Tick Range",
+        "number",
+        10.0,
+        "Applies the wait only with a target within this distance (blocks).",
+        1.0,
+        20.0,
+        0.1
+      ],
+      [
+        "Macro Damage Tick Max Wait",
+        "number",
+        500.0,
+        "Gives up waiting after this long and fires anyway (ms).",
+        0.0,
+        2000.0,
+        1
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.DoubleAnchor"
+  },
+  {
+    "name": "Ghost Place",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Cobweb Only",
+        "check",
+        true,
+        "Restrict placements to cobweb. Off = any block in main hand goes through."
+      ],
+      [
+        "Use Offhand",
+        "check",
+        false,
+        "Also accept a placeable in the offhand. Main hand still takes precedence when both hands are placeable — this only catches sword-main + cobweb-offhand loadouts, where vanilla right-click on a mob would enter the entity path before ever reaching offhand block placement."
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.GhostPlace"
+  },
+  {
+    "name": "Hit Fix",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Weapon Only",
+        "check",
+        true,
+        "Attacks only while holding a weapon."
+      ],
+      [
+        "Only On Ground",
+        "check",
+        true,
+        "Delays the hit until the target is on the ground."
+      ],
+      [
+        "Damage Tick",
+        "check",
+        true,
+        "Waits for the target's hurt time to clear before hitting."
+      ]
+    ],
+    "modes": [],
+    "source": "combat.HitFix"
+  },
+  {
+    "name": "Hit Flick",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Players Only",
+        "check",
+        true,
+        "Skips flicks on non-player entities. Crystals / anchors / mobs are single-hit and the flick just fights AutoCrystal / AutoAnchor / AutoObbyCrystal for the rotation slot, wasting the state machine without ever rendering."
+      ],
+      [
+        "Require Sprint",
+        "check",
+        true,
+        "Flicks only while sprinting."
+      ],
+      [
+        "Min Angle",
+        "number",
+        60.0,
+        "Sets the smallest flick angle (degrees).",
+        10.0,
+        180.0,
+        1
+      ],
+      [
+        "Max Angle",
+        "number",
+        75.0,
+        "Sets the largest flick angle (degrees).",
+        10.0,
+        180.0,
+        1
+      ],
+      [
+        "Direction",
+        "select",
+        "Right",
+        "Flicks left, right, or randomly.",
+        [
+          "Left",
+          "Right",
+          "Random"
+        ]
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.HitFlick"
+  },
+  {
+    "name": "Instant Crossbow",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "From Inventory",
+        "check",
+        true,
+        "Also pull a crossbow out of your main inventory (silent SWAP)."
+      ]
+    ],
+    "modes": [
+      "sword",
+      "uhc",
+      "crystal"
+    ],
+    "source": "combat.InstantCrossbow"
+  },
+  {
+    "name": "Instant Shield",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Swap Key",
+        "key",
+        "-1",
+        "Instantly switches to a shield when pressed; press again to return to the previous slot. If the bind is in Hold mode, release the key to swap back."
+      ],
+      [
+        "From Inventory",
+        "check",
+        true,
+        "Also pull a shield out of your main inventory (silent SWAP)."
+      ]
+    ],
+    "modes": [
+      "sword",
+      "uhc"
+    ],
+    "source": "combat.InstantShield"
+  },
+  {
+    "name": "Kill Aura",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Reach",
+        "number",
+        2.95,
+        "Attacks within this eye-to-hitbox distance (blocks). Server caps at 3.0.",
+        1.0,
+        3.0,
+        0.1
+      ],
+      [
+        "Sticky Targeting",
+        "check",
+        true,
+        "Keeps the current target until it dies or leaves range."
+      ],
+      [
+        "Humanized Aim",
+        "check",
+        true,
+        "Adds a small distance-scaled yaw/pitch jitter to the attack rotation so every hit doesn't ship the exact eye-vector angle — a perfect-center snap on every attack is a Ghost / Vulcan Killaura correlate. Uses RotationUtil.randomizeRotation, which auto-scales spread by 1/distance (short-range hits stay tight) and clamps pitch to ±89.9 for Grim BadPacketsN."
+      ],
+      [
+        "Player Only",
+        "check",
+        true,
+        "Attacks players only."
+      ],
+      [
+        "Weapon Only",
+        "check",
+        false,
+        "Attacks only while holding a sword or axe."
+      ],
+      [
+        "Cooldown Mode",
+        "select",
+        "Range",
+        "Vanilla only fires at 100% charge (native MC gate). Range rolls a random threshold in the Cooldown Range window each swing (matches Triggerbot's line-37 pattern) — no two swings land at the same charge, breaking the KillAura fingerprint of a fixed threshold. MinMax pins to the window's min bound as a fixed constant (permissive: attacks fire as soon as charge >= min).",
+        [
+          "Vanilla",
+          "Range",
+          "MinMax"
+        ]
+      ],
+      [
+        "Cooldown Range",
+        "range",
+        [
+          88.0,
+          100.0
+        ],
+        "Rolls a random attack-cooldown threshold in this window each swing (%). Constant thresholds like the old 94% are a KillAura fingerprint — every swing releases at the same charge — so this jitters the release across the window to break the pattern.",
+        0.0,
+        100.0,
+        1
+      ],
+      [
+        "Miss Chance",
+        "number",
+        0.0,
+        "Percentage chance per fireable tick to skip the attack — a 100% hit rate is the exact stat anticheats correlate. IMPORTANT for safety: a miss sends NO packet at all (no swing, no attack, no slot swap). The anticheat sees literally nothing that tick — no wall-swing, no air-swing, no unpaired swing packet, so this can't cause a flag on its own. The only cost is the ~100ms internal cooldown before the next attempt, which is what humanizes the attack-packet cadence. 5–15% is a plausible human miss rate.",
+        0.0,
+        25.0,
+        0.5
+      ],
+      [
+        "Max Yaw",
+        "number",
+        180.0,
+        "Caps rotations at this yaw offset from your view (degrees).",
+        0.0,
+        180.0,
+        1
+      ],
+      [
+        "Target FOV",
+        "number",
+        180.0,
+        "Filters candidate targets to those inside this angular cone from your view at ACQUISITION time (degrees). Default 180 = hemisphere (no effective filter, preserves prior behavior). 360 = disabled (short-circuits). Retention is still governed by Max Yaw — a target acquired at 30° that drifts past this cone stays locked while it remains within Max Yaw, so tighten this to prefer front-of-view targets without losing them mid-fight.",
+        30.0,
+        360.0,
+        1
+      ],
+      [
+        "On Shielding",
+        "select",
+        "Ignore",
+        "Ignore = hit through the shield (0.5x dmg, target still guarded). Skip = don't attack while the shield is up. Prefer Axe = silent-swap to a hotbar axe for the disable-shield hit, then auto-restore.",
+        [
+          "Ignore",
+          "Skip",
+          "Prefer Axe"
+        ]
+      ],
+      [
+        "Aim Points",
+        "multi",
+        [
+          "Head",
+          "Chest"
+        ],
+        "Anatomy regions the attack may aim at. Each enabled region contributes a candidate hitbox point (X/Z clamped to the hitbox like eyeReachTo, Y sliced to that anatomy band); the region whose candidate lands closest to your eye is picked. Head is the default aim vector — a headshot every frame is a Ghost / Vulcan / Grim AimEyeLock correlate — so Chest is on by default alongside Head, and the module can pick whichever gives the tighter angle per attack. Enable Legs / Thighs to open low-angle attacks against sneaking or crouched targets. Empty selection falls back to eye.",
+        [
+          "Head",
+          "Neck",
+          "Chest",
+          "Waist",
+          "Thighs",
+          "Legs"
+        ]
+      ],
+      [
+        "Render Dot",
+        "check",
+        false,
+        "Draws a dot at the exact aim point."
+      ],
+      [
+        "Dot Size",
+        "number",
+        0.1,
+        "Sets the aim dot's radius (blocks).",
+        0.02,
+        0.5,
+        0.01
+      ],
+      [
+        "Dot Color",
+        "color",
+        "#FF4040FF",
+        "Sets the aim dot color."
+      ]
+    ],
+    "modes": [
+      "sword",
+      "uhc"
+    ],
+    "source": "combat.KillAura"
+  },
+  {
+    "name": "No Miss Delay",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Humanize %",
+        "number",
+        0.0,
+        "Chance per air-swing to behave like vanilla: reset cooldown AND play the swing animation. 0 = always suppress (fingerprint: no player ever preserves 100% of miss charges), 100 = module effectively off. A few percent (5-15) is enough to defeat Vulcan / Verus / Intave 'zero air-swing charge loss' correlates while still buying most of the DPS advantage.",
+        0.0,
+        100.0,
+        1
+      ],
+      [
+        "In Combat Only",
+        "check",
+        false,
+        "Only preserves the cooldown / hides the swing when a hostile player (alive, not self, not friend, passes AntiBot) is within Range. Out of combat, defers to vanilla so open-world air-swings look normal — otherwise every miss on a mob, a fence, or empty air ships a suppressed reset that has no PvP purpose and stands out on server logs."
+      ],
+      [
+        "Range",
+        "number",
+        5.0,
+        "Radius (blocks) around you to search for a hostile player when In Combat Only is on.",
+        3.0,
+        8.0,
+        0.1
+      ]
+    ],
+    "modes": [
+      "sword",
+      "uhc"
+    ],
+    "source": "combat.NoMissDelay"
+  },
+  {
+    "name": "Pearl Follow",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Thrower Range",
+        "number",
+        50.0,
+        "Only chases pearls thrown by an enemy within this distance (blocks).",
+        5.0,
+        200.0,
+        1
+      ],
+      [
+        "Min Landing Distance",
+        "number",
+        8.0,
+        "Ignores pearls landing this close to us — skips hole-fight up-close pearls that would drop the enemy inside our own bubble (blocks).",
+        0.0,
+        50.0,
+        1
+      ],
+      [
+        "Landing Range",
+        "number",
+        60.0,
+        "Only chases pearls landing within this distance of us (blocks).",
+        5.0,
+        200.0,
+        1
+      ],
+      [
+        "Max Error",
+        "number",
+        2.0,
+        "Rejects solutions whose simulated landing is further than this from the enemy pearl's landing (blocks).",
+        0.5,
+        10.0,
+        0.1
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          50.0,
+          100.0
+        ],
+        "Waits a random time in this range after detecting the enemy pearl before throwing (ms).",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Swap Back Delay",
+        "range",
+        [
+          100.0,
+          300.0
+        ],
+        "Waits a random time in this range after the throw before switching back to the slot you had held (ms).",
+        0.0,
+        2000.0,
+        1
+      ],
+      [
+        "Only On Ground",
+        "check",
+        false,
+        "Only chases while standing on ground (avoids mid-fall or elytra desyncs)."
+      ],
+      [
+        "Target Only",
+        "check",
+        false,
+        "Only chases pearls whose thrower is your locked TargetManager target. Skips everyone else regardless of Thrower Range — the setting has already narrowed us to one enemy. Note: while enabled, the module goes silent if no target is locked (fresh join, target timed out at >15 blocks / 5s since last hit) — that's the intended semantics, not a bug. Turn off to fall back to the range-based filter."
+      ]
+    ],
+    "modes": [
+      "crystal",
+      "sword",
+      "uhc",
+      "mace"
+    ],
+    "source": "combat.PearlFollow"
+  },
+  {
+    "name": "Totem Hit",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [],
+    "modes": [],
+    "source": "combat.TotemHit"
+  },
+  {
+    "name": "Xbow Cart",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Switch Delay",
+        "number",
+        2.0,
+        "Waits this many ticks between rail, cart, fire, and crossbow steps.",
+        0.0,
+        20.0,
+        1
+      ],
+      [
+        "Silent Aim",
+        "check",
+        true,
+        "Aims at placements and the shot server-side; your camera never moves."
+      ],
+      [
+        "Silent Aim FOV",
+        "number",
+        180.0,
+        "Caps silent aim at this yaw offset per tick (degrees).",
+        0.0,
+        180.0,
+        1
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.XbowCart"
+  },
+  {
+    "name": "Auto Mace",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Players",
+        "check",
+        true,
+        "Targets players."
+      ],
+      [
+        "Mobs",
+        "check",
+        false,
+        "Targets hostile mobs."
+      ],
+      [
+        "Peaceful",
+        "check",
+        false,
+        "Targets passive mobs."
+      ],
+      [
+        "Neutral",
+        "check",
+        false,
+        "Targets neutral mobs."
+      ],
+      [
+        "Ignore Naked",
+        "check",
+        false,
+        "Skips players with no armor and an empty hand."
+      ],
+      [
+        "Ignore Invisible",
+        "check",
+        false,
+        "Skips invisible targets."
+      ],
+      [
+        "Ignore Behind Walls",
+        "check",
+        false,
+        "Skips targets you cannot see."
+      ],
+      [
+        "Aim",
+        "check",
+        false,
+        "Aims at the nearest valid target while falling for a smash attack."
+      ],
+      [
+        "Silent Aim",
+        "check",
+        false,
+        "Uses Silent Aim system."
+      ],
+      [
+        "Aim Range",
+        "number",
+        6.0,
+        "Maximum horizontal distance to search for targets.",
+        2.0,
+        10.0,
+        0.1
+      ],
+      [
+        "Attack",
+        "check",
+        false,
+        "Automatically attacks valid mace targets."
+      ],
+      [
+        "Extra Delay",
+        "range",
+        [
+          0.0,
+          0.0
+        ],
+        "Extra delay after attack cooldown (in ticks). Negative values attack before cooldown is complete.",
+        -20.0,
+        20.0,
+        0.1
+      ],
+      [
+        "Auto Unequip Elytra",
+        "check",
+        false,
+        "Equips a hotbar chestplate when your predicted fall can reach a mace target."
+      ],
+      [
+        "Re-Equip Elytra",
+        "check",
+        false,
+        "Puts the Elytra back on after upward mace bounce movement is detected."
+      ],
+      [
+        "Smash Only",
+        "check",
+        true,
+        "Only swap to mace if will smash."
+      ],
+      [
+        "Mace Selection",
+        "select",
+        "Manual",
+        "Manual uses Mace type. Auto chooses the best mace enchantment for your fall distance and target armor.",
+        [
+          "Manual",
+          "Auto"
+        ]
+      ],
+      [
+        "Mace Type",
+        "select",
+        "Density",
+        "Selects which mace enchantment AutoMace should use.",
+        [
+          "Density",
+          "Breach"
+        ]
+      ],
+      [
+        "Stun Slam",
+        "check",
+        false,
+        "When holding an axe and attacking a shielded player: hits with axe first (breaks shield), then swaps to mace for a follow-up slam."
+      ],
+      [
+        "Chance",
+        "number",
+        100.0,
+        "Chance that Stun Slam will trigger.",
+        0.0,
+        100.0,
+        1.0
+      ],
+      [
+        "Limit to Items",
+        "check",
+        false,
+        "Only activates while holding one of the Allowed Items."
+      ],
+      [
+        "Allowed Items",
+        "items",
+        "swords",
+        "Items allowed when Limit to Items is enabled."
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "mace.AutoMace"
+  },
+  {
+    "name": "Mace Swap",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Delay",
+        "range",
+        [
+          1.0,
+          1.0
+        ],
+        "Ticks before swapping to the mace.",
+        0.0,
+        20.0,
+        1
+      ],
+      [
+        "Item Whitelist",
+        "items",
+        "",
+        "Only swaps while holding one of these items (none = any)."
+      ],
+      [
+        "Hotbar Whitelist",
+        "multi",
+        [],
+        "Only swaps from these hotbar slots (none = any).",
+        [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      ],
+      [
+        "Breach",
+        "check",
+        true,
+        "Uses Breach maces. Off blocks maces carrying Breach."
+      ],
+      [
+        "Breach Position",
+        "number",
+        1.0,
+        "Place of Breach in the priority list (1 is checked first).",
+        1.0,
+        4.0,
+        1
+      ],
+      [
+        "Breach Fall Distance",
+        "range",
+        [
+          1.5,
+          7.0
+        ],
+        "Fall distance where Breach maces are used (blocks; 20 means no upper limit).",
+        0.0,
+        20.0,
+        0.1
+      ],
+      [
+        "Wind Burst",
+        "check",
+        true,
+        "Uses Wind Burst maces. Off blocks maces carrying Wind Burst."
+      ],
+      [
+        "Wind Burst Position",
+        "number",
+        2.0,
+        "Place of Wind Burst in the priority list (1 is checked first).",
+        1.0,
+        4.0,
+        1
+      ],
+      [
+        "Wind Burst Fall Distance",
+        "range",
+        [
+          1.5,
+          20.0
+        ],
+        "Fall distance where Wind Burst maces are used (blocks; 20 means no upper limit).",
+        0.0,
+        20.0,
+        0.1
+      ],
+      [
+        "Density",
+        "check",
+        true,
+        "Uses Density maces. Off blocks maces carrying Density."
+      ],
+      [
+        "Density Position",
+        "number",
+        3.0,
+        "Place of Density in the priority list (1 is checked first).",
+        1.0,
+        4.0,
+        1
+      ],
+      [
+        "Density Fall Distance",
+        "range",
+        [
+          1.5,
+          20.0
+        ],
+        "Fall distance where Density maces are used (blocks; 20 means no upper limit).",
+        0.0,
+        20.0,
+        0.1
+      ],
+      [
+        "Fallback",
+        "check",
+        true,
+        "Uses maces without Breach, Wind Burst or Density (on in KOTH; the engine ships it off)."
+      ],
+      [
+        "Fallback Position",
+        "number",
+        4.0,
+        "Place of Fallback in the priority list (1 is checked first).",
+        1.0,
+        4.0,
+        1
+      ],
+      [
+        "Fallback Fall Distance",
+        "range",
+        [
+          0.0,
+          20.0
+        ],
+        "Fall distance where Fallback maces are used (blocks; 20 means no upper limit).",
+        0.0,
+        20.0,
+        0.1
+      ],
+      [
+        "Stun Slam",
+        "check",
+        true,
+        "Disables a blocking target's shield with an axe, then hits with the mace."
+      ],
+      [
+        "Stun Switch Delay",
+        "range",
+        [
+          1.0,
+          1.0
+        ],
+        "Total ticks from the shield disable to the mace attack.",
+        1.0,
+        20.0,
+        1
+      ],
+      [
+        "Spear D-tap",
+        "check",
+        true,
+        "Follows a spear hit with a mace hit."
+      ],
+      [
+        "Minimum Damage",
+        "number",
+        10.0,
+        "Only D-taps when the mace hit deals at least this much damage.",
+        0.0,
+        35.0,
+        1
+      ],
+      [
+        "Return To",
+        "select",
+        "Original",
+        "Where to go back after the hit.",
+        [
+          "Original",
+          "Slot",
+          "Item"
+        ]
+      ],
+      [
+        "Return Slots",
+        "multi",
+        [],
+        "Hotbar slots to return to (Return To: Slot).",
+        [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      ],
+      [
+        "Return Items",
+        "items",
+        "",
+        "Items to return to after the hit (Return To: Item)."
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "engine.MaceSwap"
+  },
+  {
+    "name": "Targets",
+    "category": "Combat",
+    "icon": "⚒",
+    "settings": [
+      [
+        "Entity Types",
+        "multi",
+        [],
+        "Which entities can be targeted (none = all).",
+        [
+          "Players",
+          "Hostile",
+          "Passive",
+          "Neutral",
+          "Armor Stands",
+          "Invisible",
+          "Naked"
+        ]
+      ],
+      [
+        "Ignore Teams",
+        "check",
+        false,
+        "Skips players on your team."
+      ],
+      [
+        "Team Checks",
+        "multi",
+        [
+          "Color",
+          "Scoreboard"
+        ],
+        "How teammates are detected.",
+        [
+          "Color",
+          "Name",
+          "Scoreboard"
+        ]
+      ],
+      [
+        "Ignore Friends",
+        "check",
+        true,
+        "Skips your friends."
+      ],
+      [
+        "AntiBot",
+        "check",
+        false,
+        "Skips detected bots."
+      ],
+      [
+        "AntiBot Checks",
+        "multi",
+        [
+          "Name",
+          "Movement",
+          "Tab List",
+          "Scale"
+        ],
+        "How bots are detected.",
+        [
+          "Name",
+          "Movement",
+          "Tab List",
+          "Scale",
+          "Bliss",
+          "Zeta / MMC"
+        ]
+      ],
+      [
+        "Keep Target",
+        "check",
+        true,
+        "Stays on the same target while it is valid."
+      ],
+      [
+        "Last Attacked",
+        "check",
+        false,
+        "Prefers the entity you hit last."
+      ],
+      [
+        "Keep Target Range",
+        "number",
+        16.0,
+        "Drops the kept target beyond this distance (blocks).",
+        1.0,
+        50.0,
+        0.5
+      ],
+      [
+        "Manual Target Select",
+        "key",
+        "-1",
+        "Press while looking at an entity to make it the target."
+      ],
+      [
+        "Friend Bind",
+        "key",
+        "-1",
+        "Press while looking at a player to add or remove them as a friend."
+      ],
+      [
+        "Shield Detection",
+        "select",
+        "Tick",
+        "How a raised shield is detected.",
+        [
+          "Tick",
+          "Vanilla"
+        ]
+      ],
+      [
+        "Shield Ticks",
+        "number",
+        5.0,
+        "Ticks a shield must be raised before it counts (Tick detection).",
+        1.0,
+        10.0,
+        1
+      ],
+      [
+        "Ping Compensation",
+        "check",
+        false,
+        "Accounts for ping in shield timing (Tick detection)."
+      ]
+    ],
+    "modes": [
+      "mace"
+    ],
+    "source": "engine.Targets"
+  },
+  {
+    "name": "Auto Shield Disabler",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Normal",
+        "Normal swaps to an axe and hits blocking players on its own; Click only swaps when you click.",
+        [
+          "Normal",
+          "Click"
+        ]
+      ],
+      [
+        "Reaction Delay",
+        "range",
+        [
+          0.0,
+          0.0
+        ],
+        "Wait after the shield goes up before reacting (ms).",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Attack Delay",
+        "range",
+        [
+          0.0,
+          0.0
+        ],
+        "Wait between the swap and the axe hit (ms).",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Auto Swap",
+        "check",
+        true,
+        "Swaps to an axe in your hotbar by itself."
+      ],
+      [
+        "Swap Back",
+        "check",
+        false,
+        "Goes back to another item after the axe hit."
+      ],
+      [
+        "Swap Back Delay",
+        "range",
+        [
+          1.0,
+          1.0
+        ],
+        "Ticks before swapping back.",
+        0.0,
+        20.0,
+        1
+      ],
+      [
+        "Return To",
+        "select",
+        "Item",
+        "Where to go back after the axe hit.",
+        [
+          "Item",
+          "Slot",
+          "Original"
+        ]
+      ],
+      [
+        "Return Slots",
+        "multi",
+        [],
+        "Hotbar slots to return to (Return To: Slot).",
+        [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      ],
+      [
+        "Return Items",
+        "items",
+        "",
+        "Items to return to (Return To: Item)."
+      ],
+      [
+        "Unblock Own Shield",
+        "check",
+        true,
+        "Lowers your own shield so the axe hit can go through."
+      ],
+      [
+        "Stun",
+        "check",
+        false,
+        "Hits again the tick after the shield breaks (Mace Swap's Stun Slam takes over when it is on)."
+      ],
+      [
+        "Item Whitelist",
+        "items",
+        "",
+        "Only works while holding one of these items (none = any)."
+      ],
+      [
+        "Hotbar Whitelist",
+        "multi",
+        [],
+        "Only works from these hotbar slots (none = any).",
+        [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      ]
+    ],
+    "modes": [
+      "sword",
+      "mace"
+    ],
+    "source": "engine.ShieldBreaker"
+  },
+  {
+    "name": "Crystal Aura",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Auto",
+        "Auto automatically finds targets and places/breaks crystals; Manual places/breaks on the obsidian you hold right-click on.",
+        [
+          "Auto",
+          "Manual"
+        ]
+      ],
+      [
+        "Target Mode",
+        "select",
+        "Distance",
+        "How targets are prioritized (Armor defaults to Distance for non-players).",
+        [
+          "Distance",
+          "Yaw",
+          "Armor",
+          "Health"
+        ]
+      ],
+      [
+        "Range",
+        "number",
+        4.5,
+        "Range to check for targets (blocks).",
+        1.0,
+        6.0,
+        0.1
+      ],
+      [
+        "Max Angle",
+        "number",
+        120.0,
+        "Maximum angle from your crosshair to acquire targets.",
+        10.0,
+        360.0,
+        5.0
+      ],
+      [
+        "Aim Speed",
+        "number",
+        4.5,
+        "Silent rotation speed towards obsidian and crystals.",
+        1.0,
+        10.0,
+        0.1
+      ],
+      [
+        "Min Efficiency",
+        "number",
+        50.0,
+        "Minimum damage efficiency (0-100%) for placing and breaking crystals.",
+        0.0,
+        100.0,
+        1.0
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          50.0,
+          150.0
+        ],
+        "Randomized delay between crystal cycles (ms).",
+        0.0,
+        500.0,
+        5.0
+      ],
+      [
+        "Max Self Damage",
+        "number",
+        19.0,
+        "Maximum self damage allowed (HP).",
+        0.0,
+        20.0,
+        1.0
+      ],
+      [
+        "Auto Obsidian",
+        "check",
+        false,
+        "Automatically places obsidian from your hotbar when no base block is available."
+      ],
+      [
+        "Anti Suicide",
+        "check",
+        true,
+        "Prevents placing or breaking crystals if it would deal fatal self damage."
+      ],
+      [
+        "Optimization",
+        "select",
+        "None",
+        "None: standard; Rapid fire: breaks and replaces crystal in the same tick; Predict: client-side pre-removes broken crystal.",
+        [
+          "None",
+          "Rapid fire",
+          "Predict"
+        ]
+      ],
+      [
+        "Rapid Min Efficiency",
+        "number",
+        50.0,
+        "Minimum damage efficiency (0-100%) to trigger Rapid fire.",
+        0.0,
+        100.0,
+        1.0
+      ],
+      [
+        "Predict Attack Velocity",
+        "check",
+        true,
+        "Predicts 3 ticks of target movement and knockback velocity after attacking."
+      ],
+      [
+        "Center Screen",
+        "check",
+        true,
+        "Renders crystal count and status label near the center of your screen."
+      ],
+      [
+        "Show Target",
+        "check",
+        false,
+        "Renders a ring around the active Crystal Aura target."
+      ],
+      [
+        "Target Color",
+        "color",
+        "#FF28FF",
+        "Target ring color while placing."
+      ],
+      [
+        "Attack Color",
+        "color",
+        "#A900FF",
+        "Target ring color while detonating a crystal."
+      ],
+      [
+        "Place Obsidian",
+        "check",
+        false,
+        "Manual mode: automatically places obsidian from hotbar on hovered solid blocks."
+      ],
+      [
+        "Show Target Block",
+        "check",
+        true,
+        "Manual mode: highlights the tracked obsidian block (Cyan = safe, Blue = obsidian, Red = unsafe)."
+      ],
+      [
+        "Players Only",
+        "check",
+        true,
+        "Targets players only in Auto mode."
+      ],
+      [
+        "Invisibles",
+        "check",
+        false,
+        "Also targets invisible entities in Auto mode."
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.CrystalAura"
+  },
+  {
+    "name": "Anchor Aura",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Hold",
+        "Hold runs the sequence while the activate key is held; Click runs one sequence per press.",
+        [
+          "Click",
+          "Hold"
+        ]
+      ],
+      [
+        "Activate Key",
+        "key",
+        "-1",
+        "If this matches your Use Key, start the sequence while holding a respawn anchor so vanilla use packets are not duplicated"
+      ],
+      [
+        "Glowstone Start",
+        "check",
+        false,
+        "Hold the activate key and right-click glowstone on a placed anchor to charge and detonate it"
+      ],
+      [
+        "Repeat",
+        "check",
+        true,
+        "Starts again after each detonation while the key is held (Hold)."
+      ],
+      [
+        "Auto Aim",
+        "check",
+        true,
+        "Rotate for anchor placement, safety blocks, and charge or explode. Same-use-key placement stays manual"
+      ],
+      [
+        "Silent Aim",
+        "check",
+        false,
+        "Rotates server-side only; the camera does not move (Auto Aim)."
+      ],
+      [
+        "Rotation Speed",
+        "number",
+        6.0,
+        "How fast Auto Aim turns (Auto Aim).",
+        1.0,
+        10.0,
+        0.1
+      ],
+      [
+        "Render Position",
+        "check",
+        true,
+        "Highlights the block where the next anchor goes."
+      ],
+      [
+        "Color",
+        "color",
+        "#8376FC",
+        "Color of the highlighted block (Render Position)."
+      ],
+      [
+        "Can Place Legit",
+        "check",
+        true,
+        "Require the crosshair raycast to hit the correct block face for placements and anchor interactions"
+      ],
+      [
+        "Safe Anchor",
+        "check",
+        false,
+        "Place a block between you and the anchor before charging, preferring the spot that reduces self-damage most"
+      ],
+      [
+        "Safety Timeout",
+        "number",
+        200.0,
+        "After this long, skip safety if placement still is not possible and you can interact with the anchor. 0 disables the timeout (ms)",
+        0.0,
+        1000.0,
+        1
+      ],
+      [
+        "Min Damage",
+        "number",
+        6.0,
+        "Skip the safety block if the anchor wouldn't deal at least this much damage to you",
+        0.0,
+        20.0,
+        0.5
+      ],
+      [
+        "Safe block delay",
+        "range",
+        [
+          0.0,
+          1.0
+        ],
+        "Random delay before placing the safety block (ticks)",
+        0.0,
+        10.0,
+        1
+      ],
+      [
+        "Charges",
+        "range",
+        [
+          1.0,
+          1.0
+        ],
+        "Glowstone charges before detonating.",
+        1.0,
+        4.0,
+        1
+      ],
+      [
+        "Charge Delay",
+        "range",
+        [
+          1.0,
+          1.0
+        ],
+        "Ticks between charges.",
+        0.0,
+        20.0,
+        1
+      ],
+      [
+        "Explode Slot",
+        "number",
+        1.0,
+        "Hotbar slot used to detonate the anchor.",
+        1.0,
+        9.0,
+        1
+      ],
+      [
+        "Explode Delay",
+        "range",
+        [
+          1.0,
+          1.0
+        ],
+        "Ticks before detonating.",
+        0.0,
+        20.0,
+        1
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "engine.AutoAnchor"
+  },
+  {
+    "name": "Displace",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Knockback Enchant",
+        "check",
+        true,
+        "Also works with a Knockback-enchanted weapon when you are not sprinting."
+      ],
+      [
+        "Dynamic",
+        "check",
+        false,
+        "Knock the target toward nearby fire, lava, or a drop of over 5 blocks when one is within 4 blocks, otherwise use Direction"
+      ],
+      [
+        "Direction",
+        "select",
+        "Back",
+        "Which way to send the target, relative to where you look.",
+        [
+          "Left",
+          "Right",
+          "Back"
+        ]
+      ],
+      [
+        "Yaw Offset",
+        "number",
+        90.0,
+        "How far to the side Left and Right turn (degrees).",
+        0.0,
+        180.0,
+        5
+      ]
+    ],
+    "modes": [
+      "sword",
+      "mace"
+    ],
+    "source": "engine.Displace"
+  },
+  {
+    "name": "Auto Totem",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Crystal",
+        "Crystal runs the full inventory routine; SMP swaps at low health.",
+        [
+          "Crystal",
+          "SMP"
+        ]
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          30.0,
+          50.0
+        ],
+        "Waits a random time in this range between actions (ms).",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Dynamic Delay (BETA)",
+        "check",
+        false,
+        "Shortens the delay when you are in danger."
+      ],
+      [
+        "Measures",
+        "multi",
+        [
+          "Health",
+          "Distance",
+          "Y Level",
+          "Nearby Threats",
+          "Recent Damage Rate"
+        ],
+        "Judges danger by health, distance, Y level, threats, and damage rate.",
+        [
+          "Health",
+          "Distance",
+          "Y Level",
+          "Nearby Threats",
+          "Recent Damage Rate"
+        ]
+      ],
+      [
+        "Actions",
+        "multi",
+        [
+          "Double Hand",
+          "Open Inventory",
+          "Refill Hotbar Totem",
+          "Switch",
+          "Close Inventory"
+        ],
+        "Picks which steps of the totem routine run.",
+        [
+          "Double Hand",
+          "Open Inventory",
+          "Refill Hotbar Totem",
+          "Switch",
+          "Close Inventory"
+        ]
+      ],
+      [
+        "Totem Slot",
+        "number",
+        8.0,
+        "Puts the totem in this hotbar slot.",
+        1.0,
+        9.0,
+        1
+      ],
+      [
+        "Legit",
+        "check",
+        false,
+        "Switches only while hovering over a totem."
+      ],
+      [
+        "Hover Delay",
+        "range",
+        [
+          30.0,
+          50.0
+        ],
+        "Waits a random time in this range after hovering (ms).",
+        0.0,
+        300.0,
+        1
+      ],
+      [
+        "Legit Mouse Movement (BETA)",
+        "check",
+        false,
+        "Moves the cursor onto a totem in your inventory before swapping, like a real player would."
+      ],
+      [
+        "Mouse Style",
+        "select",
+        "Glide",
+        "Glide moves the cursor along a curved, human-like path. Teleport jumps it straight onto the totem.",
+        [
+          "Glide",
+          "Teleport"
+        ]
+      ],
+      [
+        "Mouse Speed",
+        "range",
+        [
+          5.0,
+          10.0
+        ],
+        "Sets the mouse movement speed range (x).",
+        1.0,
+        20.0,
+        0.1
+      ],
+      [
+        "Mouse Move Delay",
+        "range",
+        [
+          50.0,
+          100.0
+        ],
+        "Waits a random time in this range after opening the inventory (ms).",
+        1.0,
+        200.0,
+        1
+      ],
+      [
+        "Extra",
+        "multi",
+        [
+          "Anti Totem Guard Test",
+          "Pause Interactions"
+        ],
+        "Restricts actions to specific situations: GUI, double pop, totem guard. Pause Interactions blocks world-interact packets during the routine (anti TotemGuard F).",
+        [
+          "Double Hand On GUI",
+          "Only Inventory on Both Pops",
+          "Anti Totem Guard Test",
+          "Pause Interactions"
+        ]
+      ],
+      [
+        "Health",
+        "number",
+        5.0,
+        "Swaps to a totem at or below this health (HP).",
+        1.0,
+        20.0,
+        0.1
+      ],
+      [
+        "Wait When Shielding",
+        "check",
+        true,
+        "Waits until you stop shielding before switching."
+      ],
+      [
+        "Anti Mace",
+        "check",
+        true,
+        "Switches to a totem when an enemy dives to mace you."
+      ]
+    ],
+    "modes": [],
+    "source": "combat.AutoTotem"
+  },
+  {
+    "name": "AutoCart",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Switch Delay",
+        "number",
+        2.0,
+        "Waits this many ticks between rail, cart, and weapon steps.",
+        0.0,
+        20.0,
+        1
+      ],
+      [
+        "Bow Back Delay",
+        "number",
+        0.0,
+        "Waits this many ticks before swapping back after a post-shot placement.",
+        0.0,
+        20.0,
+        1
+      ],
+      [
+        "Min Charge",
+        "number",
+        1.0,
+        "Charges the bow this many ticks before the trigger releases. 20 = full.",
+        1.0,
+        20.0,
+        1
+      ],
+      [
+        "Arc",
+        "number",
+        20.0,
+        "Shot curvature for trigger shots: 0 = flattest arc that reaches, 100 = highest lob. Only picks among arcs that still land on the target.",
+        0.0,
+        100.0,
+        1
+      ],
+      [
+        "Trigger Bind",
+        "key",
+        "-1",
+        "Press to place rail and cart, then fire your bow or crossbow."
+      ],
+      [
+        "Overload",
+        "number",
+        1.0,
+        "Stacks this many TNT carts on the rail when Overload Bind is used. 1 = off.",
+        1.0,
+        4.0,
+        1
+      ],
+      [
+        "Overload Bind",
+        "key",
+        "-1",
+        "Press to fire toward your aim, then stack the carts at the predicted landing while the arrow is airborne. Or HOLD it while pressing Trigger Bind / while shooting to stack that placement."
+      ],
+      [
+        "Overload Delay",
+        "range",
+        [
+          50.0,
+          150.0
+        ],
+        "Random wait in this range (ms) between stacked carts. Re-rolled per cart. Raise if your server flags fast placements.",
+        0.0,
+        1000.0,
+        1
+      ],
+      [
+        "Overload Hotbar Only",
+        "check",
+        false,
+        "Stacks only from the hotbar; never pulls carts from your main inventory mid-stack."
+      ],
+      [
+        "Place Mode",
+        "select",
+        "Trajectory",
+        "Trajectory places at the predicted arrow landing; Crosshair places at your aim.",
+        [
+          "Trajectory",
+          "Crosshair"
+        ]
+      ],
+      [
+        "On Bow Shot",
+        "check",
+        true,
+        "Places rail and cart at the predicted landing after you shoot."
+      ],
+      [
+        "Auto Hit Placed",
+        "check",
+        true,
+        "Aims at the nearest placed cart and releases at the perfect moment."
+      ],
+      [
+        "Auto Hit Range",
+        "number",
+        24.0,
+        "Scans for placed TNT carts within this distance (blocks).",
+        5.0,
+        50.0,
+        0.5
+      ],
+      [
+        "Auto Hit Min Charge",
+        "number",
+        20.0,
+        "Requires this bow charge before auto-release (ticks). 20 = full.",
+        10.0,
+        20.0,
+        1
+      ],
+      [
+        "Switch Back To Bow",
+        "check",
+        true,
+        "Returns to the bow slot after a passive placement."
+      ],
+      [
+        "Safe Blocks",
+        "check",
+        true,
+        "Places a block between you and the cart to soak damage."
+      ],
+      [
+        "Silent Aim",
+        "check",
+        true,
+        "Aims at the landing block server-side; your camera never moves."
+      ],
+      [
+        "Silent Aim FOV",
+        "number",
+        180.0,
+        "Caps silent aim at this yaw offset per tick (degrees).",
+        0.0,
+        180.0,
+        1
+      ],
+      [
+        "Render Path",
+        "check",
+        true,
+        "Highlights the predicted landing block while a bow is drawn."
+      ],
+      [
+        "Render Color",
+        "color",
+        "#8376FCFF",
+        "Sets the landing highlight color."
+      ]
+    ],
+    "modes": [],
+    "source": "combat.AutoCart"
+  },
+  {
+    "name": "Safe Anchor",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Legit",
+        "Legit covers the anchor you charge; Blatant covers nearby anchors itself.",
+        [
+          "Legit",
+          "Blatant"
+        ]
+      ],
+      [
+        "Only Own",
+        "check",
+        true,
+        "Covers only anchors you placed."
+      ],
+      [
+        "Min Damage",
+        "number",
+        5.0,
+        "Covers only anchors that would deal at least this damage (HP).",
+        0.0,
+        30.0,
+        0.5
+      ],
+      [
+        "Max Damage",
+        "number",
+        5.0,
+        "Accepts at most this much damage left after covering (HP).",
+        0.0,
+        30.0,
+        0.5
+      ],
+      [
+        "When",
+        "select",
+        "After Charge",
+        "Covers before or after the glowstone charge.",
+        [
+          "Before Charge",
+          "After Charge"
+        ]
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          20.0,
+          100.0
+        ],
+        "Waits a random time in this range (ms). Legit: after your anchor place packet before firing the cover. Blatant: reaction time after first noticing an anchor, and between covers. Vanilla auto-cover is one tick (~50 ms) — a fixed, machine-perfect reaction. Humans take 200+ ms; a randomized 80-160 ms window looks reactive without being fatally slow.",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Swap",
+        "select",
+        "None",
+        "None uses the held item; Normal switches hotbar; Silent swaps server-side.",
+        [
+          "None",
+          "Normal",
+          "Silent"
+        ]
+      ],
+      [
+        "Block",
+        "select",
+        "Glowstone",
+        "Covers with glowstone or obsidian.",
+        [
+          "Glowstone",
+          "Obsidian"
+        ]
+      ],
+      [
+        "Limit",
+        "number",
+        1.0,
+        "Caps how many cover blocks are placed per anchor.",
+        1.0,
+        5.0,
+        1
+      ],
+      [
+        "FOV",
+        "number",
+        180.0,
+        "Caps rotations at this yaw offset (degrees).",
+        0.0,
+        180.0,
+        1
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ],
+    "source": "combat.SafeAnchor"
+  },
+  {
+    "name": "Silent Aim",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Player Only",
+        "check",
+        true,
+        "Aims at players only."
+      ],
+      [
+        "Weapon Only",
+        "check",
+        false,
+        "Runs only while holding a sword or axe."
+      ],
+      [
+        "Continuous Tracking",
+        "check",
+        false,
+        "Tracks the closest target every tick instead of only snapping on hit."
+      ],
+      [
+        "Max Yaw",
+        "number",
+        180.0,
+        "Caps silent aim at this yaw offset from your view (degrees).",
+        0.0,
+        180.0,
+        1
+      ],
+      [
+        "Max Pitch",
+        "number",
+        90.0,
+        "Caps silent aim at this pitch offset from your view (degrees). Pitch is intrinsically clamped to ±90 so no seam-wrap folding is needed — a plain absolute delta. Default 90 is a no-op ceiling; tighten to reject aim vectors that would ship a suspicious head-snap up/down (e.g. crystalled feet directly below the crosshair).",
+        0.0,
+        90.0,
+        1
+      ],
+      [
+        "Aim Points",
+        "multi",
+        [
+          "Head",
+          "Body"
+        ],
+        "Anatomy regions the silent aim may point at. Each enabled region contributes a candidate: X/Z clamped to the hitbox (same math as vanilla's nearest-point) and Y sliced to that region's band; the region whose candidate lands closest to your eye wins. Head every hit is a Ghost / Vulcan / Grim AimEyeLock correlate, so Body is on by default alongside Head so the picker can prefer the tighter angle per attack. Enable Legs / Feet to open low-angle attacks on crouched targets or crystalled feet. Empty selection falls back to the eye vector (never breaks the module).",
+        [
+          "Head",
+          "Neck",
+          "Body",
+          "Arms",
+          "Thighs",
+          "Legs",
+          "Feet"
+        ]
+      ],
+      [
+        "Render Dot",
+        "check",
+        false,
+        "Draws a dot where the silent aim points."
+      ],
+      [
+        "Dot Size",
+        "number",
+        0.1,
+        "Sets the aim dot's radius (blocks).",
+        0.02,
+        0.5,
+        0.01
+      ],
+      [
+        "Dot Color",
+        "color",
+        "#FF4040FF",
+        "Sets the aim dot color."
+      ]
+    ],
+    "modes": [
+      "crystal",
+      "mace"
+    ],
+    "source": "combat.SilentAim"
+  },
+  {
+    "name": "Trigger Bot",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Targets",
+        "multi",
+        [
+          "Players",
+          "Crystals"
+        ],
+        "Attacks players, crystals, or anything.",
+        [
+          "Any",
+          "Players",
+          "Crystals"
+        ]
+      ],
+      [
+        "Sticky Target",
+        "check",
+        false,
+        "Locks the first player hit until they die or leave range."
+      ],
+      [
+        "Sticky Range",
+        "number",
+        5.0,
+        "Distance at which a locked sticky target is released. Was hardcoded 5.0 — expose it so users can tighten (kite-heavy fights, avoid re-lock over a wall) or loosen (long-reach setups). Range 3–8: 3 is roughly a sword swing, 8 covers a mace / spear-reach extension.",
+        3.0,
+        8.0,
+        0.1
+      ],
+      [
+        "Sword Settings",
+        "multi",
+        [
+          "Weapon Only",
+          "Criticals Timing"
+        ],
+        "Toggles sword rules: weapon only, crit timing, invisibles, crit only.",
+        [
+          "Weapon Only",
+          "Criticals Timing",
+          "Attack Invisibles",
+          "Crit Only"
+        ]
+      ],
+      [
+        "Crystal Settings",
+        "multi",
+        [
+          "Crystal Only",
+          "On Ground Only",
+          "Pause On Kill"
+        ],
+        "Toggles crystal rules: crystal only, on-ground only, pause on kill.",
+        [
+          "Crystal Only",
+          "On Ground Only",
+          "Pause On Kill"
+        ]
+      ],
+      [
+        "Require Left Click",
+        "check",
+        false,
+        "Fires only while left click is held."
+      ],
+      [
+        "Pause In Screen",
+        "check",
+        true,
+        "Pauses while a screen is open."
+      ],
+      [
+        "Ignore Friends",
+        "check",
+        true,
+        "Skips players on your Socials friend list. Off = Triggerbot will happily attack friends whose name matches your list (previous behavior — no socials guard existed)."
+      ],
+      [
+        "Debug Targets",
+        "check",
+        false,
+        "When a crosshair entity is rejected, prints its class + which gate failed to chat (rate-limited per entity)."
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          0.0,
+          0.0
+        ],
+        "Waits a random time in this range after seeing the target (ms).",
+        0.0,
+        500.0,
+        1
+      ],
+      [
+        "Cooldown",
+        "range",
+        [
+          80.0,
+          100.0
+        ],
+        "Fires within this attack-cooldown window (%). 80–100 is the default.",
+        0.0,
+        100.0,
+        1
+      ],
+      [
+        "TPS Sync",
+        "check",
+        true,
+        "Raises the cooldown threshold on laggy servers to avoid double swings."
+      ],
+      [
+        "Miss Chance",
+        "number",
+        0.0,
+        "Percentage chance for a fireable player acquisition to be missed. A missed player is not retried until the crosshair leaves or switches target, or Require Left Click is released. Crystals are never missed. 5–15% is a plausible human miss rate.",
+        0.0,
+        25.0,
+        0.5
+      ],
+      [
+        "Custom Cooldown",
+        "range",
+        [
+          100.0,
+          200.0
+        ],
+        "Millisecond gate that replaces the vanilla attack-cooldown check when Weapon Only is OFF. Before this, holding a shovel / totem / bow / fist against a player let Triggerbot fire every tick because the cooldown branch was gated on `weapon`. Rolls a random ms threshold in this window per fire (jitter matches AutoShieldBreaker's breakCooldown pattern — a fixed threshold is trivially fingerprintable). Crystals bypass this gate entirely.",
+        0.0,
+        1000.0,
+        1
+      ]
+    ],
+    "modes": [
+      "sword",
+      "uhc"
+    ],
+    "source": "combat.Triggerbot"
+  },
+  {
+    "name": "High Jump",
+    "category": "Movement",
+    "icon": "↑",
+    "settings": [
+      [
+        "Multiplier",
+        "number",
+        1.5,
+        "Multiplies your jump strength (x).",
+        1.0,
+        5.0,
+        0.1
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Long Jump",
+    "category": "Movement",
+    "icon": "⇥",
+    "settings": [
+      [
+        "Boost",
+        "number",
+        1.6,
+        "Multiplies your horizontal speed when you jump (x).",
+        1.0,
+        4.0,
+        0.1
+      ],
+      [
+        "Only Sprinting",
+        "check",
+        true,
+        "Only boosts jumps made while sprinting."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Step",
+    "category": "Movement",
+    "icon": "↗",
+    "settings": [
+      [
+        "Height",
+        "number",
+        1.0,
+        "Highest block step you walk up without jumping (blocks).",
+        0.6,
+        2.5,
+        0.1
+      ],
+      [
+        "Pause While Sneaking",
+        "check",
+        true,
+        "Uses the normal step height while you sneak."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Air Jump",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Max Jumps",
+        "number",
+        1,
+        "Extra jumps in the air before landing. 0 means unlimited.",
+        0,
+        10,
+        1
+      ],
+      [
+        "Repeat While Held",
+        "check",
+        false,
+        "Keeps jumping while you hold jump, instead of one jump per press."
+      ],
+      [
+        "Repeat Delay",
+        "number",
+        6,
+        "Ticks between jumps while you hold jump.",
+        1,
+        20,
+        1
+      ],
+      [
+        "Only When Falling",
+        "check",
+        true,
+        "While holding, only jumps again once you start to fall."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Jesus",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Float Speed",
+        "number",
+        0.1,
+        "Upward speed that keeps you on the water surface (blocks per tick).",
+        0.02,
+        0.3,
+        0.01
+      ],
+      [
+        "Rise Speed",
+        "number",
+        0.12,
+        "Upward speed while you are under water, to get back to the surface.",
+        0.04,
+        0.4,
+        0.01
+      ],
+      [
+        "Only Surface",
+        "check",
+        false,
+        "Only works at the surface; under water it waits until you hold jump."
+      ],
+      [
+        "Lava",
+        "check",
+        true,
+        "Also floats on lava."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Bunny Hop",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Boost",
+        "number",
+        1.0,
+        "Speed multiplier on each take-off. 1 = vanilla jump speed.",
+        1.0,
+        1.5,
+        0.01
+      ],
+      [
+        "Max Speed",
+        "number",
+        0.6,
+        "The boost never pushes you past this speed (blocks per tick).",
+        0.2,
+        1.5,
+        0.05
+      ],
+      [
+        "Only Forward",
+        "check",
+        true,
+        "Only hops while you hold forward."
+      ],
+      [
+        "Only Sprinting",
+        "check",
+        false,
+        "Only hops while sprinting."
+      ],
+      [
+        "Auto Sprint",
+        "check",
+        true,
+        "Sprints for you while hopping forward."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Spider",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Climb Speed",
+        "number",
+        0.2,
+        "How fast you climb walls (blocks per tick). Ladders are 0.2.",
+        0.05,
+        0.6,
+        0.01
+      ],
+      [
+        "Only Holding Forward",
+        "check",
+        true,
+        "Only climbs while you hold forward into the wall."
+      ],
+      [
+        "Sneak To Hold",
+        "check",
+        true,
+        "Sneak to stay still on the wall."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Fast Ladders",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Up Speed",
+        "number",
+        0.3,
+        "Climbing speed going up (vanilla is 0.2 blocks per tick).",
+        0.2,
+        0.8,
+        0.01
+      ],
+      [
+        "Fast Down",
+        "check",
+        false,
+        "Also slides down faster when you are not holding anything."
+      ],
+      [
+        "Down Speed",
+        "number",
+        0.3,
+        "Sliding speed going down (vanilla is 0.15 blocks per tick).",
+        0.15,
+        0.8,
+        0.01
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Liquid Speed",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Water Boost",
+        "number",
+        1.15,
+        "Speed multiplier in water.",
+        1.0,
+        1.6,
+        0.01
+      ],
+      [
+        "Soul Boost",
+        "number",
+        1.4,
+        "Speed multiplier on soul sand and soul soil.",
+        1.0,
+        2.5,
+        0.05
+      ],
+      [
+        "Max Speed",
+        "number",
+        0.5,
+        "The boost never pushes you past this speed (blocks per tick).",
+        0.1,
+        1.5,
+        0.05
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Elytra Boost",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Boost",
+        "number",
+        0.04,
+        "Speed added each tick along where you look (blocks per tick).",
+        0.01,
+        0.2,
+        0.01
+      ],
+      [
+        "Max Speed",
+        "number",
+        2.0,
+        "Top speed the boost stops at (blocks per tick). 1.7 is about a firework.",
+        0.5,
+        4.0,
+        0.1
+      ],
+      [
+        "Only Holding Forward",
+        "check",
+        true,
+        "Only boosts while you hold forward."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Elytra Fly",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Speed",
+        "number",
+        1.0,
+        "Horizontal speed with the movement keys (blocks per tick).",
+        0.1,
+        4.0,
+        0.05
+      ],
+      [
+        "Vertical Speed",
+        "number",
+        0.5,
+        "Speed up with jump and down with sneak (blocks per tick).",
+        0.1,
+        3.0,
+        0.05
+      ],
+      [
+        "Fall Speed",
+        "number",
+        0.0,
+        "Slow sink while you hold nothing. 0 hovers.",
+        0.0,
+        0.5,
+        0.01
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Wall Bounce",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Bounciness",
+        "number",
+        0.8,
+        "How much speed you keep when you bounce back (1 = all of it).",
+        0.1,
+        1.5,
+        0.05
+      ],
+      [
+        "Min Speed",
+        "number",
+        0.15,
+        "Only bounces when you hit the wall faster than this (blocks per tick).",
+        0.05,
+        1.0,
+        0.01
+      ],
+      [
+        "Lift",
+        "number",
+        0.2,
+        "Small upward push on each bounce.",
+        0.0,
+        0.6,
+        0.02
+      ],
+      [
+        "Only In Air",
+        "check",
+        true,
+        "Only bounces while you are in the air."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Phase",
+    "category": "Movement",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Max Distance",
+        "number",
+        1.0,
+        "Thickest wall it moves you through (blocks).",
+        0.4,
+        3.0,
+        0.1
+      ],
+      [
+        "Key",
+        "key",
+        "-1",
+        "Hold this key to phase. With no key it uses the sneak option below."
+      ],
+      [
+        "Only While Sneaking",
+        "check",
+        true,
+        "Without a key: only phases while you sneak into the wall."
+      ],
+      [
+        "Cooldown",
+        "number",
+        10,
+        "Ticks to wait between two phases.",
+        0,
+        40,
+        1
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Safe Walk",
+    "category": "Movement",
+    "icon": "▣",
+    "settings": [],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Parkour",
+    "category": "Movement",
+    "icon": "⤴",
+    "settings": [
+      [
+        "Edge Distance",
+        "number",
+        0.001,
+        "How close to the edge you jump (blocks). Lower jumps later.",
+        0.001,
+        0.1,
+        0.001
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "No Fall",
+    "category": "Movement",
+    "icon": "↓",
+    "settings": [
+      [
+        "Min Fall Distance",
+        "number",
+        2.0,
+        "Starts protecting after you have fallen this far (blocks).",
+        1.0,
+        3.0,
+        0.1
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Trident Boost",
+    "category": "Movement",
+    "icon": "☄",
+    "settings": [
+      [
+        "Multiplier",
+        "number",
+        2.0,
+        "Multiplies the riptide launch speed (x).",
+        1.0,
+        5.0,
+        0.1
+      ],
+      [
+        "Out Of Water",
+        "check",
+        false,
+        "Lets riptide work outside water and rain. Servers may reject it."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Entity Speed",
+    "category": "Movement",
+    "icon": "♞",
+    "settings": [
+      [
+        "Speed",
+        "number",
+        10.0,
+        "Speed of the entity you ride (blocks per second).",
+        1.0,
+        50.0,
+        0.5
+      ],
+      [
+        "Only On Ground",
+        "check",
+        false,
+        "Only changes the speed while the entity is on the ground."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Entity Fly",
+    "category": "Movement",
+    "icon": "☁",
+    "settings": [
+      [
+        "Vertical Speed",
+        "number",
+        6.0,
+        "Climb and descend speed (blocks per second).",
+        1.0,
+        30.0,
+        0.5
+      ],
+      [
+        "Fall Speed",
+        "number",
+        0.0,
+        "Slow glide down when no key is held (blocks per second). 0 holds height.",
+        0.0,
+        5.0,
+        0.1
+      ],
+      [
+        "Descend Key",
+        "key",
+        "342",
+        "Hold to fly down. Jump flies up."
+      ]
+    ],
+    "modes": [],
+    "source": "movement.KothMovement"
+  },
+  {
+    "name": "Streamer Mode",
+    "category": "Utilities",
+    "icon": "◉",
+    "settings": [
+      [
+        "Hide Address",
+        "check",
+        true,
+        "Hides the server address on the HUD, the pause menu, Quick Join and your Discord status."
+      ],
+      [
+        "Hide Coordinates",
+        "check",
+        true,
+        "Hides the Coordinates card and the position lines of the F3 screen."
+      ],
+      [
+        "Hide Name",
+        "check",
+        true,
+        "Shows the alias instead of your name on the HUD status card."
+      ],
+      [
+        "Hide Waypoints",
+        "check",
+        true,
+        "Hides waypoint beams and labels, and their coordinates in the Waypoints list."
+      ],
+      [
+        "Alias",
+        "text",
+        "Player",
+        "Name shown instead of yours."
+      ]
+    ],
+    "modes": [],
+    "source": "KothStreamer"
+  },
+  {
+    "name": "Performance",
+    "category": "Client settings",
+    "icon": "◫",
+    "settings": [
+      [
+        "Unfocused FPS",
+        "number",
+        30,
+        "Frame rate limit while the game window is in the background. 0 keeps your normal limit.",
+        0,
+        120,
+        5
+      ],
+      [
+        "Particle Cap",
+        "number",
+        4000,
+        "Most particles alive at once; new ones are dropped above this.",
+        250,
+        16000,
+        250
+      ],
+      [
+        "UI Quality",
+        "select",
+        "Custom",
+        "Low turns off blur, glass, ambient light and animations; High turns them on. Custom leaves your theme settings alone.",
+        [
+          "Custom",
+          "Low",
+          "Balanced",
+          "High"
+        ]
+      ]
+    ],
+    "modes": [],
+    "source": "KothPerformance"
+  },
+  {
+    "name": "Waypoints",
+    "category": "Visuals",
+    "icon": "◈",
+    "settings": [
+      [
+        "Name",
+        "text",
+        "Waypoint",
+        "Name for the next waypoint you add."
+      ],
+      [
+        "Add Here",
+        "action",
+        "",
+        "Drops a waypoint where you stand, on this server and in this dimension.",
+        "Add waypoint here"
+      ],
+      [
+        "Add Key",
+        "key",
+        "-1",
+        "Press to drop a waypoint where you stand."
+      ],
+      [
+        "Saved",
+        "waypoints",
+        "",
+        "Waypoints of this server. Share copies one to the clipboard; ✕ deletes it."
+      ],
+      [
+        "Paste",
+        "action",
+        "",
+        "Adds a waypoint from coordinates on your clipboard, like a shared one or \"Base 120 64 -340\".",
+        "Paste from clipboard"
+      ],
+      [
+        "Other Dimension",
+        "check",
+        true,
+        "Shows Overworld waypoints in the Nether at 1/8 of their coordinates, and Nether ones in the Overworld at 8x."
+      ],
+      [
+        "Beam",
+        "check",
+        true,
+        "Draws a vertical beam at each waypoint."
+      ],
+      [
+        "Beam Height",
+        "number",
+        40,
+        "Height of the beam in blocks.",
+        4,
+        128,
+        1
+      ],
+      [
+        "Label",
+        "check",
+        true,
+        "Shows the name and distance on screen."
+      ],
+      [
+        "Clear Dimension",
+        "action",
+        "",
+        "Deletes this server's waypoints in the dimension you are in. Click twice to confirm.",
+        "Clear this dimension"
+      ]
+    ],
+    "modes": [],
+    "source": "KothWaypoints"
+  },
+  {
+    "name": "Screenshot Manager",
+    "category": "Utilities",
+    "icon": "▣",
+    "settings": [
+      [
+        "Copy To Clipboard",
+        "check",
+        true,
+        "Copies every screenshot (F2) to the clipboard as an image, ready to paste into Discord."
+      ],
+      [
+        "Notification",
+        "check",
+        true,
+        "Shows a notice when a screenshot is saved or copied."
+      ],
+      [
+        "Sort By Server",
+        "check",
+        false,
+        "Puts each screenshot in a folder named after the server or world you took it in."
+      ],
+      [
+        "Shutter Sound",
+        "check",
+        true,
+        "Plays a soft camera click when a screenshot is taken."
+      ],
+      [
+        "Copy Last",
+        "action",
+        "",
+        "Copies the newest screenshot to the clipboard again.",
+        "Copy last screenshot"
+      ],
+      [
+        "Open Folder",
+        "action",
+        "",
+        "Opens the screenshots folder.",
+        "Open screenshots folder"
+      ],
+      [
+        "Open Last",
+        "action",
+        "",
+        "Opens the newest screenshot in your image viewer.",
+        "Open last screenshot"
+      ]
+    ],
+    "modes": [],
+    "source": "KothScreenshots"
+  },
+  {
+    "name": "Click Sounds",
+    "category": "Client settings",
+    "icon": "♪",
+    "settings": [
+      [
+        "Sound",
+        "select",
+        "Soft Pop",
+        "The sound your clicks make. Custom File plays your own .ogg from the sounds folder.",
+        [
+          "Soft Pop",
+          "Pluck",
+          "Vanilla Click",
+          "Pling",
+          "Bell",
+          "Hat",
+          "Chime",
+          "XP Orb",
+          "Item Pickup",
+          "Custom File"
+        ]
+      ],
+      [
+        "Replace",
+        "multi",
+        [
+          "Clicks",
+          "Toggles",
+          "Tabs"
+        ],
+        "Which interface sounds it replaces.",
+        [
+          "Clicks",
+          "Toggles",
+          "Tabs",
+          "Hover",
+          "Sliders"
+        ]
+      ],
+      [
+        "Pitch",
+        "number",
+        1.0,
+        "Higher or lower sound.",
+        0.5,
+        2.0,
+        0.05
+      ],
+      [
+        "Volume",
+        "number",
+        1.0,
+        "How loud it is compared to the normal interface sounds.",
+        0.0,
+        2.0,
+        0.05
+      ],
+      [
+        "Test Sound",
+        "action",
+        "",
+        "Plays the sound once.",
+        "Play test sound"
+      ],
+      [
+        "Open Sound Folder",
+        "action",
+        "",
+        "Opens config/kothclient/sounds. Drop a .ogg file there (click.ogg is used first).",
+        "Open sound folder"
+      ]
+    ],
+    "modes": [],
+    "source": "KothClickSounds"
+  },
+  {
+    "name": "Pillar Up",
+    "category": "Utilities",
+    "icon": "⇈",
+    "settings": [
+      [
+        "Only While Holding Jump",
+        "check",
+        true,
+        "Only towers up while you hold jump."
+      ],
+      [
+        "Place At Peak",
+        "check",
+        false,
+        "Waits for the top of the jump before placing (slower, looks more legit)."
+      ],
+      [
+        "Fast Mode",
+        "check",
+        false,
+        "Jumps again right after each block for a faster tower. Easier for anticheats to see."
+      ],
+      [
+        "Stop Moving",
+        "check",
+        true,
+        "Stops your sideways movement so the tower stays straight."
+      ],
+      [
+        "Silent Aim",
+        "check",
+        true,
+        "Looks down server-side only; your camera doesn't move."
+      ],
+      [
+        "Switch Back",
+        "check",
+        true,
+        "Goes back to your old hotbar slot when you stop."
+      ]
+    ],
+    "modes": [],
+    "source": "misc.UtilityPlus"
+  },
+  {
+    "name": "Auto GG",
+    "category": "Utilities",
+    "icon": "✉",
+    "settings": [
+      [
+        "Message",
+        "select",
+        "gg",
+        "What to say in chat.",
+        [
+          "gg",
+          "gg wp",
+          "good game",
+          "good fight",
+          "gf"
+        ]
+      ],
+      [
+        "Include Name",
+        "check",
+        false,
+        "Adds the player's name after the message."
+      ],
+      [
+        "Fight Window",
+        "number",
+        15,
+        "Only says it if you hit that player in the last this many seconds.",
+        3,
+        60,
+        1
+      ],
+      [
+        "Delay",
+        "number",
+        10,
+        "Ticks to wait before sending (20 ticks = 1 second).",
+        0,
+        60,
+        1
+      ]
+    ],
+    "modes": [],
+    "source": "misc.UtilityPlus"
+  },
+  {
+    "name": "Hotbar Presets",
+    "category": "Utilities",
+    "icon": "☰",
+    "settings": [
+      [
+        "Save Key",
+        "key",
+        "-1",
+        "Saves your current hotbar into the preset below."
+      ],
+      [
+        "Save To",
+        "select",
+        "1",
+        "Which preset the save key writes to.",
+        [
+          "1",
+          "2",
+          "3"
+        ]
+      ],
+      [
+        "Load 1 Key",
+        "key",
+        "-1",
+        "Puts preset 1 back into your hotbar."
+      ],
+      [
+        "Load 2 Key",
+        "key",
+        "-1",
+        "Puts preset 2 back into your hotbar."
+      ],
+      [
+        "Load 3 Key",
+        "key",
+        "-1",
+        "Puts preset 3 back into your hotbar."
+      ],
+      [
+        "Delay",
+        "number",
+        2,
+        "Ticks between two item moves.",
+        0,
+        10,
+        1
+      ]
+    ],
+    "modes": [],
+    "source": "misc.UtilityPlus"
+  },
+  {
+    "name": "Auto Fish",
+    "category": "Utilities",
+    "icon": "⚓",
+    "settings": [
+      [
+        "Reel Delay",
+        "number",
+        3,
+        "Ticks to wait after the bite before reeling in.",
+        0,
+        20,
+        1
+      ],
+      [
+        "Recast Delay",
+        "number",
+        12,
+        "Ticks to wait before casting again.",
+        2,
+        60,
+        1
+      ],
+      [
+        "Random Delay",
+        "number",
+        4,
+        "Adds up to this many random ticks to both delays.",
+        0,
+        20,
+        1
+      ],
+      [
+        "Auto Cast",
+        "check",
+        true,
+        "Casts by itself whenever you hold a rod and nothing is cast."
+      ]
+    ],
+    "modes": [],
+    "source": "misc.UtilityPlus"
+  },
+  {
+    "name": "Slot Lock",
+    "category": "Utilities",
+    "icon": "⚿",
+    "settings": [
+      [
+        "Locked Slots",
+        "multi",
+        [],
+        "Hotbar slots you can't drop from by accident.",
+        [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      ],
+      [
+        "Lock Valuables",
+        "check",
+        true,
+        "Also protects totems, elytras, maces, god apples, netherite and enchanted items."
+      ],
+      [
+        "Mode",
+        "select",
+        "Confirm",
+        "Block never drops; Confirm drops when you press drop twice within a second.",
+        [
+          "Confirm",
+          "Block"
+        ]
+      ]
+    ],
+    "modes": [],
+    "source": "misc.UtilityPlus"
+  },
+  {
+    "name": "Auto Trade",
+    "category": "Utilities",
+    "icon": "⇄",
+    "settings": [
+      [
+        "Delay",
+        "number",
+        2,
+        "Ticks between two trades.",
+        0,
+        10,
+        1
+      ],
+      [
+        "Max Trades",
+        "number",
+        0,
+        "Stops after this many trades. 0 = until sold out or you run out of items.",
+        0,
+        64,
+        1
+      ]
+    ],
+    "modes": [],
+    "source": "misc.UtilityPlus"
+  },
+  {
+    "name": "Auto Armor",
+    "category": "Utilities",
+    "icon": "⛨",
+    "settings": [
+      [
+        "Swap Before Break",
+        "check",
+        true,
+        "Swaps a piece for a spare one just before it breaks."
+      ],
+      [
+        "Break Percent",
+        "number",
+        5,
+        "Durability left (%) at which a piece counts as about to break.",
+        1,
+        30,
+        1
+      ],
+      [
+        "Delay",
+        "number",
+        3,
+        "Ticks between two armor moves.",
+        0,
+        10,
+        1
+      ]
+    ],
+    "modes": [],
+    "source": "misc.UtilityPlus"
+  },
+  {
+    "name": "Anti Enderman",
+    "category": "Utilities",
+    "icon": "◉",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "When Looking",
+        "When Looking looks down only when you'd stare at one; Always looks down whenever one is near.",
+        [
+          "When Looking",
+          "Always"
+        ]
+      ],
+      [
+        "Range",
+        "number",
+        64,
+        "Endermen farther away than this are ignored (blocks).",
+        8,
+        64,
+        1
+      ]
+    ],
+    "modes": [],
+    "source": "misc.UtilityPlus"
+  },
+  {
+    "name": "Armor ESP",
+    "category": "Visuals",
+    "icon": "◈",
+    "settings": [
+      [
+        "Range",
+        "number",
+        48,
+        "Shows players closer than this (blocks).",
+        8,
+        128,
+        1
+      ],
+      [
+        "Scale",
+        "number",
+        0.7,
+        "Size of the item icons.",
+        0.4,
+        1.5,
+        0.05
+      ],
+      [
+        "Show Held Items",
+        "check",
+        true,
+        "Also shows what they hold in each hand."
+      ],
+      [
+        "Show Durability",
+        "check",
+        true,
+        "Shows the durability bar on each piece."
+      ],
+      [
+        "Show Self",
+        "check",
+        false,
+        "Also shows your own armor in third person."
+      ]
+    ],
+    "modes": [],
+    "source": "misc.UtilityPlus"
+  },
+  {
+    "name": "Particle ESP",
+    "category": "Visuals",
+    "icon": "✴",
+    "settings": [
+      [
+        "Block Break",
+        "check",
+        true,
+        "Marks blocks other players break."
+      ],
+      [
+        "Mining",
+        "check",
+        true,
+        "Marks blocks other players are mining right now (grows as they mine)."
+      ],
+      [
+        "Lava",
+        "check",
+        true,
+        "Marks lava particles, so you see lava through walls."
+      ],
+      [
+        "Server Particles",
+        "check",
+        false,
+        "Marks every particle the server sends (crits, explosions, potions...)."
+      ],
+      [
+        "Duration",
+        "number",
+        60,
+        "How long a mark stays (ticks).",
+        10,
+        200,
+        5
+      ],
+      [
+        "Range",
+        "number",
+        64,
+        "Hides marks farther than this (blocks).",
+        8,
+        256,
+        1
+      ],
+      [
+        "Break Color",
+        "color",
+        "#E03A3A",
+        "Color of broken blocks."
+      ],
+      [
+        "Mining Color",
+        "color",
+        "#FFB020",
+        "Color of blocks being mined."
+      ],
+      [
+        "Lava Color",
+        "color",
+        "#FF6A00",
+        "Color of lava particles."
+      ],
+      [
+        "Particle Color",
+        "color",
+        "#9AD0FF",
+        "Color of server particles."
+      ]
+    ],
+    "modes": [],
+    "source": "misc.UtilityPlus"
+  },
+  {
+    "name": "Player Info",
+    "category": "Utilities",
+    "icon": "⌕",
+    "settings": [
+      [
+        "Open Key",
+        "key",
+        "-1",
+        "Opens the player search."
+      ],
+      [
+        "Use Crosshair Player",
+        "check",
+        true,
+        "Looks up the player you are aiming at when you open it."
+      ]
+    ],
+    "modes": [],
+    "source": "misc.PlayerInfo"
+  },
+  {
+    "name": "Sus Chunk Scanner",
+    "category": "DonutSMP",
+    "icon": "◉",
+    "settings": [
+      [
+        "Sensitivity",
+        "number",
+        3,
+        "Higher = stricter: more weighted evidence before a chunk flags.",
+        1,
+        10,
+        1
+      ],
+      [
+        "Amethyst",
+        "check",
+        true,
+        "Hidden grown clusters via block-light halo detection."
+      ],
+      [
+        "Kelp",
+        "check",
+        true,
+        "Fully grown / unusually tall kelp columns."
+      ],
+      [
+        "Bamboo",
+        "check",
+        true,
+        "Fully grown, max-height bamboo."
+      ],
+      [
+        "Berries",
+        "check",
+        true,
+        "Sweet berry bushes at max growth stage."
+      ],
+      [
+        "Vines",
+        "check",
+        true,
+        "Vines grown far down from their support."
+      ],
+      [
+        "Dripstone",
+        "check",
+        true,
+        "Dripstone spikes longer than natural generation."
+      ],
+      [
+        "Beehives",
+        "check",
+        true,
+        "Bee nests and hives full of honey: bees worked there a long time, so someone stayed nearby."
+      ],
+      [
+        "Scan Speed",
+        "number",
+        10,
+        "Chunks scanned per tick.",
+        2,
+        24,
+        1
+      ],
+      [
+        "Smart Mode",
+        "check",
+        true,
+        "Merge nearby flags into zones with a centroid marker."
+      ],
+      [
+        "Merge Radius",
+        "number",
+        3,
+        "Flags within this many chunks merge into one zone.",
+        1,
+        8,
+        1
+      ],
+      [
+        "Flag Style",
+        "select",
+        "Beam",
+        "Beam: a light beam on an animated base. Classic: flat squares.",
+        [
+          "Beam",
+          "Classic"
+        ]
+      ],
+      [
+        "Flag Color",
+        "color",
+        "#FF3355",
+        "Colour of the beams, rings and lights."
+      ],
+      [
+        "Second Color",
+        "color",
+        "#FFB347",
+        "Colour the beam blends into towards the top."
+      ],
+      [
+        "Gradient",
+        "check",
+        true,
+        "Blend the beam from Flag Color at the foot to Second Color at the top."
+      ],
+      [
+        "Rainbow",
+        "check",
+        false,
+        "Slowly cycles the flag colour."
+      ],
+      [
+        "Beam Height",
+        "number",
+        90,
+        "Height of the beam in blocks (surer finds are taller).",
+        10,
+        256,
+        1
+      ],
+      [
+        "Beam Width",
+        "number",
+        1.0,
+        "Thickness of the beam.",
+        0.3,
+        3,
+        0.1
+      ],
+      [
+        "Glow",
+        "number",
+        1.0,
+        "Brightness of the glow.",
+        0.2,
+        2,
+        0.1
+      ],
+      [
+        "Rings",
+        "check",
+        true,
+        "Rotating rings, ticks and arrows on the ground, and halos rising up the beam."
+      ],
+      [
+        "Ripples",
+        "check",
+        true,
+        "Shock waves spreading out from the beam."
+      ],
+      [
+        "Orbiters",
+        "number",
+        4,
+        "Glowing circles with trails flying around the chunk.",
+        0,
+        12,
+        1
+      ],
+      [
+        "Crystals",
+        "check",
+        true,
+        "Floating crystals tied to the beam."
+      ],
+      [
+        "Particles",
+        "check",
+        true,
+        "Sparks rising from the chunk."
+      ],
+      [
+        "Chunk Highlight",
+        "check",
+        true,
+        "Lights up the chunk under the beam: glowing tile, block grid, pulse and corners."
+      ],
+      [
+        "Chunk Walls",
+        "check",
+        true,
+        "Light curtains on the chunk border with pillars on the corners."
+      ],
+      [
+        "Helix",
+        "check",
+        true,
+        "Three ribbons of light twisting up around the beam."
+      ],
+      [
+        "Sunburst",
+        "check",
+        true,
+        "Light rays fanning out over the ground from the beam."
+      ],
+      [
+        "Crown",
+        "check",
+        true,
+        "A star of light with turning rays and a bursting ring on top of the beam."
+      ],
+      [
+        "Energy Streaks",
+        "check",
+        true,
+        "Bright streaks rushing up inside the beam."
+      ],
+      [
+        "Label",
+        "check",
+        true,
+        "Name, distance and how sure the find is."
+      ],
+      [
+        "Preview",
+        "check",
+        false,
+        "Shows sample flags on one chunk out of every 4 around you, to see the look. They are not real finds."
+      ],
+      [
+        "Animation Speed",
+        "number",
+        1.0,
+        "Speed of every animation.",
+        0.2,
+        3,
+        0.1
+      ],
+      [
+        "Notifications",
+        "select",
+        "Toast",
+        "Announce each new zone once; Off disables messages and sounds.",
+        [
+          "Toast",
+          "Chat",
+          "Off"
+        ]
+      ],
+      [
+        "Notification Sound",
+        "check",
+        true,
+        "Play a sound when a new zone toast appears."
+      ],
+      [
+        "Render Y",
+        "number",
+        100,
+        "Classic style: height the flat chunk squares are drawn at.",
+        -64,
+        320,
+        1
+      ],
+      [
+        "Fill Opacity",
+        "number",
+        90,
+        "Classic style: opacity of the flat chunk squares.",
+        0,
+        255,
+        1
+      ],
+      [
+        "Centroid Marker",
+        "check",
+        true,
+        "Classic style: mark each zone's weighted centre, the likely base spot."
+      ]
+    ],
+    "modes": [],
+    "source": "DonutModules"
+  },
+  {
+    "name": "Block Scanner",
+    "category": "DonutSMP",
+    "icon": "◈",
+    "settings": [
+      [
+        "Target Blocks",
+        "blocks",
+        "minecraft:diamond_ore,minecraft:deepslate_diamond_ore,minecraft:ancient_debris",
+        "Blocks to highlight through walls. Each one keeps its own box colour."
+      ],
+      [
+        "Mode",
+        "select",
+        "Outline",
+        "Box style.",
+        [
+          "Outline",
+          "Full"
+        ]
+      ],
+      [
+        "Tracers",
+        "check",
+        false,
+        "Lines from the view to nearby blocks."
+      ],
+      [
+        "Highlight Alpha",
+        "number",
+        255,
+        "Box opacity.",
+        0,
+        255,
+        5
+      ],
+      [
+        "Range Extra Chunks",
+        "number",
+        1,
+        "Extra scan radius beyond render distance.",
+        0,
+        4,
+        1
+      ],
+      [
+        "Max Y Level",
+        "number",
+        319,
+        "Only scan blocks at or below this Y level.",
+        -64,
+        319,
+        1
+      ]
+    ],
+    "modes": [],
+    "source": "DonutModules"
+  },
+  {
+    "name": "Deepscan Chunk Finder",
+    "category": "DonutSMP",
+    "icon": "◉",
+    "settings": [
+      [
+        "Chunk Color",
+        "color",
+        "#38D9FF",
+        "Colour of the found chunks."
+      ],
+      [
+        "Second Color",
+        "color",
+        "#B38CFF",
+        "Colour the beam blends into towards the top."
+      ],
+      [
+        "Beam",
+        "check",
+        true,
+        "A slim light beam on each found chunk."
+      ],
+      [
+        "Chunk Walls",
+        "check",
+        true,
+        "Light curtains on the chunk border."
+      ]
+    ],
+    "modes": [],
+    "source": "DonutModules"
+  },
+  {
+    "name": "Anti ESP ESP",
+    "category": "DonutSMP",
+    "icon": "◉",
+    "settings": [
+      [
+        "Chunk Color",
+        "color",
+        "#7FD4FF",
+        "Main colour of the unmasked chunks."
+      ],
+      [
+        "Second Color",
+        "color",
+        "#2F6BFF",
+        "Colour the waves fade into."
+      ],
+      [
+        "Chunk Walls",
+        "check",
+        true,
+        "Low light curtains on the chunk border."
+      ],
+      [
+        "Notify",
+        "check",
+        true,
+        "A KOTH notice when new unmasked chunks show up."
+      ]
+    ],
+    "modes": [],
+    "source": "DonutModules"
+  },
+  {
+    "name": "Freecam",
+    "category": "Movement",
+    "icon": "↗",
+    "settings": [
+      [
+        "Speed",
+        "number",
+        1,
+        "Camera fly speed",
+        0.1,
+        50,
+        0.1
+      ],
+      [
+        "Vertical Speed",
+        "number",
+        1,
+        "Up/down speed multiplier",
+        0.2,
+        5,
+        0.05
+      ],
+      [
+        "Smoothing",
+        "check",
+        true,
+        "Ease camera movement"
+      ],
+      [
+        "Show Own Body",
+        "check",
+        true,
+        "Render your body while detached"
+      ],
+      [
+        "Show Hands",
+        "check",
+        true,
+        "Keep first-person hands visible"
+      ],
+      [
+        "Body Uses Movement Keys",
+        "check",
+        false,
+        "Physical WASD also move the body"
+      ],
+      [
+        "Look Sensitivity",
+        "number",
+        0.5,
+        "Camera look sensitivity",
+        0.1,
+        2,
+        0.05
+      ],
+      [
+        "Chunk Distance",
+        "number",
+        12,
+        "Chunks kept loaded around the camera",
+        2,
+        32,
+        1
+      ]
+    ],
+    "modes": []
+  },
+  {
+    "name": "Freelook",
+    "category": "Visuals",
+    "icon": "◈",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Player",
+        "Player: the mouse turns your player and the arrow keys move the camera. Camera: the mouse moves the camera and the arrow keys turn your player.",
+        [
+          "Player",
+          "Camera"
+        ]
+      ],
+      [
+        "Toggle Perspective",
+        "check",
+        true,
+        "Switch to third person while it is on"
+      ],
+      [
+        "Through Walls",
+        "check",
+        false,
+        "The third-person camera ignores walls"
+      ],
+      [
+        "Camera Sensitivity",
+        "number",
+        8,
+        "How slowly the camera turns in Camera mode (higher is slower)",
+        0,
+        10,
+        0.1
+      ],
+      [
+        "Arrows Control Opposite",
+        "check",
+        true,
+        "Arrow keys turn the other one (camera or player)"
+      ],
+      [
+        "Arrow Speed",
+        "number",
+        4,
+        "Turn speed with the arrow keys",
+        0,
+        10,
+        0.5
+      ]
+    ],
+    "modes": []
+  },
+  {
+    "name": "Amethyst Bypass",
+    "category": "DonutSMP",
+    "icon": "◆",
+    "settings": [
+      [
+        "Method",
+        "select",
+        "Bypass",
+        "Bypass: reads the block palettes the server sent and keeps the geode shells that look real. Light: reads the light that budding amethyst gives off.",
+        [
+          "Bypass",
+          "Light"
+        ]
+      ],
+      [
+        "Tracer",
+        "check",
+        true,
+        "A line of light from you to each amethyst."
+      ],
+      [
+        "Color",
+        "color",
+        "#B464FF",
+        "Main colour of the amethyst glow."
+      ],
+      [
+        "Second Color",
+        "color",
+        "#FF7AE6",
+        "Colour the glow fades into."
+      ]
+    ],
+    "modes": [],
+    "source": "FinderModules"
+  },
+  {
+    "name": "Anti ESP Bypass",
+    "category": "DonutSMP",
+    "icon": "◉",
+    "settings": [
+      [
+        "Method",
+        "select",
+        "Block Entity",
+        "Block Entity: every storage block entity under Y 0 in the loaded chunks, at its exact spot. Palette: marks each 16-block section whose palette lists a shulker or ender chest with a column of light.",
+        [
+          "Block Entity",
+          "Palette"
+        ]
+      ],
+      [
+        "Shulkers",
+        "check",
+        true,
+        "Palette: look for shulker boxes of every colour."
+      ],
+      [
+        "Ender Chests",
+        "check",
+        true,
+        "Palette: look for ender chests."
+      ],
+      [
+        "Tracers",
+        "check",
+        false,
+        "A line of light from you to each find."
+      ],
+      [
+        "Color",
+        "color",
+        "#3DFFD0",
+        "Main colour of the finds."
+      ],
+      [
+        "Ender Chest Color",
+        "color",
+        "#9B5CFF",
+        "Palette: colour of the ender chest columns."
+      ],
+      [
+        "Second Color",
+        "color",
+        "#2F8BFF",
+        "Colour the glow fades into."
+      ]
+    ],
+    "modes": [],
+    "source": "FinderModules"
+  },
+  {
+    "name": "Player Bypass",
+    "category": "DonutSMP",
+    "icon": "◎",
+    "settings": [
+      [
+        "Method",
+        "select",
+        "Passive",
+        "Passive: remembers every chunk you load and compares it when the server sends it again. Active: keeps re-checking the chunks within 128 blocks of you.",
+        [
+          "Passive",
+          "Active"
+        ]
+      ],
+      [
+        "Usage",
+        "number",
+        0,
+        "Higher = less memory and CPU, but a smaller area and fewer checks.",
+        0,
+        10,
+        1
+      ],
+      [
+        "Show Mapped Chunks",
+        "check",
+        true,
+        "A faint outline around the chunks that have a fingerprint."
+      ],
+      [
+        "Save To Disk",
+        "check",
+        false,
+        "Keep the fingerprints in a file instead of only in memory (Passive)."
+      ],
+      [
+        "Base Beam",
+        "check",
+        true,
+        "A beam on the likely base once three or more hits group together."
+      ],
+      [
+        "Chunk Walls",
+        "check",
+        true,
+        "Low light curtains on the border of the hit chunks."
+      ],
+      [
+        "Notify",
+        "check",
+        true,
+        "A KOTH notice when a likely base shows up."
+      ],
+      [
+        "Color",
+        "color",
+        "#B04CFF",
+        "Main colour of the chunks that ticked."
+      ],
+      [
+        "Second Color",
+        "color",
+        "#FF4FD8",
+        "Colour the waves fade into."
+      ],
+      [
+        "Base Color",
+        "color",
+        "#FF3B5C",
+        "Colour of the likely base and its area."
+      ]
+    ],
+    "modes": [],
+    "source": "FinderModules"
+  },
+  {
+    "name": "Mei Mei",
+    "category": "DonutSMP",
+    "icon": "✿",
+    "settings": [
+      [
+        "Tracers",
+        "check",
+        true,
+        "A line of light from you to each find."
+      ],
+      [
+        "Notify",
+        "check",
+        true,
+        "A KOTH notice when a chunk is found (at most every 3 minutes for high suspicion, 5 for the rest)."
+      ],
+      [
+        "Color",
+        "color",
+        "#F2C879",
+        "Main colour of the plate around a find."
+      ],
+      [
+        "Second Color",
+        "color",
+        "#8FD3FF",
+        "Colour the plate's light fades into."
+      ],
+      [
+        "High Color",
+        "color",
+        "#FF4D6A",
+        "Colour of high-suspicion finds and their beam."
+      ]
+    ],
+    "modes": [],
+    "source": "FinderModules"
+  },
+  {
+    "name": "Elytra Helper",
+    "category": "Movement",
+    "icon": "➶",
+    "settings": [
+      [
+        "Mode",
+        "select",
+        "Both",
+        "Auto: left click while gliding with a rocket arms auto rockets. Switch: right click while gliding with a chosen item uses a rocket from your hotbar. Both: the two together.",
+        [
+          "Auto",
+          "Switch",
+          "Both"
+        ]
+      ],
+      [
+        "Swap From",
+        "multi",
+        [
+          "Sword",
+          "Mace"
+        ],
+        "Switch: the items you can hold when you right click for a rocket.",
+        [
+          "Sword",
+          "Axe",
+          "Pickaxe",
+          "Mace",
+          "Trident",
+          "Any"
+        ]
+      ],
+      [
+        "Silent Swap",
+        "check",
+        false,
+        "Switch: swap, use and swap back in the same tick."
+      ],
+      [
+        "Swap Delay",
+        "number",
+        2,
+        "Switch: ticks after the swap before the rocket is used.",
+        0,
+        20,
+        1
+      ],
+      [
+        "Use Delay",
+        "number",
+        2,
+        "Switch: ticks after the rocket before swapping back.",
+        0,
+        20,
+        1
+      ],
+      [
+        "Speed",
+        "number",
+        80,
+        "Auto: a new rocket is used when you fall under this share (%) of rocket speed.",
+        50,
+        100,
+        1
+      ],
+      [
+        "Auto Correct",
+        "check",
+        false,
+        "A key that eases your pitch back to level."
+      ],
+      [
+        "Tolerance",
+        "number",
+        10,
+        "Auto Correct only works when you look within this many degrees of level.",
+        0,
+        25,
+        1
+      ],
+      [
+        "Correct Key",
+        "key",
+        "-1",
+        "Press to level your pitch."
+      ]
+    ],
+    "modes": []
+  },
+  {
+    "name": "Silent Aura",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Players",
+        "check",
+        true,
+        "Targets players."
+      ],
+      [
+        "Mobs",
+        "check",
+        false,
+        "Targets hostile mobs (monsters, slimes, ghasts, dragon)."
+      ],
+      [
+        "Peaceful",
+        "check",
+        false,
+        "Targets animals, villagers and snow golems."
+      ],
+      [
+        "Neutral",
+        "check",
+        false,
+        "Neutral entities (shown in the filter, same as chat-v4)."
+      ],
+      [
+        "Ignore Naked",
+        "check",
+        false,
+        "Skips players with no armor and nothing held."
+      ],
+      [
+        "Ignore Invisible",
+        "check",
+        false,
+        "Skips invisible entities that show no armor or held item."
+      ],
+      [
+        "Ignore Behind Walls",
+        "check",
+        false,
+        "Skips entities you cannot see."
+      ],
+      [
+        "Extra Delay",
+        "range",
+        [
+          0.0,
+          0.0
+        ],
+        "Extra delay after attack cooldown (ticks). Negative values will attack before cooldown is complete.",
+        -20.0,
+        20.0,
+        0.1
+      ],
+      [
+        "Mouse Over Delay",
+        "range",
+        [
+          0.0,
+          0.0
+        ],
+        "Delay after your crosshair reaches a target before attacking (ms).",
+        0.0,
+        200.0,
+        10.0
+      ],
+      [
+        "Select First Hit",
+        "check",
+        false,
+        "Waits for the opponent to hit you first before attacking."
+      ],
+      [
+        "Ignore Activation Click",
+        "check",
+        false,
+        "Ignores first manual click (unless already hovering a valid target with attack ready)."
+      ],
+      [
+        "Air Crits",
+        "check",
+        false,
+        "Won't attack in air unless you will crit."
+      ],
+      [
+        "Shield Check",
+        "check",
+        false,
+        "Won't attack players blocking with shield. Auto Shield Disabler or Auto Mace override this."
+      ],
+      [
+        "Target Miss Chance",
+        "number",
+        0.0,
+        "Chance to attack without hovering a valid target when attack is ready (%).",
+        0.0,
+        100.0,
+        1.0
+      ],
+      [
+        "Early Hit Chance",
+        "number",
+        0.0,
+        "Chance to attack earlier than attack is ready (%).",
+        0.0,
+        100.0,
+        1.0
+      ],
+      [
+        "Aim Speed",
+        "number",
+        7.0,
+        "How fast aiming will be done silently.",
+        1.0,
+        10.0,
+        0.1
+      ],
+      [
+        "Extra Swing Distance",
+        "number",
+        1.0,
+        "Extra distance past attack range at which aura will begin to engage, before attacking.",
+        0.0,
+        3.0,
+        0.1
+      ],
+      [
+        "Max Angle",
+        "number",
+        120.0,
+        "Angle at which targets will be acquired and aimed at (from your cursor).",
+        1.0,
+        360.0,
+        5.0
+      ],
+      [
+        "Target Mode",
+        "select",
+        "Distance",
+        "How Aura should prioritize targets. Armor/Threat will default to Distance for non player targets.",
+        [
+          "Distance",
+          "Yaw",
+          "Armor",
+          "Threat",
+          "Health"
+        ]
+      ],
+      [
+        "Target Area",
+        "select",
+        "Center",
+        "Where Aura will aim towards. Center: center of entity. Closest: closest position on entity hitbox.",
+        [
+          "Center",
+          "Closest"
+        ]
+      ],
+      [
+        "Switch",
+        "check",
+        false,
+        "Attacks other targets while current target is in hit cooldown."
+      ],
+      [
+        "Disable on Death",
+        "check",
+        false,
+        "Turns Silent Aura off when you die."
+      ],
+      [
+        "Break Blocks",
+        "check",
+        false,
+        "Prevents from aiming while attempting to break blocks."
+      ],
+      [
+        "Break Blocks Delay",
+        "range",
+        [
+          0.0,
+          10.0
+        ],
+        "Delay in milliseconds before breaking blocks.",
+        0.0,
+        2000.0,
+        1.0
+      ],
+      [
+        "Break Blocks Whitelist",
+        "check",
+        false,
+        "Only pauses for blocks while holding a Block Breaking Item."
+      ],
+      [
+        "Block Breaking Items",
+        "items",
+        "pickaxes,shovels",
+        "Items that may break blocks when Break Blocks Whitelist is on."
+      ],
+      [
+        "Require Mouse Down",
+        "check",
+        false,
+        "Only activates while holding your attack button."
+      ],
+      [
+        "Show Target",
+        "check",
+        false,
+        "Renders a Ring or Box on the active target."
+      ],
+      [
+        "Target Color",
+        "color",
+        "#32FFC870",
+        "Target highlight color while tracking."
+      ],
+      [
+        "Attack Color",
+        "color",
+        "#64FF0000",
+        "Target highlight color when silent aim is on target."
+      ],
+      [
+        "Render Type",
+        "select",
+        "Ring",
+        "Visual style for Show Target.",
+        [
+          "Ring",
+          "Box"
+        ]
+      ],
+      [
+        "Limit to Items",
+        "check",
+        false,
+        "Aura functions only while holding selected items."
+      ],
+      [
+        "Allowed Items",
+        "items",
+        "",
+        "Items allowed when Limit to Items is enabled."
+      ]
+    ],
+    "modes": [
+      "sword",
+      "uhc"
+    ],
+    "source": "combat.SilentAura"
+  }
+]

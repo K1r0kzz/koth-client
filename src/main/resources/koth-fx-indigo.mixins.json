@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "package": "dev.koth.addon.fx.mixin.indigo",
+  "plugin": "dev.koth.addon.fx.mixin.indigo.FxIndigoMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MixinAbstractTerrainRenderContext"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

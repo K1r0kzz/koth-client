@@ -1,0 +1,146 @@
+{
+ "ui.hover": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/hover",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.click": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/click",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.toggle_on": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/toggle_on",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.toggle_off": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/toggle_off",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.panel_open": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/panel_open",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.panel_close": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/panel_close",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.tab": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/tab",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.key_latch": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/key_latch",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.reject": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/reject",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.slider": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/slider",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.welcome": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/welcome",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.pluck": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/pluck",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.catch": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/catch",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.sparkle": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/sparkle",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.whoosh": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/whoosh",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "ui.pop": {
+  "sounds": [
+   {
+    "name": "kothclient:ui/pop",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ }
+}

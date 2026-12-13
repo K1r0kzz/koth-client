@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T00:00:00Z",
+  "title": "Design System: KOTH Client",
+  "extensions": {
+    "colorMeta": {
+      "ground": { "role": "neutral", "displayName": "Night Plum", "canonical": "#0f0a12", "tonalRamp": ["#0f0a12", "#1b141f", "#2a2130", "#3d3244", "#56495d", "#776a7d", "#a094a5", "#d3cad6"] },
+      "panel-solid": { "role": "neutral", "displayName": "Panel Plum", "canonical": "#1b141f", "tonalRamp": ["#0f0a12", "#1b141f", "#2a2130", "#3d3244", "#56495d", "#776a7d", "#a094a5", "#d3cad6"] },
+      "panel": { "role": "neutral", "displayName": "Glass Plum", "canonical": "rgba(30, 22, 34, 0.66)", "tonalRamp": ["#120c15", "#1e1622", "#2c2231", "#3f3445", "#584b5e", "#796c7f", "#a295a7", "#d4cbd7"] },
+      "line": { "role": "neutral", "displayName": "Hairline", "canonical": "rgba(255, 236, 250, 0.1)", "tonalRamp": ["#2a2330", "#3d343f", "#55495a", "#706476", "#8f8394", "#b0a5b3", "#d2c8d3", "#fff0fa"] },
+      "line-strong": { "role": "neutral", "displayName": "Strong Hairline", "canonical": "rgba(255, 236, 250, 0.2)", "tonalRamp": ["#2a2330", "#3d343f", "#55495a", "#706476", "#8f8394", "#b0a5b3", "#d2c8d3", "#fff0fa"] },
+      "text": { "role": "neutral", "displayName": "Petal White", "canonical": "#f4ecf3", "tonalRamp": ["#2b252a", "#463e45", "#655c63", "#877d85", "#aaa0a8", "#cbc2ca", "#e4dbe3", "#f4ecf3"] },
+      "muted": { "role": "neutral", "displayName": "Dusk Muted", "canonical": "#b9a8b8", "tonalRamp": ["#251d24", "#3c313b", "#574956", "#746573", "#938392", "#b9a8b8", "#d6c9d5", "#eee6ed"] },
+      "faint": { "role": "neutral", "displayName": "Faint Mauve-Grey", "canonical": "#8d7c8c", "tonalRamp": ["#221b22", "#372d36", "#4f434e", "#6b5e6a", "#8d7c8c", "#ad9ead", "#cdc1cc", "#ebe3ea"] },
+      "mauve": { "role": "primary", "displayName": "Multiplayer Mauve", "canonical": "#d6a4cc", "tonalRamp": ["#2e1a2a", "#4d2d46", "#704566", "#96628a", "#b883ab", "#d6a4cc", "#e8c9e1", "#f7eaf4"] },
+      "mauve-deep": { "role": "primary", "displayName": "Deep Mauve", "canonical": "#c58cba", "tonalRamp": ["#2e1a2a", "#4d2d46", "#704566", "#96628a", "#c58cba", "#d6a4cc", "#e8c9e1", "#f7eaf4"] },
+      "on-mauve": { "role": "primary", "displayName": "Mauve Ink", "canonical": "#1c1019", "tonalRamp": ["#1c1019", "#331f2e", "#4d2d46", "#704566", "#96628a", "#b883ab", "#d6a4cc", "#f7eaf4"] },
+      "online": { "role": "tertiary", "displayName": "Online Green", "canonical": "#5fdc8c", "tonalRamp": ["#0e2a18", "#17452a", "#22633d", "#2f8452", "#43a86a", "#5fdc8c", "#a2ecbc", "#ddf8e6"] },
+      "ember": { "role": "tertiary", "displayName": "Ember", "canonical": "#f2922f", "tonalRamp": ["#2e1603", "#4f2707", "#753c0d", "#9e5414", "#c96f1e", "#f2922f", "#f8c08a", "#fde9d4"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headline only; two lines, second in mauve. 42px on phones." },
+      "headline": { "displayName": "Headline", "purpose": "One per band, beside the muted lead." },
+      "title": { "displayName": "Title", "purpose": "Install step titles; main step grows to clamp(24px, 2.2vw, 30px)." },
+      "body": { "displayName": "Body", "purpose": "Default running text." },
+      "body-lead": { "displayName": "Lead", "purpose": "Muted paragraph beside each band headline, max 38rem." },
+      "ui": { "displayName": "UI", "purpose": "Buttons, legend titles, module names." },
+      "label": { "displayName": "Label", "purpose": "Uppercase Vanilla / KOTH tags on the compare stage only." },
+      "wordmark": { "displayName": "Wordmark", "purpose": "KOTH wordmark in the nav; footer repeats it at clamp(56px, 9vw, 128px)." },
+      "mono": { "displayName": "Mono", "purpose": "Inline code and the SHA-256 checksum." }
+    },
+    "shadows": [
+      { "name": "capture-float", "value": "0 40px 90px rgba(4, 2, 6, 0.6), 0 8px 24px rgba(4, 2, 6, 0.4)", "purpose": "Annotated captures and the module-browser capture." },
+      { "name": "panel-float", "value": "0 30px 70px rgba(4, 2, 6, 0.5)", "purpose": "Module search panel." },
+      { "name": "nav-float", "value": "0 10px 30px rgba(6, 3, 8, 0.35)", "purpose": "Floating nav bar." },
+      { "name": "mauve-lift", "value": "0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 10px 28px rgba(197, 140, 186, 0.28), 0 2px 6px rgba(10, 4, 10, 0.4)", "purpose": "Primary button at rest." },
+      { "name": "mauve-lift-hover", "value": "0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 16px 38px rgba(197, 140, 186, 0.38), 0 3px 8px rgba(10, 4, 10, 0.4)", "purpose": "Primary button on hover." },
+      { "name": "glass-bead", "value": "0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 12px 30px rgba(6, 3, 8, 0.45)", "purpose": "Compare handle." },
+      { "name": "pin-halo", "value": "0 0 0 4px rgba(214, 164, 204, 0.25), 0 6px 16px rgba(6, 3, 8, 0.5)", "purpose": "Numbered capture pins." },
+      { "name": "ember-relight", "value": "0 0 0 1px rgba(255, 236, 250, 0.55), 0 0 26px rgba(242, 146, 47, 0.35)", "purpose": "Relit widgets on the dimmed HUD capture." },
+      { "name": "seam-glow", "value": "0 0 18px rgba(214, 164, 204, 0.55)", "purpose": "Compare seam." },
+      { "name": "stage-frame", "value": "0 30px 80px rgba(4, 2, 6, calc(var(--p) * 0.6))", "purpose": "Hero stage shadow that grows as it settles into a framed window on scroll." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "All state transitions and entrances." },
+      { "name": "ease-soft", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Nebula drift." },
+      { "name": "enter", "value": "1.2s ease-out; from opacity 0, translateY(18px), blur(8px); stagger 0, 0.12s, 0.22s, 0.32s", "purpose": "One orchestrated hero copy entrance." },
+      { "name": "settle", "value": "1.8s ease-out; from scale(1.06), blur(10px) saturate(0.6)", "purpose": "KOTH capture settling into focus on load." },
+      { "name": "sweep", "value": "handle 50 > 74 > 30 > 50 %, 2600ms cubic ease-in-out, after 900ms; cancelled by input", "purpose": "One authored compare handle sweep on load." },
+      { "name": "frame", "value": "--p = scrollY / (0.85 * innerHeight); padding p*18px, radius p*24px", "purpose": "Scroll-linked framing of the hero stage." },
+      { "name": "rise", "value": "view() timeline, entry 0-60%; from opacity 0, translateY(28px)", "purpose": "Band heads, checksum row, legend entries and steps (staggered by 8%)." },
+      { "name": "focus", "value": "view() timeline, entry 0% to cover 30%; from opacity 0.3, scale(0.96), blur(14px) saturate(0.6)", "purpose": "Captures coming into focus." },
+      { "name": "lift", "value": "view() timeline, entry 0-50%; from opacity 0, translateY(48px) scale(0.98)", "purpose": "Module search panel." },
+      { "name": "dim", "value": "view() timeline, cover 20-50%; from filter none to brightness(0.3) saturate(0.55)", "purpose": "HUD scene dimming so relit widgets stand out." },
+      { "name": "drift", "value": "60s ease-soft infinite alternate; scale(1.08) to translate3d(-2%, 1.5%, 0) scale(1.12)", "purpose": "Nebula background." },
+      { "name": "hover-lift", "value": "translateY(-2px) over 0.35s ease-out; active returns in 0.08s", "purpose": "Buttons." },
+      { "name": "reduced-motion", "value": "prefers-reduced-motion: reduce disables all of the above; stars drawn static", "purpose": "Static, settled fallback." },
+      { "name": "capture-mode", "value": ".capture class (NEXT_PUBLIC_CAPTURE build) disables animation and transition, images eager", "purpose": "Review screenshots only; not part of the design." }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "980px" },
+      { "name": "phone", "value": "640px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one mauve action: download the .jar, with file size as muted meta.",
+      "html": "<a class=\"ds-btn ds-btn-primary\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4v11\"/><path d=\"m7 10.5 5 5 5-5\"/><path d=\"M5 19.5h14\"/></svg><span>Download the .jar</span><small>54 MB</small></a>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px; border-radius: 14px; font-family: Inter, system-ui, sans-serif; font-size: 15.5px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform 0.35s cubic-bezier(0.16,1,0.3,1), box-shadow 0.35s cubic-bezier(0.16,1,0.3,1), background-color 0.3s, border-color 0.3s; } .ds-btn small { font-weight: 500; font-size: 13px; opacity: 0.72; font-variant-numeric: tabular-nums; } .ds-btn:hover { transform: translateY(-2px); } .ds-btn:active { transform: none; transition-duration: 0.08s; } .ds-btn:focus-visible { outline: 2px solid var(--mauve, #d6a4cc); outline-offset: 3px; } .ds-btn-primary { color: var(--on-mauve, #1c1019); background: linear-gradient(180deg, #e2b6d9, var(--mauve-deep, #c58cba)); border: 1px solid rgba(255,240,252,0.5); box-shadow: 0 1px 0 rgba(255,255,255,0.45) inset, 0 10px 28px rgba(197,140,186,0.28), 0 2px 6px rgba(10,4,10,0.4); } .ds-btn-primary:hover { box-shadow: 0 1px 0 rgba(255,255,255,0.5) inset, 0 16px 38px rgba(197,140,186,0.38), 0 3px 8px rgba(10,4,10,0.4); }"
+    },
+    {
+      "name": "Glass Button",
+      "kind": "button",
+      "refersTo": "button-glass",
+      "description": "Secondary door (Discord): translucent plum glass beside the primary.",
+      "html": "<a class=\"ds-btn-glass\" href=\"#\"><span>Join the Discord</span></a>",
+      "css": ".ds-btn-glass { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px; border-radius: 14px; font-family: Inter, system-ui, sans-serif; font-size: 15.5px; font-weight: 600; text-decoration: none; color: var(--text, #f4ecf3); background: rgba(24,17,27,0.55); border: 1px solid var(--line-strong, rgba(255,236,250,0.2)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: transform 0.35s cubic-bezier(0.16,1,0.3,1), background-color 0.3s, border-color 0.3s; } .ds-btn-glass:hover { transform: translateY(-2px); background: rgba(40,29,44,0.7); border-color: rgba(255,236,250,0.34); } .ds-btn-glass:focus-visible { outline: 2px solid var(--mauve, #d6a4cc); outline-offset: 3px; }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Module search input; focus turns border, fill and icon mauve.",
+      "html": "<label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m20 20-4.2-4.2\"/></svg><input type=\"search\" placeholder=\"Search modules, like &quot;wings&quot; or &quot;totem&quot;\"></label>",
+      "css": ".ds-search { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 50px; border-radius: 12px; border: 1px solid var(--line-strong, rgba(255,236,250,0.2)); background: rgba(255,236,250,0.04); color: var(--faint, #8d7c8c); transition: border-color 0.25s cubic-bezier(0.16,1,0.3,1), background-color 0.25s; } .ds-search:focus-within { border-color: var(--mauve, #d6a4cc); background: rgba(214,164,204,0.07); color: var(--mauve, #d6a4cc); } .ds-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--text, #f4ecf3); font: inherit; font-size: 15.5px; caret-color: var(--mauve, #d6a4cc); } .ds-search input::placeholder { color: var(--faint, #8d7c8c); }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Floating bar: wordmark, section links with hover wells, outlined Discord.",
+      "html": "<header class=\"ds-nav\"><span class=\"ds-nav-brand\">KOTH<small>client</small></span><nav><a href=\"#\">Title screen</a><a href=\"#\">Modules</a><a href=\"#\">HUD</a><a href=\"#\">Install</a></nav><a class=\"ds-nav-cta\" href=\"#\">Discord</a></header>",
+      "css": ".ds-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; border-radius: 18px; border: 1px solid var(--line, rgba(255,236,250,0.1)); background: #130d16; box-shadow: 0 10px 30px rgba(6,3,8,0.35); } .ds-nav-brand { display: flex; flex-direction: column; font-family: Sora, system-ui, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: 0.22em; line-height: 1; color: #fff; } .ds-nav-brand small { font-family: Inter, system-ui, sans-serif; font-weight: 500; font-size: 8.5px; letter-spacing: 0.52em; text-transform: uppercase; color: var(--muted, #b9a8b8); margin-top: 4px; } .ds-nav nav { display: flex; gap: 4px; } .ds-nav nav a { font-family: Inter, system-ui, sans-serif; font-size: 14px; color: var(--muted, #b9a8b8); text-decoration: none; padding: 8px 12px; border-radius: 10px; transition: color 0.25s, background-color 0.25s; } .ds-nav nav a:hover { color: var(--text, #f4ecf3); background: rgba(255,236,250,0.06); } .ds-nav a:focus-visible { outline: 2px solid var(--mauve, #d6a4cc); outline-offset: 3px; } .ds-nav-cta { justify-self: end; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 500; text-decoration: none; color: var(--text, #f4ecf3); padding: 9px 14px; border-radius: 12px; border: 1px solid var(--line-strong, rgba(255,236,250,0.2)); transition: background-color 0.25s, border-color 0.25s; } .ds-nav-cta:hover { background: rgba(255,236,250,0.07); border-color: rgba(255,236,250,0.32); }"
+    },
+    {
+      "name": "Category Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Toggle chips filtering the module list; selected fills mauve.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">All</button><button class=\"ds-chip\" aria-pressed=\"false\">Combat</button><button class=\"ds-chip\" aria-pressed=\"false\">Movement</button><button class=\"ds-chip\" aria-pressed=\"false\">Visuals</button></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 6px; } .ds-chip { font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 9px; border: 1px solid var(--line-strong, rgba(255,236,250,0.2)); background: transparent; color: var(--muted, #b9a8b8); cursor: pointer; transition: background-color 0.2s, color 0.2s, border-color 0.2s; } .ds-chip:hover { color: var(--text, #f4ecf3); border-color: rgba(255,236,250,0.32); } .ds-chip:focus-visible { outline: 2px solid var(--mauve, #d6a4cc); outline-offset: 3px; } .ds-chip[aria-pressed=\"true\"] { color: var(--on-mauve, #1c1019); background: var(--mauve, #d6a4cc); border-color: var(--mauve, #d6a4cc); }"
+    },
+    {
+      "name": "Glass Panel (Install Step)",
+      "kind": "card",
+      "refersTo": "glass-panel",
+      "description": "Translucent plum glass with hairline border; main step tinted mauve with a filled numeral.",
+      "html": "<div class=\"ds-panel\"><h3><span class=\"ds-num\">1</span>Download the .jar</h3><p>koth-client-fabric-0.3.0-alpha.3.jar</p></div>",
+      "css": ".ds-panel { display: flex; flex-direction: column; gap: 10px; padding: 32px; border-radius: 24px; border: 1px solid var(--line-strong, rgba(255,236,250,0.2)); background: linear-gradient(160deg, rgba(214,164,204,0.14), rgba(214,164,204,0.03) 70%), var(--panel, rgba(30,22,34,0.66)); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: var(--text, #f4ecf3); } .ds-panel h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-family: Sora, system-ui, sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; } .ds-panel p { margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; color: var(--muted, #b9a8b8); } .ds-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--on-mauve, #1c1019); background: var(--mauve, #d6a4cc); }"
+    },
+    {
+      "name": "Compare Handle",
+      "kind": "custom",
+      "refersTo": "compare-tag",
+      "description": "Signature: glass bead on a glowing seam that drags vanilla over KOTH; side tags name each half.",
+      "html": "<div class=\"ds-compare\"><span class=\"ds-tag ds-tag-l\">Vanilla</span><span class=\"ds-tag ds-tag-r\">KOTH</span><div class=\"ds-seam\"></div><button class=\"ds-handle\" aria-label=\"Drag to compare\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 7-5 5 5 5\"/><path d=\"m15 7 5 5-5 5\"/></svg></button></div>",
+      "css": ".ds-compare { position: relative; height: 220px; border-radius: 24px; overflow: hidden; background: linear-gradient(90deg, #1a1418 50%, #2a1408 50%); } .ds-seam { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; translate: -1px 0; background: linear-gradient(180deg, transparent, rgba(255,245,252,0.95) 18%, rgba(255,245,252,0.95) 82%, transparent); box-shadow: 0 0 18px rgba(214,164,204,0.55); } .ds-handle { position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,245,252,0.6); color: #fff; background: rgba(32,22,34,0.42); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 1px 0 rgba(255,255,255,0.35) inset, 0 12px 30px rgba(6,3,8,0.45); cursor: grab; transition: scale 0.3s cubic-bezier(0.16,1,0.3,1), background-color 0.3s; } .ds-handle:hover { scale: 1.08; background: rgba(214,164,204,0.32); } .ds-handle:focus-visible { outline: 2px solid var(--mauve, #d6a4cc); outline-offset: 3px; } .ds-tag { position: absolute; top: 20px; padding: 6px 12px; border-radius: 99px; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: rgba(16,10,18,0.8); border: 1px solid rgba(255,236,250,0.22); } .ds-tag-l { left: 20px; } .ds-tag-r { right: 20px; }"
+    },
+    {
+      "name": "Pinned Legend",
+      "kind": "custom",
+      "refersTo": "pin",
+      "description": "Signature: numbered mauve pins on a real capture, paired with a numbered legend under hairline rules.",
+      "html": "<div class=\"ds-shot\"><span class=\"ds-pin\" style=\"left:30%;top:40%\">1</span><span class=\"ds-pin\" style=\"left:70%;top:60%\">2</span></div><ol class=\"ds-legend\"><li><strong>Quick join</strong><span>Your recent servers, pinged live.</span></li><li><strong>Your skin</strong><span>Standing next to the menu.</span></li></ol>",
+      "css": ".ds-shot { position: relative; height: 160px; border-radius: 24px; border: 1px solid var(--line-strong, rgba(255,236,250,0.2)); background: var(--panel-solid, #1b141f); box-shadow: 0 40px 90px rgba(4,2,6,0.6), 0 8px 24px rgba(4,2,6,0.4); } .ds-pin { position: absolute; translate: -50% -50%; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 700; color: var(--on-mauve, #1c1019); background: var(--mauve, #d6a4cc); box-shadow: 0 0 0 4px rgba(214,164,204,0.25), 0 6px 16px rgba(6,3,8,0.5); } .ds-legend { list-style: none; counter-reset: pin; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; font-family: Inter, system-ui, sans-serif; } .ds-legend li { counter-increment: pin; display: grid; gap: 4px; padding-top: 16px; border-top: 1px solid var(--line, rgba(255,236,250,0.1)); } .ds-legend strong { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15.5px; color: var(--text, #f4ecf3); } .ds-legend strong::before { content: counter(pin); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11.5px; font-weight: 700; color: var(--on-mauve, #1c1019); background: var(--mauve, #d6a4cc); } .ds-legend span { font-size: 14.5px; color: var(--muted, #b9a8b8); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Game Behind Glass",
+    "overview": "The site wears the client's own skin. Everything sits on a plum-black night sky (a seeded canvas star field over a slowly drifting nebula, both fixed behind the page) and every surface is the client's liquid glass: translucent plum panels, 1px light borders, generous 10-24px radii, soft deep shadows. The real in-game captures are the content; the site's job is to frame them, point at them, and get out of the way. Mauve, the colour of the title screen's Multiplayer button, is the single voice for action.\n\nDensity is low and cinematic. The first viewport is a full-bleed 100svh compare stage (vanilla left, KOTH right, a glass handle between them); scrolling settles that stage into a framed, rounded window, then the page proceeds in wide bands, each a large tight Sora headline beside a muted lead paragraph, followed by one capture or one working tool. Features are explained by numbered pins on the real capture and a matching legend, never by icon cards.\n\nMotion is one orchestrated entrance, one authored handle sweep, scroll-linked framing, and blur-to-sharp reveals; with reduced motion everything is static and settled. A code-only capture mode (the `NEXT_PUBLIC_CAPTURE` build adds a `.capture` class to `<html>` that disables every animation and transition and loads images eagerly) exists for review screenshots only; it is a review tool, not part of the design.",
+    "keyCharacteristics": [
+      "Plum-black night ground with a live star field and drifting nebula behind everything.",
+      "Liquid-glass surfaces: translucent plum fill, backdrop blur, 1px light border, 10-24px radii.",
+      "One accent: mauve for the primary action, pins, selected chips, focus and the second headline line.",
+      "Real captures as proof, annotated with numbered mauve pins and a numbered legend.",
+      "Sora set large and tight for headlines; Inter for everything the client itself would say."
+    ],
+    "rules": [
+      { "name": "The One Voice Rule", "body": "Mauve is the only accent that means \"act\" or \"look here\". Green says online, ember belongs to the HUD scene; neither is used for actions.", "section": "colors" },
+      { "name": "The Light-Not-Paint Rule", "body": "Ember and mauve glows appear as low-alpha light (shadows, radial gradients, rings), not as large solid fills. The only solid mauve surfaces are the primary button, pins and the selected chip.", "section": "colors" },
+      { "name": "The Tight Display Rule", "body": "Sora headlines always carry negative tracking (-0.02em to -0.04em) and line-height at or below 1.02. Only the wordmark is tracked open.", "section": "typography" },
+      { "name": "The Tabular Numbers Rule", "body": "Version lines, file sizes and result counts use tabular numerals.", "section": "typography" },
+      { "name": "The Inset Highlight Rule", "body": "Raised glass and mauve controls carry a 1px white inset highlight on their top edge; flat panels do not.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do prove features with the owner's real captures, annotated with numbered mauve pins and a matching legend.",
+      "Do keep mauve as the single action colour: one primary button per group, the rest glass.",
+      "Do build surfaces as glass: translucent plum fill, backdrop blur, 1px light hairline border, 10-24px radius.",
+      "Do set headlines in Sora with negative tracking and pair each with a muted Inter lead.",
+      "Do give every animation a reduced-motion fallback that shows the content settled.",
+      "Do use soft, plum-tinted shadows and coloured glows for depth."
+    ],
+    "donts": [
+      "Don't present features as a grid of icon cards; point at the real capture instead.",
+      "Don't add uppercase tracked kickers above headlines; uppercase labels exist only as the compare stage's side tags.",
+      "Don't use ember or online green for actions, links or headline text.",
+      "Don't use hard offset shadows or sharp corners.",
+      "Don't fill large areas with solid mauve; it is light and accent, not a background."
+    ]
+  }
+}

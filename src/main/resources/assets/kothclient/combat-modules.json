@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Predict Double Hand",
+    "category": "Combat",
+    "icon": "◇",
+    "modes": ["crystal", "smp"],
+    "settings": [
+      ["Predictive", "check", true, "Select a hotbar totem when an explosion threatens you."],
+      ["Crystals", "check", true, "Consider nearby end crystals."],
+      ["Anchors", "check", true, "Consider charged anchors that can explode."],
+      ["Killable", "check", true, "Require predicted damage to reach health plus absorption."],
+      ["Min damage", "number", 10, "Damage threshold when Killable is off.", 1, 30, 1],
+      ["Swap back on safe", "check", true, "Return to the previous hotbar slot when the threat ends."],
+      ["On pop", "check", true, "Select a hotbar totem when your totem is used."],
+      ["On inventory open", "check", false, "Select a hotbar totem when you open your inventory."],
+      ["Swap back on close", "check", false, "Restore your previous slot when the inventory closes."],
+      ["Inventory chance", "number", 100, "Chance to select a totem on inventory open, in percent.", 0, 100, 1]
+    ]
+  },
+  {
+    "name": "Target ESP",
+    "category": "Visuals",
+    "icon": "◈",
+    "modes": [],
+    "settings": [
+      ["Mode", "select", "Circle", "Render an animated ring and trail around the last target.", ["Circle"]],
+      ["Color", "color", "#0096ff", "Color of the ring and its trail."]
+    ]
+  }
+]

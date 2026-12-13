@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "dev.koth.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PvpCrystalMovementMixin",
+    "PvpCrystalMovementPostMixin",
+    "PvpCrystalTickMixin",
+    "PvpCrystalRenderMixin",
+    "PvpCrystalKeyboardMixin",
+    "PvpCrystalMouseMixin",
+    "PvpCombatConnectionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

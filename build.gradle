@@ -1,0 +1,236 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.18.4'
+}
+version = '0.3.0-alpha.3'
+group = 'dev.koth'
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.11'
+    mappings 'net.fabricmc:yarn:1.21.11+build.4:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.19.5'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.6+1.21.11'
+}
+tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
+tasks.named('processResources') { doNotTrackState('OneDrive folders cannot always be snapshotted') }
+
+// All sources (client, modules, visuals) are one project written with Yarn names; remapJar turns them into intermediary.
+// The two engine jars live in libs/; -PkothModuleRuntimeJar / -PkothCombatEngineJar still override them.
+def suppliedRuntime = providers.gradleProperty('kothModuleRuntimeJar').orElse('libs/koth-module-engine.jar').map { file(it) }
+def suppliedCombat = providers.gradleProperty('kothCombatEngineJar').orElse('libs/koth-combat-engine.jar').map { file(it) }
+// runClient needs the two engines that replaceRuntimeGui merges into the release jar.
+// Their nested jars (fabric-gui-imgui and others) are extracted so the dev runtime can load them too.
+def devNestedJars = { File source ->
+    def target = layout.buildDirectory.dir("dev-nested/${source.name}").get().asFile
+    target.mkdirs()
+    def jars = []
+    new java.util.zip.ZipFile(source).withCloseable { zip ->
+        zip.entries().findAll { it.name.startsWith('META-INF/jars/') && it.name.endsWith('.jar') }.each { entry ->
+            def out = new File(target, entry.name.substring('META-INF/jars/'.length()))
+            if (!out.isFile() || out.length() != entry.size) out.bytes = zip.getInputStream(entry).withCloseable { it.bytes }
+            jars << out
+        }
+    }
+    return jars
+}
+dependencies {
+    [suppliedRuntime, suppliedCombat].each { supplied ->
+        if (supplied.isPresent()) {
+            modLocalRuntime files(supplied.get())
+            devNestedJars(supplied.get()).each { modLocalRuntime files(it) }
+        }
+    }
+}
+def remappedClient = tasks.named('remapJar').flatMap { it.archiveFile }
+// Optional: mod jars dropped in libs/bundled are shipped inside KOTH (META-INF/jars). Empty by default; the account
+// switcher (IAS) is no longer bundled, players add it to their mods folder themselves.
+def bundledMods = fileTree('libs/bundled') { include '*.jar' }
+def replacementFiles = layout.buildDirectory.dir('gui-replacement')
+def combatEngine = layout.buildDirectory.dir('combat-engine')
+
+// Builds the release metadata: the module engine's fabric.mod.json, plus KOTH's entrypoints and mixins,
+// plus the combat engine nested as META-INF/jars/koth-combat-runtime.jar. Both engines in libs/ already carry
+// KOTH names and KOTH's patches, so nothing in them is rewritten here.
+/**
+ * A mixin config with injections that are not required by default (a redirect another mod already made is skipped
+ * with a warning instead of stopping the game), optionally with a config plugin.
+ */
+def optionalMixins(parser, byte[] json, String plugin) {
+    def config = parser.parseText(new String(json, 'UTF-8'))
+    config.injectors = (config.injectors ?: [:]) + [defaultRequire: 0]
+    if (plugin != null) config.plugin = plugin
+    return groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(config)).getBytes('UTF-8')
+}
+
+def prepareGuiReplacement = tasks.register('prepareGuiReplacement') {
+    dependsOn tasks.named('remapJar')
+    inputs.file(remappedClient)
+    inputs.file(suppliedRuntime).optional()
+    inputs.file(suppliedCombat).optional()
+    inputs.files(bundledMods)
+    outputs.dir(replacementFiles)
+    outputs.dir(combatEngine)
+    doLast {
+        if (!suppliedRuntime.isPresent()) {
+            throw new GradleException('Supply the KOTH 1.21.11 module engine with -PkothModuleRuntimeJar=<file>.')
+        }
+        def parser = new groovy.json.JsonSlurper()
+        def output = replacementFiles.get().asFile
+        project.delete(output)
+        output.mkdirs()
+        def metadata = new java.util.zip.ZipFile(suppliedRuntime.get()).withCloseable { runtime ->
+            def manifest = runtime.getEntry('fabric.mod.json')
+            if (manifest == null || runtime.getEntry('dev/koth/engine/core/ModuleRegistry.class') == null) {
+                throw new GradleException('The supplied file has no KOTH module registry.')
+            }
+            def base = runtime.getInputStream(manifest).withCloseable { parser.parse(it) }
+            if (base.id != 'kothengine' || base.environment != 'client'
+                    || base.depends?.minecraft?.toString()?.contains('1.21.11') != true) {
+                throw new GradleException('Expected the KOTH module engine for Minecraft 1.21.11.')
+            }
+            def signature = runtime.entries().find { it.name ==~ /(?i)META-INF\/[^\/]+\.(SF|RSA|DSA|EC)/ }
+            if (signature != null) throw new GradleException('Use an engine build that can be repackaged without invalidating a signature.')
+            return base
+        }
+        new java.util.zip.ZipFile(remappedClient.get().asFile).withCloseable { client ->
+            def gui = client.getInputStream(client.getEntry('fabric.mod.json')).withCloseable { parser.parse(it) }
+            metadata.name = gui.name
+            metadata.version = gui.version
+            metadata.icon = gui.icon
+            metadata.provides = ((metadata.provides ?: []) + [gui.id]).unique()
+            gui.entrypoints.each { kind, entries ->
+                metadata.entrypoints[kind] = ((metadata.entrypoints[kind] ?: []) + entries).unique()
+            }
+            metadata.mixins = ((metadata.mixins ?: []) + (gui.mixins ?: [])).unique()
+            metadata.depends.fabricloader = gui.depends.fabricloader
+            if (suppliedCombat.isPresent()) {
+                new java.util.zip.ZipFile(suppliedCombat.get()).withCloseable { engine ->
+                    def descriptor = engine.getEntry('fabric.mod.json')
+                    if (descriptor == null || engine.getEntry('koth-combat.mixins.json') == null
+                            || engine.getEntry('koth-combat-render.mixins.json') == null) {
+                        throw new GradleException('Expected the KOTH combat engine build.')
+                    }
+                    def engineMod = engine.getInputStream(descriptor).withCloseable { parser.parse(it) }
+                    if (engineMod.id != 'kothcombat' || engineMod.depends?.minecraft != '1.21.11') {
+                        throw new GradleException('Expected the KOTH combat engine for Minecraft 1.21.11.')
+                    }
+                }
+                metadata.jars = (metadata.jars ?: []) + [[file: 'META-INF/jars/koth-combat-runtime.jar']]
+                def nested = combatEngine.get().asFile
+                project.delete(nested)
+                nested.mkdirs()
+                // Same jar, but its redirects may give way to another mod's redirect of the same call instead of
+                // stopping the game at launch (see dev.koth.compat.SharedMixinGuard for the ones that demand it).
+                new java.util.zip.ZipFile(suppliedCombat.get()).withCloseable { engine ->
+                    new java.util.zip.ZipOutputStream(new FileOutputStream(new File(nested, 'koth-combat-runtime.jar'))).withCloseable { out ->
+                        engine.entries().each { entry ->
+                            byte[] data = engine.getInputStream(entry).withCloseable { it.bytes }
+                            if (entry.name == 'fabric.mod.json') {
+                                // Fabric drops a nested mod whose dependencies are not met without any error, while
+                                // KOTH itself still loads: with a Fabric API older than the engine's own build, every
+                                // engine module then said "Combat engine is not loaded". The engine accepts any Fabric
+                                // API for 1.21.11, the same as KOTH, so it loads wherever KOTH does.
+                                def engineMod = parser.parseText(new String(data, 'UTF-8'))
+                                engineMod.depends['fabric-api'] = '*'
+                                data = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(engineMod)).getBytes('UTF-8')
+                            } else if (entry.name == 'koth-combat.mixins.json') {
+                                data = optionalMixins(parser, data, null)
+                            } else if (entry.name == 'koth-combat-render.mixins.json') {
+                                data = optionalMixins(parser, data, 'dev.koth.compat.SharedMixinGuard')
+                            }
+                            def copy = new java.util.zip.ZipEntry(entry.name)
+                            copy.time = entry.time
+                            if (entry.method == java.util.zip.ZipEntry.STORED) {
+                                def crc = new java.util.zip.CRC32()
+                                crc.update(data)
+                                copy.method = java.util.zip.ZipEntry.STORED
+                                copy.size = data.length
+                                copy.compressedSize = data.length
+                                copy.crc = crc.value
+                            }
+                            out.putNextEntry(copy)
+                            out.write(data)
+                            out.closeEntry()
+                        }
+                    }
+                }
+            }
+            bundledMods.files.sort { it.name }.each { jar ->
+                new java.util.zip.ZipFile(jar).withCloseable { mod ->
+                    if (mod.getEntry('fabric.mod.json') == null) throw new GradleException("${jar.name} is not a Fabric mod.")
+                }
+                metadata.jars = (metadata.jars ?: []) + [[file: "META-INF/jars/${jar.name}"]]
+            }
+            metadata.authors = ['KOTH']
+            metadata.description = 'Koth Client for Minecraft 1.21.11'
+            metadata.custom = (metadata.custom ?: [:]) + ['kothclient:bundled_runtime': true]
+            new File(output, 'fabric.mod.json').setText(groovy.json.JsonOutput.toJson(metadata), 'UTF-8')
+            // The module engine's mixins, also allowed to give way to another mod's redirect of the same call.
+            new java.util.zip.ZipFile(suppliedRuntime.get()).withCloseable { runtime ->
+                def config = runtime.getEntry('koth-client.mixins.json')
+                if (config != null) {
+                    byte[] data = runtime.getInputStream(config).withCloseable { it.bytes }
+                    new File(output, 'koth-client.mixins.json').bytes = optionalMixins(parser, data, null)
+                }
+            }
+        }
+    }
+}
+
+tasks.register('replaceRuntimeGui', Jar) {
+    dependsOn prepareGuiReplacement
+    archiveClassifier.set('koth-gui')
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    manifest.attributes('Fabric-Mapping-Namespace': 'intermediary', 'Fabric-Jar-Type': 'classes')
+    from(suppliedRuntime.map { zipTree(it) }) {
+        exclude 'fabric.mod.json', 'META-INF/MANIFEST.MF', 'koth-client.mixins.json'
+    }
+    from(remappedClient.map { zipTree(it.asFile) }) {
+        exclude 'fabric.mod.json', 'META-INF/MANIFEST.MF'
+    }
+    from(replacementFiles)
+    from(combatEngine) {
+        into 'META-INF/jars'
+    }
+    from(bundledMods) {
+        into 'META-INF/jars'
+    }
+}
+
+
+
+// `gradlew build` produces the final client jar (build/libs/*-koth-gui.jar) in one step.
+tasks.named('build') { dependsOn 'replaceRuntimeGui' }
+
+// `gradlew installJar` also copies it to the folder the game loads it from (override with -PkothJarDir=...).
+tasks.register('installJar', Copy) {
+    dependsOn 'replaceRuntimeGui'
+    from(tasks.named('replaceRuntimeGui').flatMap { it.archiveFile })
+    into(providers.gradleProperty('kothJarDir').orElse(System.getProperty('user.home') + '/KothJar'))
+    rename { 'KothClient.jar' }
+}
+
+// `gradlew prodClient` starts a real production Minecraft (intermediary names, like a launcher) with the release jar
+// and Fabric API, in run-prod/. Use it to test the jar members get, since runClient remaps the engines for development.
+// -PprodFabricApi=<version> runs it with another Fabric API, to check what players with an older one get.
+def productionMods = configurations.detachedConfiguration(dependencies.create('net.fabricmc.fabric-api:fabric-api:'
+    + (project.findProperty('prodFabricApi') ?: '0.141.6+1.21.11')))
+productionMods.transitive = false
+tasks.register('prodClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    dependsOn 'replaceRuntimeGui'
+    // -PprodWorld=<save folder in run-prod/saves> opens that world from the title menu (koth.devWorld).
+    mods.from(tasks.named('replaceRuntimeGui').flatMap { it.archiveFile })
+    mods.from(productionMods)
+    // -PprodExtraMods=<folder> adds every jar in that folder (to test KOTH next to other mods: Sodium, Iris...).
+    if (project.hasProperty('prodExtraMods')) mods.from(fileTree(project.property('prodExtraMods')) { include '*.jar' })
+    // -PprodTest=<save folder in run-prod/saves> runs the developer screenshot check (KothAutoTest) and quits.
+    if (project.hasProperty('prodTest')) jvmArgs.add('-Dkoth.autotest=' + project.property('prodTest'))
+    // -PprodTestOnly=orbit limits that check to the Orbit GUI, shot from the title menu (no world needed).
+    if (project.hasProperty('prodTestOnly')) jvmArgs.add('-Dkoth.autotest.only=' + project.property('prodTestOnly'))
+    // -PprodJfr=<file.jfr> records a Java Flight Recorder profile of the run (to find what costs FPS).
+    if (project.hasProperty('prodJfr')) jvmArgs.add('-XX:StartFlightRecording=filename=' + project.property('prodJfr') + ',settings=profile')
+    if (project.hasProperty('prodWorld')) jvmArgs.add('-Dkoth.devWorld=' + project.property('prodWorld'))
+    runDir = layout.projectDirectory.dir('run-prod')
+}

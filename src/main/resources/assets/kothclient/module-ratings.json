@@ -1,0 +1,2753 @@
+{
+ "Aim Assist": {
+  "level": 4,
+  "description": "Pulls your aim toward nearby targets.",
+  "why": "Moves your camera on its own; smooth tracking can show up in recordings and rotation checks.",
+  "adjust": [
+   {
+    "setting": "Horizontal Speed",
+    "op": ">",
+    "value": 7,
+    "add": 2,
+    "why": "Fast horizontal pull snaps onto targets."
+   },
+   {
+    "setting": "Aim Vertically",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Also tracking up and down looks more robotic."
+   },
+   {
+    "setting": "Require Mouse Down",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Tracks even when you aren't attacking."
+   },
+   {
+    "setting": "Visibility Check",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Locks onto targets behind walls."
+   },
+   {
+    "setting": "Max Angle",
+    "op": ">",
+    "value": 180,
+    "add": 1,
+    "why": "Turns toward targets far outside your view."
+   },
+   {
+    "setting": "Distance",
+    "op": ">",
+    "value": 6,
+    "add": 1,
+    "why": "Tracks targets beyond normal reach."
+   }
+  ]
+ },
+ "Anchor Macro": {
+  "level": 4,
+  "description": "Places, charges and explodes respawn anchors in one press.",
+  "why": "Chains several actions faster than a hand can.",
+  "adjust": [
+   {
+    "setting": "Explode Delay",
+    "op": "<",
+    "value": 1,
+    "add": 1,
+    "why": "Zero explode delay is faster than any human combo."
+   },
+   {
+    "setting": "Anchor Pearl",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Adds an automatic pearl throw."
+   }
+  ]
+ },
+ "Anchor Macro V2": {
+  "level": 4,
+  "description": "Anchor combo with separate place, charge and explode steps.",
+  "why": "Automates the whole anchor combo with fixed timing.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 10,
+    "add": 1,
+    "why": "Very short delays between steps look inhuman."
+   },
+   {
+    "setting": "Place Swap",
+    "op": "=",
+    "value": "Silent",
+    "add": 1,
+    "why": "Silent swaps switch items you never visibly hold."
+   },
+   {
+    "setting": "Explode Swap",
+    "op": "=",
+    "value": "Silent",
+    "add": 1,
+    "why": "Silent swap on explode."
+   }
+  ]
+ },
+ "Auto Aggro Pearl": {
+  "level": 4,
+  "description": "Throws pearls toward your target automatically.",
+  "why": "Aims and throws pearls without your input.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 300,
+    "add": 1,
+    "why": "Frequent automatic pearls are easy to notice."
+   }
+  ]
+ },
+ "AutoCart": {
+  "level": 5,
+  "description": "Automatically places minecarts at your feet for cart-mode combat",
+  "why": "Places rail and TNT cart combos for you.",
+  "adjust": [
+   {
+    "setting": "Auto Hit Placed",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Aims your bow at carts."
+   },
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Server-side aim."
+   }
+  ]
+ },
+ "AutoClicker": {
+  "level": 3,
+  "description": "Clicks for you at a set CPS.",
+  "why": "Steady clicking patterns can be flagged by CPS checks.",
+  "adjust": [
+   {
+    "setting": "CPS",
+    "op": ">",
+    "value": 16,
+    "add": 2,
+    "why": "Above 16 CPS is outside normal clicking."
+   },
+   {
+    "setting": "CPS",
+    "op": ">",
+    "value": 20,
+    "add": 2,
+    "why": "Above 20 CPS is flagged almost everywhere."
+   },
+   {
+    "setting": "Mine Blocks",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Also clicks while mining."
+   }
+  ]
+ },
+ "Auto Hit Crystal": {
+  "level": 4,
+  "description": "Hits end crystals as soon as they're placed.",
+  "why": "Reacts to crystals faster than a person.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 10,
+    "add": 1,
+    "why": "Near-instant crystal hits."
+   },
+   {
+    "setting": "Range",
+    "op": ">",
+    "value": 4.5,
+    "add": 2,
+    "why": "Hits crystals beyond vanilla reach."
+   },
+   {
+    "setting": "Rotate",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Hits without turning toward the crystal."
+   }
+  ]
+ },
+ "Auto Hit Crystal V2": {
+  "level": 4,
+  "description": "Crystal hitting with randomised delays.",
+  "why": "Automates crystal hits with tight timing.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 10,
+    "add": 1,
+    "why": "Very short delay between hits."
+   }
+  ]
+ },
+ "Auto Hotbar": {
+  "level": 3,
+  "description": "Refills your hotbar from your inventory.",
+  "why": "Moves items with exact, fast clicks.",
+  "adjust": [
+   {
+    "setting": "Open Inventory",
+    "op": "=",
+    "value": false,
+    "add": 2,
+    "why": "Moves items without the inventory open."
+   },
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 150,
+    "add": 1,
+    "why": "Fast item moves."
+   }
+  ]
+ },
+ "Auto Inventory Totem": {
+  "level": 3,
+  "description": "Puts a totem back in your offhand from the inventory.",
+  "why": "Re-equips totems with machine-like reaction.",
+  "adjust": [
+   {
+    "setting": "Legit Mode",
+    "op": "=",
+    "value": true,
+    "add": -2,
+    "why": "Legit mode only acts like a person would."
+   },
+   {
+    "setting": "Humanize",
+    "op": "=",
+    "value": false,
+    "add": 2,
+    "why": "Without humanizing, every swap has the same timing."
+   },
+   {
+    "setting": "Min Reaction",
+    "op": "<",
+    "value": 60,
+    "add": 2,
+    "why": "Reactions under 60 ms are faster than humans."
+   },
+   {
+    "setting": "Clicks Only When Idle",
+    "op": "=",
+    "value": true,
+    "add": -1,
+    "why": "Waits until you stop moving."
+   }
+  ]
+ },
+ "Auto Jump Reset": {
+  "level": 3,
+  "description": "Jumps as you take a hit to reduce knockback.",
+  "why": "Perfect jump timing reduces knockback in a way observers notice.",
+  "adjust": [
+   {
+    "setting": "Chance",
+    "op": ">",
+    "value": 70,
+    "add": 2,
+    "why": "Resetting almost every hit is suspicious."
+   }
+  ]
+ },
+ "Auto Shield Disabler": {
+  "level": 4,
+  "description": "Automatically breaks shields by silently attacking them",
+  "why": "Swaps to an axe to break shields.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Automatic",
+    "add": 1,
+    "why": "Acts without you clicking."
+   },
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Server-side aim."
+   }
+  ]
+ },
+ "Auto Totem": {
+  "level": 4,
+  "description": "Automatically re-totems when popped",
+  "why": "Re-equips a totem after a pop.",
+  "adjust": [
+   {
+    "setting": "Dynamic Delay (BETA)",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Faster swaps when you are in danger."
+   },
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "SMP",
+    "add": 1,
+    "why": "Swaps totems by health without opening the inventory."
+   }
+  ]
+ },
+ "AutoTrap": {
+  "level": 7,
+  "description": "Surrounds the target with obsidian.",
+  "why": "Places many blocks around another player in a single moment.",
+  "adjust": [
+   {
+    "setting": "Blocks/Tick",
+    "op": ">",
+    "value": 4,
+    "add": 1,
+    "why": "More blocks per tick than anyone can place."
+   },
+   {
+    "setting": "Rotate",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Places without looking at the blocks."
+   },
+   {
+    "setting": "Hitbox Expand",
+    "op": ">",
+    "value": 0.1,
+    "add": 1,
+    "why": "Expanded hitbox."
+   }
+  ]
+ },
+ "Auto XP": {
+  "level": 2,
+  "description": "Throws experience bottles while held.",
+  "why": "Fast repeated throws.",
+  "adjust": [
+   {
+    "setting": "Throw Delay",
+    "op": "<",
+    "value": 1,
+    "add": 1,
+    "why": "Throws every tick."
+   }
+  ]
+ },
+ "Criticals": {
+  "level": 3,
+  "description": "Makes your hits land as critical hits.",
+  "why": "Crit timing on every hit is unusual.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Minimal",
+    "add": 2,
+    "why": "Minimal mode fakes a small jump."
+   },
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Silent",
+    "add": 3,
+    "why": "Silent mode fakes crits without jumping."
+   }
+  ]
+ },
+ "Auto Crystal": {
+  "level": 5,
+  "description": "Places and explodes end crystals automatically.",
+  "why": "Full crystal automation reacts faster than a player.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Auto",
+    "add": 2,
+    "why": "Auto mode crystals without your clicks."
+   },
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 40,
+    "add": 1,
+    "why": "Very short delays."
+   },
+   {
+    "setting": "Range",
+    "op": ">",
+    "value": 5,
+    "add": 1,
+    "why": "Crystals beyond normal reach."
+   },
+   {
+    "setting": "Aim Speed",
+    "op": ">",
+    "value": 7,
+    "add": 1,
+    "why": "Fast aim snaps."
+   }
+  ]
+ },
+ "Crystal Optimizer": {
+  "level": 2,
+  "description": "Removes crystals client-side the moment you hit them.",
+  "why": "A common optimisation; it doesn't change what the server sees.",
+  "adjust": []
+ },
+ "Hit Boxes": {
+  "level": 5,
+  "description": "Makes other players' hitboxes bigger.",
+  "why": "Lets you hit targets you visibly miss.",
+  "adjust": [
+   {
+    "setting": "Expand",
+    "op": ">",
+    "value": 0.2,
+    "add": 2,
+    "why": "Large expansions are obvious."
+   }
+  ]
+ },
+ "Hit Select": {
+  "level": 2,
+  "description": "Only lands hits that help you in knockback trades.",
+  "why": "Selective hitting looks like skill.",
+  "adjust": []
+ },
+ "Hit Swap": {
+  "level": 3,
+  "description": "Swaps to a mace or axe at the moment of impact.",
+  "why": "Item swaps on the exact hit tick.",
+  "adjust": [
+   {
+    "setting": "Stun Slam",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Adds an automatic stun slam."
+   }
+  ]
+ },
+ "Key Pearl": {
+  "level": 2,
+  "description": "Throws a pearl from any slot with one key.",
+  "why": "Quick swap and throw, then swaps back.",
+  "adjust": []
+ },
+ "Auto Mace": {
+  "level": 5,
+  "description": "Swaps the mace in your hand with a different item",
+  "why": "Swaps to your mace and slams while falling.",
+  "adjust": [
+   {
+    "setting": "Stun Slam",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Adds an axe hit to disable shields first."
+   },
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Server-side aim at targets."
+   },
+   {
+    "setting": "Expand Hitbox",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Hits outside the real hitbox."
+   }
+  ]
+ },
+ "Obsidian Optimizer": {
+  "level": 2,
+  "description": "Places obsidian client-side without waiting.",
+  "why": "Client-side optimisation.",
+  "adjust": []
+ },
+ "Perfect Wind Charge": {
+  "level": 3,
+  "description": "Times wind charge jumps for maximum boost.",
+  "why": "Perfect timing every time.",
+  "adjust": []
+ },
+ "Reach": {
+  "level": 6,
+  "description": "Lets you hit from further away.",
+  "why": "Hitting beyond 3 blocks is checked by most anticheats.",
+  "adjust": [
+   {
+    "setting": "Range",
+    "op": ">",
+    "value": 3.3,
+    "add": 2,
+    "why": "Reach above 3.3 blocks is detected easily."
+   },
+   {
+    "setting": "Chance",
+    "op": ">",
+    "value": 70,
+    "add": 1,
+    "why": "Extended reach on most hits."
+   }
+  ]
+ },
+ "Safe Anchor": {
+  "level": 5,
+  "description": "Prevents anchors from dealing damage to you",
+  "why": "Places a block between you and an anchor before it explodes.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Blatant",
+    "add": 2,
+    "why": "Finds the spot and aims server-side."
+   }
+  ]
+ },
+ "Silent Aim": {
+  "level": 8,
+  "description": "Redirects missed hits to hit ones",
+  "why": "Redirects your hits with a server-side rotation.",
+  "adjust": [
+   {
+    "setting": "Continuous Tracking",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Keeps the server aim locked on the target."
+   }
+  ]
+ },
+ "Trident Assist": {
+  "level": 3,
+  "description": "Times trident throws and crits.",
+  "why": "Consistently perfect timing.",
+  "adjust": []
+ },
+ "Trigger Bot": {
+  "level": 4,
+  "description": "Attacks entities when looking at them",
+  "why": "Attacks the target under your crosshair at the right cooldown.",
+  "adjust": [
+   {
+    "setting": "Require Left Click",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Attacks without you clicking."
+   },
+   {
+    "setting": "Miss Chance",
+    "op": "<",
+    "value": 1,
+    "add": 1,
+    "why": "Never misses."
+   }
+  ]
+ },
+ "W Tap": {
+  "level": 2,
+  "description": "Resets sprint between hits for extra knockback.",
+  "why": "A normal PvP technique, done for you.",
+  "adjust": [
+   {
+    "setting": "Chance",
+    "op": ">",
+    "value": 95,
+    "add": 1,
+    "why": "Perfect on every single hit."
+   }
+  ]
+ },
+ "Back Track": {
+  "level": 6,
+  "description": "Hits players where they were a moment ago.",
+  "why": "Delays packets so you can hit old positions.",
+  "adjust": [
+   {
+    "setting": "Latency",
+    "op": ">",
+    "value": 200,
+    "add": 2,
+    "why": "Long backtracking is obvious."
+   }
+  ]
+ },
+ "Blink": {
+  "level": 9,
+  "description": "Holds your movement and sends it all at once.",
+  "why": "You vanish and teleport for everyone else.",
+  "adjust": []
+ },
+ "Fake Lag": {
+  "level": 6,
+  "description": "Delays your packets on purpose.",
+  "why": "You look like you're lagging while still fighting.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": ">",
+    "value": 300,
+    "add": 2,
+    "why": "Heavy fake lag is easy to spot."
+   }
+  ]
+ },
+ "Knockback Delay": {
+  "level": 6,
+  "description": "Delays incoming knockback.",
+  "why": "You take knockback later than you should.",
+  "adjust": [
+   {
+    "setting": "Chance",
+    "op": ">",
+    "value": 70,
+    "add": 2,
+    "why": "Delays knockback on most hits."
+   }
+  ]
+ },
+ "Auto Spear": {
+  "level": 3,
+  "description": "Swaps to a spear and lunges.",
+  "why": "Automated swap and jump.",
+  "adjust": []
+ },
+ "Auto Walk": {
+  "level": 2,
+  "description": "Walks forward for you.",
+  "why": "Same as holding W.",
+  "adjust": []
+ },
+ "Flight": {
+  "level": 10,
+  "description": "Lets you fly in survival.",
+  "why": "Flying is checked by every anticheat.",
+  "adjust": []
+ },
+ "Freecam": {
+  "level": 2,
+  "description": "Moves your camera away from your body.",
+  "why": "Your body stands still; only you see the camera move.",
+  "adjust": []
+ },
+ "Pearl Catch Assist": {
+  "level": 3,
+  "description": "Aims up and catches your own pearl.",
+  "why": "Automatic aim and throw.",
+  "adjust": []
+ },
+ "Scaffold": {
+  "level": 5,
+  "description": "Places blocks under you while you walk.",
+  "why": "Bridging automatically.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "GodBridge",
+    "add": 3,
+    "why": "God-bridging without sneaking is obvious."
+   },
+   {
+    "setting": "Require Sneak",
+    "op": "=",
+    "value": true,
+    "add": -1,
+    "why": "Only while sneaking."
+   }
+  ]
+ },
+ "SpeedHack": {
+  "level": 10,
+  "description": "Moves you faster than normal.",
+  "why": "Speed is checked by every anticheat.",
+  "adjust": []
+ },
+ "Sprint": {
+  "level": 1,
+  "description": "Keeps sprint on for you.",
+  "why": "Same as holding the sprint key.",
+  "adjust": []
+ },
+ "KeepSprint": {
+  "level": 5,
+  "description": "Keeps sprinting after you hit someone.",
+  "why": "The server sees no sprint slowdown after hits.",
+  "adjust": []
+ },
+ "ACAlert": {
+  "level": 1,
+  "description": "Warns you when the anticheat comes back.",
+  "why": "Only reads server messages.",
+  "adjust": []
+ },
+ "Auto Pot": {
+  "level": 3,
+  "description": "Throws healing potions at low health.",
+  "why": "Snaps your view down and throws automatically.",
+  "adjust": [
+   {
+    "setting": "Health",
+    "op": ">",
+    "value": 14,
+    "add": 1,
+    "why": "Potting at high health is unusual."
+   }
+  ]
+ },
+ "Auto Promo": {
+  "level": 6,
+  "description": "Posts a client message in chat after kills.",
+  "why": "It announces in public chat that you use a client.",
+  "adjust": []
+ },
+ "Boatfly": {
+  "level": 10,
+  "description": "Lets boats fly.",
+  "why": "Flying boats are checked by every anticheat.",
+  "adjust": []
+ },
+ "Capes Library": {
+  "level": 1,
+  "description": "Shows custom capes.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Koth Radio": {
+  "level": 1,
+  "description": "Plays internet radio.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Creamy Keys": {
+  "level": 1,
+  "description": "Mechanical keyboard sounds while typing.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Custom Crosshair": {
+  "level": 1,
+  "description": "Draws your own crosshair.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "CustomSkin": {
+  "level": 1,
+  "description": "Swaps skins you see.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "FOVSlider": {
+  "level": 1,
+  "description": "Changes your field of view.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Name Protect": {
+  "level": 1,
+  "description": "Hides names on your screen.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "SkinProtect": {
+  "level": 1,
+  "description": "Hides your skin on screen.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Time Changer": {
+  "level": 1,
+  "description": "Changes the time of day you see.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "WeatherChanger": {
+  "level": 1,
+  "description": "Changes the weather you see.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Zoom": {
+  "level": 1,
+  "description": "Zooms your view.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Client Sounds": {
+  "level": 1,
+  "description": "Interface sounds.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Notifications": {
+  "level": 1,
+  "description": "Toast notifications.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Fake Coordinates": {
+  "level": 1,
+  "description": "Hides your real coordinates on screen.",
+  "why": "Only changes your screen, useful for recording.",
+  "adjust": []
+ },
+ "Fake Player": {
+  "level": 1,
+  "description": "Spawns a client-side dummy player.",
+  "why": "Only you can see it.",
+  "adjust": []
+ },
+ "Fastbreak": {
+  "level": 7,
+  "description": "Breaks blocks faster.",
+  "why": "Breaking too fast is checked by most anticheats.",
+  "adjust": [
+   {
+    "setting": "Speed",
+    "op": ">",
+    "value": 3,
+    "add": 2,
+    "why": "High break speed."
+   },
+   {
+    "setting": "Auto-Pace",
+    "op": "=",
+    "value": true,
+    "add": -1,
+    "why": "Paces itself to look normal."
+   }
+  ]
+ },
+ "Fast Place": {
+  "level": 2,
+  "description": "Removes the delay between placements.",
+  "why": "Faster placing than vanilla.",
+  "adjust": [
+   {
+    "setting": "Anticheat Safe",
+    "op": "=",
+    "value": false,
+    "add": 2,
+    "why": "Ignores the safe limit."
+   },
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 1,
+    "add": 1,
+    "why": "No delay at all."
+   }
+  ]
+ },
+ "Inventory Cleaner": {
+  "level": 3,
+  "description": "Throws away useless items.",
+  "why": "Fast, exact inventory clicks.",
+  "adjust": [
+   {
+    "setting": "Inventory Only",
+    "op": "=",
+    "value": false,
+    "add": 2,
+    "why": "Cleans without the inventory open."
+   }
+  ]
+ },
+ "Potion Refill": {
+  "level": 3,
+  "description": "Refills potions into your hotbar.",
+  "why": "Fast inventory moves.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 30,
+    "add": 1,
+    "why": "Very fast refills."
+   }
+  ]
+ },
+ "WeatherNotifier": {
+  "level": 1,
+  "description": "Tells you when it starts raining.",
+  "why": "Only reads the weather.",
+  "adjust": []
+ },
+ "AutoTool": {
+  "level": 2,
+  "description": "Switches to the best tool for the block.",
+  "why": "Instant tool swaps.",
+  "adjust": []
+ },
+ "Quick Friend": {
+  "level": 1,
+  "description": "Adds friends with a middle click.",
+  "why": "Client-side list.",
+  "adjust": []
+ },
+ "BlockESP": {
+  "level": 3,
+  "description": "Highlights chosen blocks through walls.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": [
+   {
+    "setting": "Tracers",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Tracer lines are obvious in recordings."
+   }
+  ]
+ },
+ "Hole ESP": {
+  "level": 3,
+  "description": "Highlights tunnels and shafts.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": [
+   {
+    "setting": "Tracers",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Tracer lines are obvious in recordings."
+   }
+  ]
+ },
+ "LootESP": {
+  "level": 2,
+  "description": "Shows dropped items through walls.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": [
+   {
+    "setting": "Tracers",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Tracer lines are obvious in recordings."
+   }
+  ]
+ },
+ "Mob ESP": {
+  "level": 2,
+  "description": "Outlines mobs through walls.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Name Tags": {
+  "level": 3,
+  "description": "Better name tags with health, armour and ping.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": [
+   {
+    "setting": "Through Walls",
+    "op": "=",
+    "value": false,
+    "add": -1,
+    "why": "Only visible players."
+   }
+  ]
+ },
+ "PlayerESP": {
+  "level": 3,
+  "description": "Outlines players through walls.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": [
+   {
+    "setting": "Tracers",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Tracer lines are obvious in recordings."
+   }
+  ]
+ },
+ "StorageESP": {
+  "level": 3,
+  "description": "Highlights chests and storage through walls.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": [
+   {
+    "setting": "Tracers",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Tracer lines are obvious in recordings."
+   }
+  ]
+ },
+ "Spawner Finder": {
+  "level": 3,
+  "description": "Finds and marks spawners.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": [
+   {
+    "setting": "Tracers",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Tracer lines are obvious in recordings."
+   }
+  ]
+ },
+ "Heat Color": {
+  "level": 2,
+  "description": "Colours nearby players by distance.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Pearl Prediction": {
+  "level": 2,
+  "description": "Shows where pearls will land.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Pearl Catch": {
+  "level": 2,
+  "description": "Shows the pearl catch radius.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Target ESP": {
+  "level": 2,
+  "description": "Marks your current target.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Fullbright": {
+  "level": 2,
+  "description": "Makes everything fully lit.",
+  "why": "Lets you see in the dark. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Freelook": {
+  "level": 3,
+  "description": "Look around without turning your body.",
+  "why": "The server sees you looking one way while you look another.",
+  "adjust": []
+ },
+ "Atmospheric Particles": {
+  "level": 1,
+  "description": "Snow or petals falling around you.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "BlockHighlight": {
+  "level": 1,
+  "description": "Restyles the block outline.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Block Overlay": {
+  "level": 1,
+  "description": "Fills and outlines the block you look at.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Custom Flame": {
+  "level": 1,
+  "description": "Restyles the fire overlay.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Custom Sky": {
+  "level": 1,
+  "description": "Animated custom sky.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "CustomWorld": {
+  "level": 1,
+  "description": "Changes sky, light, time and fog.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "FireFly": {
+  "level": 1,
+  "description": "Floating fireflies.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Swing Animation": {
+  "level": 1,
+  "description": "Changes your swing animation.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "HandShader": {
+  "level": 1,
+  "description": "Glow and fire effects on your hand.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Jump Circles": {
+  "level": 1,
+  "description": "Rings when you jump or land.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Motion Blur": {
+  "level": 1,
+  "description": "Adds motion blur.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "No Explosions": {
+  "level": 1,
+  "description": "Hides explosion effects.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "No Farm Lag": {
+  "level": 1,
+  "description": "Hides laggy entities and effects.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "No Flame": {
+  "level": 1,
+  "description": "Hides the fire overlay.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Particles": {
+  "level": 1,
+  "description": "Custom hit and totem particles.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Realistic Water": {
+  "level": 1,
+  "description": "Reflective, wavy water.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Animations": {
+  "level": 1,
+  "description": "Changes item animations.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Show HUD": {
+  "level": 1,
+  "description": "KOTH HUD cards.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Spotify HUD": {
+  "level": 1,
+  "description": "Shows the song playing in Spotify.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Shulker Preview": {
+  "level": 1,
+  "description": "Shows shulker contents on hover.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Item Physics+": {
+  "level": 1,
+  "description": "Dropped items fall and bounce.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Meteor Shower": {
+  "level": 1,
+  "description": "Meteors in the night sky.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Constellations": {
+  "level": 1,
+  "description": "Constellations in the night sky.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Pollen Drift": {
+  "level": 1,
+  "description": "Pollen floating in the air.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Landing FX": {
+  "level": 1,
+  "description": "Dust when you land.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Visual Performance": {
+  "level": 1,
+  "description": "Quality limits for effects.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Footsteps": {
+  "level": 1,
+  "description": "Footprints behind you.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Shockwave": {
+  "level": 1,
+  "description": "Ground shockwave when you land.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "China Hat": {
+  "level": 1,
+  "description": "A hat over your head.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Falling Leaves": {
+  "level": 1,
+  "description": "Leaves falling from trees.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Wind FX": {
+  "level": 1,
+  "description": "Wind sway and gusts.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Dynamic Mist": {
+  "level": 1,
+  "description": "Ground and valley fog.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Depth of Field": {
+  "level": 1,
+  "description": "Camera focus blur.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Dynamic Reflections": {
+  "level": 1,
+  "description": "Reflections on surfaces.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Volumetric Light": {
+  "level": 1,
+  "description": "Light rays.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Sword Inspect": {
+  "level": 1,
+  "description": "Inspect animation for swords.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Totem Counter": {
+  "level": 1,
+  "description": "Shows your totem count.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Trails": {
+  "level": 1,
+  "description": "A trail behind you.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Waypoints": {
+  "level": 1,
+  "description": "Waypoints with beams and labels.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Wings & Halos": {
+  "level": 1,
+  "description": "Wings and a halo on your player.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Sky": {
+  "level": 1,
+  "description": "Animated skies.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Angel Wings": {
+  "level": 1,
+  "description": "Feathered angel wings on your player.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Halo": {
+  "level": 1,
+  "description": "A glowing halo over your head.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Predict Double Hand": {
+  "level": 4,
+  "description": "Swaps to the right hand item before damage lands.",
+  "why": "Predicts hits and swaps faster than you could react.",
+  "adjust": [
+   {
+    "setting": "Sensitivity",
+    "op": ">",
+    "value": 1.2,
+    "add": 1,
+    "why": "Very eager prediction swaps more often."
+   }
+  ]
+ },
+ "AntiVanish": {
+  "level": 2,
+  "description": "Tells you when a vanished staff member is near.",
+  "why": "Only reads tab and server data.",
+  "adjust": []
+ },
+ "AutoMine": {
+  "level": 6,
+  "description": "Mines in a straight line for you.",
+  "why": "Locked yaw and pitch while mining looks like a bot.",
+  "adjust": [
+   {
+    "setting": "AutoForward",
+    "op": "=",
+    "value": false,
+    "add": -1,
+    "why": "You walk yourself."
+   },
+   {
+    "setting": "LockPitch",
+    "op": "=",
+    "value": false,
+    "add": -1,
+    "why": "Your view stays free."
+   }
+  ]
+ },
+ "AutoSell": {
+  "level": 4,
+  "description": "Sells items automatically.",
+  "why": "Automated menu clicks.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 1,
+    "add": 1,
+    "why": "Instant clicks."
+   }
+  ]
+ },
+ "Auto Sell Chest": {
+  "level": 4,
+  "description": "Sells chest contents automatically.",
+  "why": "Automated menu clicks.",
+  "adjust": [
+   {
+    "setting": "Click Delay",
+    "op": "<",
+    "value": 2,
+    "add": 2,
+    "why": "Very fast clicks."
+   }
+  ]
+ },
+ "Bloodhound": {
+  "level": 3,
+  "description": "Finds hidden bases.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": [
+   {
+    "setting": "Hunt",
+    "op": "=",
+    "value": "RTP",
+    "add": 3,
+    "why": "Travels for you with random teleports."
+   },
+   {
+    "setting": "Hunt",
+    "op": "=",
+    "value": "Elytra",
+    "add": 3,
+    "why": "Flies for you to the best finds."
+   }
+  ]
+ },
+ "BoneDropper": {
+  "level": 4,
+  "description": "Collects and drops bones from spawners.",
+  "why": "Automated menu clicks.",
+  "adjust": []
+ },
+ "ChunkFinder": {
+  "level": 3,
+  "description": "Finds chunks that players changed.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "ChunkFinderV2": {
+  "level": 3,
+  "description": "Finds player chunks from block clues.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Deep Player Finder": {
+  "level": 3,
+  "description": "Finds players deep underground.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "FakePay": {
+  "level": 1,
+  "description": "Shows a fake payment message on your screen.",
+  "why": "Only changes your screen.",
+  "adjust": []
+ },
+ "FakeStats": {
+  "level": 1,
+  "description": "Shows fake stats on your scoreboard.",
+  "why": "Only changes your screen.",
+  "adjust": []
+ },
+ "GamblingRigger": {
+  "level": 5,
+  "description": "Clicks gambling menus at exact timings.",
+  "why": "Automated, perfectly timed menu clicks.",
+  "adjust": [
+   {
+    "setting": "Click Delay",
+    "op": "<",
+    "value": 1,
+    "add": 2,
+    "why": "No delay between clicks."
+   }
+  ]
+ },
+ "Netherite Finder": {
+  "level": 3,
+  "description": "Shows ancient debris.",
+  "why": "Going straight to hidden ores gets x-ray bans.",
+  "adjust": [
+   {
+    "setting": "Exposed Only",
+    "op": "=",
+    "value": false,
+    "add": 2,
+    "why": "Shows debris hidden inside stone, like x-ray."
+   },
+   {
+    "setting": "Tracers",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Tracer lines are obvious in recordings."
+   }
+  ]
+ },
+ "RegionMap": {
+  "level": 1,
+  "description": "Shows a map of server regions.",
+  "why": "Cosmetic. It only changes what you see; nothing extra is sent to the server.",
+  "adjust": []
+ },
+ "Relog Method": {
+  "level": 3,
+  "description": "Relogs at the right moment.",
+  "why": "Fast relogs are noticeable.",
+  "adjust": []
+ },
+ "SeedAnalyzer": {
+  "level": 1,
+  "description": "Analyzes the world seed.",
+  "why": "Client-side only.",
+  "adjust": []
+ },
+ "Silent Home": {
+  "level": 3,
+  "description": "Uses /home without showing messages.",
+  "why": "Hides chat messages on your side.",
+  "adjust": []
+ },
+ "SpecialItemBuyer": {
+  "level": 4,
+  "description": "Finds and buys deals in the auction house.",
+  "why": "Automated menu clicks.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Buy Best",
+    "add": 2,
+    "why": "Buys automatically."
+   }
+  ]
+ },
+ "Staff List": {
+  "level": 1,
+  "description": "Shows online staff.",
+  "why": "Only reads tab data.",
+  "adjust": []
+ },
+ "Activity Radar": {
+  "level": 3,
+  "description": "Shows chunks with player activity.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Terrain Scanner": {
+  "level": 3,
+  "description": "Compares terrain against the seed.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Sus Chunk Finder": {
+  "level": 3,
+  "description": "Finds suspicious chunks.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "SusChunkFinderV2": {
+  "level": 3,
+  "description": "Finds suspicious chunks from block clues.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "TraderFinder": {
+  "level": 2,
+  "description": "Finds wandering traders.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Auto Pearl Catch": {
+  "level": 6,
+  "description": "Automatically throws a pearl and a windcharge up in the sky",
+  "why": "Throws a pearl and wind charge with a perfect up-aim every time.",
+  "adjust": [
+   {
+    "setting": "Legit Rotate",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Snaps the server rotation straight up instead of moving the camera."
+   }
+  ]
+ },
+ "Auto Re Mace": {
+  "level": 6,
+  "description": "Automatically re-maces someone after you mace them using elytra mace",
+  "why": "Steers your camera back above the target for another slam.",
+  "adjust": []
+ },
+ "Breach Swap": {
+  "level": 3,
+  "description": "Automatically swaps to a breach mace when hitting someone",
+  "why": "Swaps to a Breach mace on the hit tick.",
+  "adjust": [
+   {
+    "setting": "Chance",
+    "op": ">",
+    "value": 90,
+    "add": 1,
+    "why": "Swapping on every single hit is a pattern."
+   }
+  ]
+ },
+ "Diagonal Pearl Catch": {
+  "level": 6,
+  "description": "Catches a diagonally-thrown pearl and follows up with a wind charge",
+  "why": "Times a wind charge to catch your own pearl mid-air.",
+  "adjust": [
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Server-side aim that does not match your camera is checked by rotation checks."
+   }
+  ]
+ },
+ "Elytra Wind Charge": {
+  "level": 5,
+  "description": "Goes on elytra and windcharges underneath you when you approach the ground to go up rapidly.",
+  "why": "Equips an elytra and boosts with wind charges thrown straight down.",
+  "adjust": []
+ },
+ "Fast Pearl Catch": {
+  "level": 6,
+  "description": "Pearl and wind charge back-to-back with no swap between the throws",
+  "why": "Back-to-back pearl and wind charge throws at fixed angles.",
+  "adjust": [
+   {
+    "setting": "Legit Rotate",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Instant server-side rotation flips."
+   }
+  ]
+ },
+ "Key Wind Charge": {
+  "level": 2,
+  "description": "Throws a windcharge upon enabling",
+  "why": "Throws one wind charge when you press the key.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Silent",
+    "add": 1,
+    "why": "Silent swaps happen without the item showing in your hand."
+   }
+  ]
+ },
+ "Mace Pot": {
+  "level": 4,
+  "description": "Throws speed and strength pots from your inventory when needed",
+  "why": "Throws speed and strength potions at a fixed pitch.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 100,
+    "add": 1,
+    "why": "Very fast repeated potting."
+   }
+  ]
+ },
+ "Mace Prediction": {
+  "level": 1,
+  "description": "Shows your opponents reach and predicts their falling/flying path when macing",
+  "why": "Only draws predicted paths; nothing is sent to the server.",
+  "adjust": []
+ },
+ "Pearl Wind Charge": {
+  "level": 4,
+  "description": "Throws a pearl and instantly windcharge when the pearl lands",
+  "why": "Throws a wind charge right after your pearl lands.",
+  "adjust": []
+ },
+ "Shield Drain": {
+  "level": 8,
+  "description": "Repeatedly hits a target's shield to drain its durability during mace combat",
+  "why": "Clicks several times per tick into a shield.",
+  "adjust": [
+   {
+    "setting": "Clicks Per Tick",
+    "op": ">",
+    "value": 2,
+    "add": 2,
+    "why": "More hits per tick than any human can click."
+   },
+   {
+    "setting": "Only On Crosshair",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Hits players outside your crosshair."
+   }
+  ]
+ },
+ "Short Wind Charge": {
+  "level": 4,
+  "description": "Throws a wind charge at your feet",
+  "why": "Quick look-down wind charge hop.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Silent",
+    "add": 1,
+    "why": "Server-side pitch without moving the camera."
+   }
+  ]
+ },
+ "Wind Charge Aura": {
+  "level": 7,
+  "description": "Automatically hits wind charges around you",
+  "why": "Hits wind charges out of the air automatically.",
+  "adjust": [
+   {
+    "setting": "Humanized Aim",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Perfectly straight aim."
+   },
+   {
+    "setting": "Reach",
+    "op": ">",
+    "value": 3.0,
+    "add": 1,
+    "why": "Hits beyond normal reach."
+   }
+  ]
+ },
+ "Extended Reach": {
+  "level": 6,
+  "description": "Increases reach by attribute swapping to spear",
+  "why": "Swaps to a spear to hit players beyond normal reach.",
+  "adjust": [
+   {
+    "setting": "Chance",
+    "op": ">",
+    "value": 90,
+    "add": 1,
+    "why": "Every out-of-reach hit lands."
+   }
+  ]
+ },
+ "Instant Lunge": {
+  "level": 4,
+  "description": "Instantly lunges with the spear without needing to swap or click",
+  "why": "Swaps to a Lunge spear and lunges instantly.",
+  "adjust": []
+ },
+ "Spear Damage Indicator": {
+  "level": 1,
+  "description": "Shows how much damage you have accumulated for the spear",
+  "why": "Only shows a damage estimate on your screen.",
+  "adjust": []
+ },
+ "Spear Mace Double Tap": {
+  "level": 6,
+  "description": "Double taps people with a spear then mace combination",
+  "why": "Hits again with a mace the instant the spear lands.",
+  "adjust": []
+ },
+ "Anchor Exploder": {
+  "level": 5,
+  "description": "Automatically explodes respawn anchors for you",
+  "why": "Charges and detonates anchors you look at.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 20,
+    "add": 1,
+    "why": "Faster than a hand can click."
+   }
+  ]
+ },
+ "Anchor Pearl Catch": {
+  "level": 9,
+  "description": "Pre-places and detonates a respawn anchor where enemy pearls land",
+  "why": "Predicts enemy pearls and traps them with an anchor before they land.",
+  "adjust": [
+   {
+    "setting": "Rotate Silently",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Server-side aim while you look elsewhere."
+   }
+  ]
+ },
+ "Anchor Placer": {
+  "level": 5,
+  "description": "Automatically places respawn anchors for you",
+  "why": "Places, charges and swaps for anchors automatically.",
+  "adjust": [
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Server-side aim that does not match your camera is checked by rotation checks."
+   }
+  ]
+ },
+ "Anti Action": {
+  "level": 1,
+  "description": "Prevents certain bad actions from interrupting your pvp",
+  "why": "Only blocks your own misclicks.",
+  "adjust": []
+ },
+ "Anti Bot": {
+  "level": 1,
+  "description": "Removes bots from the game",
+  "why": "Only changes who other modules target.",
+  "adjust": []
+ },
+ "Anti Web": {
+  "level": 5,
+  "description": "Escapes cobwebs automatically: waters the web away and scoops it back up",
+  "why": "Pours and scoops water to free you from cobwebs.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Blatant",
+    "add": 2,
+    "why": "Server-side aim at the web."
+   }
+  ]
+ },
+ "Auto Anchor": {
+  "level": 9,
+  "description": "Full auto-anchor: places, covers, charges, and detonates with human-like delays",
+  "why": "Finds, places, charges and detonates the best anchor around the enemy.",
+  "adjust": [
+   {
+    "setting": "Rotate Silently",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Server-side aim while you look elsewhere."
+   },
+   {
+    "setting": "Detonate Delay",
+    "op": "<",
+    "value": 20,
+    "add": 1,
+    "why": "Detonates faster than a human."
+   }
+  ]
+ },
+ "Auto Drain": {
+  "level": 5,
+  "description": "Automatically collects water/lava with a bucket",
+  "why": "Picks up enemy water and lava with a bucket.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Silent Aim",
+    "add": 2,
+    "why": "Server-side aim at the liquid."
+   }
+  ]
+ },
+ "Auto Elytra": {
+  "level": 4,
+  "description": "Automatically puts on an elytra (and rockets)",
+  "why": "Swaps chestplate and elytra and fires rockets for you.",
+  "adjust": [
+   {
+    "setting": "Silent Inventory",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Moves items without opening the inventory."
+   }
+  ]
+ },
+ "Auto Safe Cart": {
+  "level": 6,
+  "description": "Automatically covers threatening minecarts with blocks",
+  "why": "Places a block between you and TNT carts automatically.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Silent",
+    "add": 2,
+    "why": "Server-side aim at the placement."
+   }
+  ]
+ },
+ "Auto Shield": {
+  "level": 5,
+  "description": "Automatically blocks with your shield in combat",
+  "why": "Raises and lowers your shield on enemy swings.",
+  "adjust": []
+ },
+ "Cart Aura": {
+  "level": 7,
+  "description": "Automatically attacks minecarts near you with human-like delays",
+  "why": "Breaks enemy TNT carts with your sword automatically.",
+  "adjust": [
+   {
+    "setting": "Humanized Aim",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Perfectly straight aim."
+   }
+  ]
+ },
+ "Cart Pearl Catch": {
+  "level": 9,
+  "description": "Detonates a minecart where enemy pearls land",
+  "why": "Places a TNT cart where an enemy pearl lands and shoots it.",
+  "adjust": [
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Server-side aim while you look elsewhere."
+   }
+  ]
+ },
+ "Cobweb Placer": {
+  "level": 5,
+  "description": "Places cobwebs on the block your looking at",
+  "why": "Places cobwebs on or where the enemy will land.",
+  "adjust": [
+   {
+    "setting": "Mode",
+    "op": "=",
+    "value": "Auto",
+    "add": 3,
+    "why": "Auto mode aims and places on its own."
+   }
+  ]
+ },
+ "Double Anchor": {
+  "level": 6,
+  "description": "Automatically places another anchor (in the air) after anchoring",
+  "why": "Places a second anchor instantly after an explosion.",
+  "adjust": [
+   {
+    "setting": "Chance",
+    "op": ">",
+    "value": 90,
+    "add": 1,
+    "why": "Every explosion is followed perfectly."
+   }
+  ]
+ },
+ "Ghost Place": {
+  "level": 6,
+  "description": "Right-clicks blocks behind enemies instead of interacting with them",
+  "why": "Places cobwebs through a player in front of you.",
+  "adjust": []
+ },
+ "Hit Fix": {
+  "level": 4,
+  "description": "Fixes bad hits",
+  "why": "Holds hits until they deal damage.",
+  "adjust": []
+ },
+ "Hit Flick": {
+  "level": 7,
+  "description": "Flicks the camera off-target around each hit to obscure aim",
+  "why": "Flicks your server rotation sideways on each hit.",
+  "adjust": [
+   {
+    "setting": "Max Angle",
+    "op": ">",
+    "value": 80,
+    "add": 1,
+    "why": "Very large flicks."
+   }
+  ]
+ },
+ "Instant Crossbow": {
+  "level": 4,
+  "description": "Instantly swaps to a crossbow (even from your inventory) and auto-restores your slot",
+  "why": "Swaps to a crossbow and loads it instantly.",
+  "adjust": []
+ },
+ "Instant Shield": {
+  "level": 3,
+  "description": "One keybind to swap to a shield (even from your inventory), press again to swap back",
+  "why": "Swaps to your shield and blocks on a key.",
+  "adjust": []
+ },
+ "Kill Aura": {
+  "level": 10,
+  "description": "Automatically attacks entities within range",
+  "why": "Attacks nearby targets on its own with server-side aim.",
+  "adjust": [
+   {
+    "setting": "Reach",
+    "op": ">",
+    "value": 3.0,
+    "add": 1,
+    "why": "Beyond vanilla reach."
+   },
+   {
+    "setting": "Humanized Aim",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Perfectly straight aim."
+   }
+  ]
+ },
+ "No Miss Delay": {
+  "level": 3,
+  "description": "Removes the sword delay after missing",
+  "why": "Missed swings no longer reset your cooldown.",
+  "adjust": []
+ },
+ "Pearl Follow": {
+  "level": 7,
+  "description": "Auto-chases enemy pearls by matching where theirs is about to land",
+  "why": "Throws your pearl to follow an enemy pearl.",
+  "adjust": []
+ },
+ "Totem Hit": {
+  "level": 2,
+  "description": "More knockback when hitting players with totems",
+  "why": "Hits with your sword while holding a totem.",
+  "adjust": []
+ },
+ "Xbow Cart": {
+  "level": 7,
+  "description": "Places a minecart and detonates it with a charged crossbow",
+  "why": "Rail, TNT cart, fire and crossbow shot in one sequence.",
+  "adjust": [
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Server-side aim that does not match your camera is checked by rotation checks."
+   }
+  ]
+ },
+ "Emotes": {
+  "level": 1,
+  "description": "Fortnite-style multi-page radial Emote Wheel with 90 procedural 3D dances and keybinds.",
+  "why": "Purely client-side visual player animations; sends no movement or combat packets.",
+  "adjust": []
+ },
+ "Discord RPC": {
+  "level": 1,
+  "description": "Shows 'Playing Minecraft 1.21.11 with KOTH Client', KOTH logo and Discord button on Discord.",
+  "why": "Local Discord Rich Presence status card only; never interacts with the game server.",
+  "adjust": []
+ },
+ "Wind No Fall": {
+  "level": 5,
+  "description": "Throws a wind charge at the ground right before you land so you take no fall damage.",
+  "why": "Throws a wind charge with frame-perfect timing; the throw itself is a normal item use.",
+  "adjust": [
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "The server sees you look down without your camera moving."
+   }
+  ]
+ },
+ "Wind Pearl Launch": {
+  "level": 6,
+  "description": "Launches you up with a wind charge, then throws a pearl and catches it with another wind charge.",
+  "why": "Chains three throws with exact timing and a computed catch angle.",
+  "adjust": [
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "The server sees aim rotations your camera never made."
+   }
+  ]
+ },
+ "Triple Tap": {
+  "level": 8,
+  "description": "When you hit a player: knocks them away with a crystal, hits them mid-air with your sword, then pops them with crystals underneath.",
+  "why": "Places and breaks crystals and hits automatically in a fast chain.",
+  "adjust": []
+ },
+ "Speed": {
+  "level": 8,
+  "description": "Moves you faster than normal walking.",
+  "why": "Moves you faster than the game allows.",
+  "adjust": []
+ },
+ "Timer": {
+  "level": 9,
+  "description": "Speeds up or slows down your game ticks.",
+  "why": "Changes the game speed, which servers can measure.",
+  "adjust": []
+ },
+ "No Slow": {
+  "level": 6,
+  "description": "Removes the slowdown from eating, blocking and using items.",
+  "why": "Removes the item use slowdown.",
+  "adjust": []
+ },
+ "Fast Stairs": {
+  "level": 5,
+  "description": "Climbs stairs faster.",
+  "why": "Climbs stairs faster than walking.",
+  "adjust": []
+ },
+ "Chest Stealer": {
+  "level": 5,
+  "description": "Takes the items out of a chest quickly when you open it.",
+  "why": "Takes chest items faster than clicking.",
+  "adjust": []
+ },
+ "Jesus": {
+  "level": 8,
+  "description": "Lets you walk on water and lava.",
+  "why": "Walking on water is checked by most anticheats.",
+  "adjust": []
+ },
+ "Bunny Hop": {
+  "level": 5,
+  "description": "Jumps by itself while you move.",
+  "why": "Plain hopping is normal; the boost is what anticheats see.",
+  "adjust": []
+ },
+ "Spider": {
+  "level": 9,
+  "description": "Climbs walls like a ladder.",
+  "why": "Climbing walls without a ladder is checked by every anticheat.",
+  "adjust": []
+ },
+ "Fast Ladders": {
+  "level": 7,
+  "description": "Climbs ladders faster.",
+  "why": "Ladder speed is a known check.",
+  "adjust": []
+ },
+ "Liquid Speed": {
+  "level": 7,
+  "description": "Moves faster in water and on soul sand.",
+  "why": "Moves you faster than the game allows.",
+  "adjust": []
+ },
+ "Elytra Boost": {
+  "level": 8,
+  "description": "Speeds up elytra flight.",
+  "why": "Elytra speed is checked by most anticheats.",
+  "adjust": []
+ },
+ "Elytra Fly": {
+  "level": 10,
+  "description": "Full control of elytra flight.",
+  "why": "Hovering and flying up with an elytra is checked by every anticheat.",
+  "adjust": []
+ },
+ "Wall Bounce": {
+  "level": 7,
+  "description": "Bounces you off walls.",
+  "why": "Bouncing back from walls is movement the game never does by itself.",
+  "adjust": []
+ },
+ "Phase": {
+  "level": 10,
+  "description": "Moves you through thin walls.",
+  "why": "Moving through blocks is rejected by vanilla servers and every anticheat.",
+  "adjust": []
+ },
+ "Pillar Up": {
+  "level": 5,
+  "description": "Towers straight up fast.",
+  "why": "Towering is normal, but very fast towers and Fast Mode are checked.",
+  "adjust": []
+ },
+ "Auto GG": {
+  "level": 0,
+  "description": "Says gg when you win a fight.",
+  "why": "Just a chat message.",
+  "adjust": []
+ },
+ "Hotbar Presets": {
+  "level": 3,
+  "description": "Saves and restores your hotbar layout.",
+  "why": "Moves items with normal inventory clicks while your inventory is closed.",
+  "adjust": []
+ },
+ "Auto Fish": {
+  "level": 4,
+  "description": "Fishes for you.",
+  "why": "Perfect reaction times can look like a bot; Random Delay helps.",
+  "adjust": []
+ },
+ "Slot Lock": {
+  "level": 0,
+  "description": "Stops accidental item drops.",
+  "why": "Only stops your own drop key; nothing is sent.",
+  "adjust": []
+ },
+ "Auto Trade": {
+  "level": 4,
+  "description": "Trades with villagers for you, fast.",
+  "why": "Uses the normal trade clicks, just quickly.",
+  "adjust": []
+ },
+ "Auto Armor": {
+  "level": 3,
+  "description": "Puts spare armor on for you.",
+  "why": "Uses normal inventory clicks.",
+  "adjust": []
+ },
+ "Anti Enderman": {
+  "level": 2,
+  "description": "Stops endermen from getting angry at you.",
+  "why": "Uses the engine's silent rotations.",
+  "adjust": []
+ },
+ "Armor ESP": {
+  "level": 0,
+  "description": "Shows other players' armor and items.",
+  "why": "Only draws on your screen.",
+  "adjust": []
+ },
+ "Particle ESP": {
+  "level": 0,
+  "description": "Shows broken blocks, mining and lava through walls.",
+  "why": "Only draws on your screen.",
+  "adjust": []
+ },
+ "Click Sounds": {
+  "level": 0,
+  "description": "Changes the sound of GUI clicks, or plays your own.",
+  "why": "Only changes sounds on your side.",
+  "adjust": []
+ },
+ "Player Info": {
+  "level": 0,
+  "description": "Looks a player up: account, ping, health, armor and items.",
+  "why": "Only reads what your client already sees and asks Mojang for the account.",
+  "adjust": []
+ },
+ "ArrayList": {
+  "level": 0,
+  "description": "Lists your active modules on screen.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Auto Reconnect": {
+  "level": 1,
+  "description": "Joins the server again after you are disconnected, with a countdown you can cancel.",
+  "why": "Rejoining by itself is normal launcher behaviour; only very fast retries stand out.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 2,
+    "add": 1,
+    "why": "Reconnecting almost instantly looks automated."
+   }
+  ]
+ },
+ "Streamer Mode": {
+  "level": 0,
+  "description": "Hides your server address, coordinates and name on stream with one keybind. Turning it off changes nothing else.",
+  "why": "Only hides things on your own screen.",
+  "adjust": []
+ },
+ "Performance": {
+  "level": 0,
+  "description": "Limits FPS while the game is in the background, caps particles and sets the interface quality.",
+  "why": "Only changes how your own game runs.",
+  "adjust": []
+ },
+ "Screenshot Manager": {
+  "level": 0,
+  "description": "Copies each screenshot to the clipboard as an image and tells you when it is saved, with buttons to copy the last one again or open the folder.",
+  "why": "Only handles your own screenshots.",
+  "adjust": []
+ },
+ "Mace Swap": {
+  "level": 5,
+  "description": "Swaps to the best mace for each attack, then swaps back",
+  "why": "Switching items right as you hit is faster than a hand, and some anticheats check swap timing.",
+  "adjust": [
+   {
+    "setting": "Delay",
+    "op": "<",
+    "value": 1,
+    "add": 1,
+    "why": "Zero delay swaps inside the same tick as the hit."
+   }
+  ]
+ },
+ "Targets": {
+  "level": 0,
+  "description": "Target settings for Auto Mace and Mace Swap; off uses the defaults",
+  "why": "Only decides who other modules may target; it does nothing by itself.",
+  "adjust": []
+ },
+ "Crystal Aura": {
+  "level": 8,
+  "description": "Places and breaks end crystals by itself while you hold the activate key",
+  "why": "Automatic crystal place-and-break at fixed speed is one of the most checked things in crystal PvP.",
+  "adjust": [
+   {
+    "setting": "Place Delay",
+    "op": "<",
+    "value": 1,
+    "add": 1,
+    "why": "Placing every tick is faster than any player."
+   },
+   {
+    "setting": "Break Delay",
+    "op": "<",
+    "value": 1,
+    "add": 1,
+    "why": "Breaking every tick is faster than any player."
+   }
+  ]
+ },
+ "Anchor Aura": {
+  "level": 7,
+  "description": "Places, charges and detonates respawn anchors near your target",
+  "why": "A whole anchor combo done for you with exact timing.",
+  "adjust": [
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Without silent aim your camera snaps around visibly."
+   }
+  ]
+ },
+ "Displace": {
+  "level": 6,
+  "description": "Delays knockback hits by one tick to redirect knockback",
+  "why": "Delaying and redirecting hits changes knockback in ways a normal click can't.",
+  "adjust": []
+ },
+ "High Jump": {
+  "level": 7,
+  "description": "Jumps higher using the vanilla jump strength.",
+  "why": "Jumping higher than normal is caught by jump and fly checks.",
+  "adjust": [
+   {
+    "setting": "Multiplier",
+    "op": ">",
+    "value": 1.5,
+    "add": 2,
+    "why": "Very high jumps are obvious to every movement check."
+   }
+  ]
+ },
+ "Long Jump": {
+  "level": 8,
+  "description": "Gives your jumps a burst of horizontal speed.",
+  "why": "A burst of speed at take-off breaks speed checks.",
+  "adjust": [
+   {
+    "setting": "Boost",
+    "op": ">",
+    "value": 1.5,
+    "add": 1,
+    "why": "Big boosts are flagged right away."
+   }
+  ]
+ },
+ "Step": {
+  "level": 6,
+  "description": "Walks up full blocks without jumping.",
+  "why": "Stepping up full blocks without jumping is a well-known step check.",
+  "adjust": [
+   {
+    "setting": "Height",
+    "op": ">",
+    "value": 1.0,
+    "add": 2,
+    "why": "Stepping more than one block is caught by every anticheat."
+   }
+  ]
+ },
+ "Air Jump": {
+  "level": 9,
+  "description": "Lets you jump again while in the air.",
+  "why": "Jumping in mid-air is impossible in vanilla and flagged as fly.",
+  "adjust": [
+   {
+    "setting": "Repeat While Held",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Holding jump turns it into flying."
+   }
+  ]
+ },
+ "Safe Walk": {
+  "level": 2,
+  "description": "Stops you from walking off block edges, as if sneaking.",
+  "why": "Stopping at edges without sneaking is rarely checked, but some anticheats notice it.",
+  "adjust": []
+ },
+ "Parkour": {
+  "level": 2,
+  "description": "Jumps automatically at the edge of a block.",
+  "why": "Jumping at the very edge looks like a perfect player, nothing more.",
+  "adjust": []
+ },
+ "No Fall": {
+  "level": 8,
+  "description": "Prevents fall damage by marking falling movement as on ground.",
+  "why": "Saying you are on the ground while falling is a classic no-fall check.",
+  "adjust": []
+ },
+ "Trident Boost": {
+  "level": 6,
+  "description": "Launches you further with riptide, optionally out of water.",
+  "why": "Riptide launches farther than vanilla, or out of water, break movement checks.",
+  "adjust": [
+   {
+    "setting": "Out Of Water",
+    "op": "=",
+    "value": true,
+    "add": 3,
+    "why": "Riptide without water or rain is impossible in vanilla."
+   },
+   {
+    "setting": "Multiplier",
+    "op": ">",
+    "value": 1.5,
+    "add": 1,
+    "why": "Big multipliers send you much too far."
+   }
+  ]
+ },
+ "Entity Speed": {
+  "level": 8,
+  "description": "Sets the speed of horses, boats and other entities you ride.",
+  "why": "Ridden entities faster than vanilla break vehicle speed checks.",
+  "adjust": []
+ },
+ "Entity Fly": {
+  "level": 10,
+  "description": "Flies the entity you ride with jump and a descend key.",
+  "why": "Flying a horse or boat is caught by every vehicle check.",
+  "adjust": []
+ },
+ "Ambience": {
+  "level": 0,
+  "description": "Changes the fog, sky color and time of day.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Health Indicators": {
+  "level": 0,
+  "description": "Shows players' health above them.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Hit Effect": {
+  "level": 0,
+  "description": "Particles when you hit something.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "No Bounce": {
+  "level": 0,
+  "description": "Stops the hotbar bobbing when switching items.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Ore Simulation": {
+  "level": 2,
+  "description": "Shows where ores are from the world seed.",
+  "why": "Only draws, but it acts like X-ray, which servers can spot from how you mine.",
+  "adjust": []
+ },
+ "Render Optimizer": {
+  "level": 0,
+  "description": "Removes distracting effects from your screen.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Shield Renderer": {
+  "level": 0,
+  "description": "Changes how shields look.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Totem Animation": {
+  "level": 0,
+  "description": "Speeds up the totem pop animation.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Two DESP": {
+  "level": 0,
+  "description": "Draws 2D boxes around players.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Arcane Circle": {
+  "level": 0,
+  "description": "Magic rune circle under your feet.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Back Katanas": {
+  "level": 0,
+  "description": "Two crossed katanas on your back.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Breadcrumbs": {
+  "level": 0,
+  "description": "Glowing trail along your path.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Cosmic Sky": {
+  "level": 0,
+  "description": "Replaces the sky with space scenes.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Crown": {
+  "level": 0,
+  "description": "A floating 3D crown on your head.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Crystal Chams": {
+  "level": 0,
+  "description": "Makes end crystals glow.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Crystal Ring": {
+  "level": 0,
+  "description": "Floating crystal ring behind your back.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Damage Popups": {
+  "level": 0,
+  "description": "Shows damage numbers on hits.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Demon Horns": {
+  "level": 0,
+  "description": "3D horns on your head.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Explosion Visualizer": {
+  "level": 0,
+  "description": "Marks explosions with rings and sparks.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Floor Reflection": {
+  "level": 0,
+  "description": "Mirror reflections on the floor.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Flowing Scarf": {
+  "level": 0,
+  "description": "A scarf that waves as you move.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Hitbox ESP": {
+  "level": 0,
+  "description": "Glowing hitboxes through walls.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Jellyfish Pet": {
+  "level": 0,
+  "description": "A glowing jellyfish that follows you.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Kill Effect": {
+  "level": 0,
+  "description": "Effect when you kill a player.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Neon Lightning": {
+  "level": 0,
+  "description": "Neon lightning on hits.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Orbit Aura": {
+  "level": 0,
+  "description": "Glowing cube with orbiting orbs around you.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Prism Halo": {
+  "level": 0,
+  "description": "A halo above your head.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Rain Ripples": {
+  "level": 0,
+  "description": "Rain streaks and puddle ripples.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Sakura Petals": {
+  "level": 0,
+  "description": "Falling petals, snow, leaves or embers.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Soul Lanterns": {
+  "level": 0,
+  "description": "Floating sky lanterns.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Spirit Dragon": {
+  "level": 0,
+  "description": "A spirit dragon circling you.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Spirit Tails": {
+  "level": 0,
+  "description": "Glowing fox tails.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Sword Slash": {
+  "level": 0,
+  "description": "Slash waves when you swing.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Target Halo": {
+  "level": 0,
+  "description": "Marks your target with a glowing helix.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Totem Pop Chams": {
+  "level": 0,
+  "description": "Ghost effect when a totem pops.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Vignette": {
+  "level": 0,
+  "description": "Dark screen edges, low-health pulse.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Wet World": {
+  "level": 0,
+  "description": "Makes blocks look wet.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Rain": {
+  "level": 0,
+  "description": "Realistic rain.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
+ "Sus Chunk Scanner": {
+  "level": 3,
+  "description": "Marks chunks where a base is likely.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Block Scanner": {
+  "level": 3,
+  "description": "Highlights chosen blocks through walls.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": [
+   {
+    "setting": "Tracers",
+    "op": "=",
+    "value": true,
+    "add": 1,
+    "why": "Tracer lines are obvious in recordings."
+   }
+  ]
+ },
+ "Deepscan Chunk Finder": {
+  "level": 3,
+  "description": "Points to chunks with strong base signals.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ },
+ "Auto Area Miner": {
+  "level": 4,
+  "description": "Mines an area for you.",
+  "why": "Plays on its own for a long time; long sessions of perfect mining stand out to staff.",
+  "adjust": []
+ },
+ "Auto Builder": {
+  "level": 4,
+  "description": "Builds a schematic for you.",
+  "why": "Places blocks on its own for a long time; staff can notice an unattended build.",
+  "adjust": []
+ },
+ "Auto Elytra Finder": {
+  "level": 4,
+  "description": "Finds elytras in the End.",
+  "why": "Flies on its own; long unattended flights can stand out.",
+  "adjust": []
+ },
+ "Auto Elytra Pilot": {
+  "level": 3,
+  "description": "Flies you to a place.",
+  "why": "Flies on its own; the path is very straight.",
+  "adjust": []
+ },
+ "Auto Auction Flipper": {
+  "level": 4,
+  "description": "Flips auction items for profit.",
+  "why": "Clicks menus very fast and for a long time; servers may watch the auction house.",
+  "adjust": []
+ },
+ "Auto Villager Trade": {
+  "level": 3,
+  "description": "Trades with villagers for you.",
+  "why": "Repeats trades on its own for a long time.",
+  "adjust": []
+ },
+ "Auto TPA Here": {
+  "level": 3,
+  "description": "Sends teleport requests for you.",
+  "why": "Sends many requests; players and staff can notice.",
+  "adjust": []
+ },
+ "RTP Base Alert": {
+  "level": 4,
+  "description": "Looks for bases with /rtp.",
+  "why": "Uses /rtp many times in a row.",
+  "adjust": []
+ },
+ "Spawner Protect": {
+  "level": 3,
+  "description": "Saves your spawners from raiders.",
+  "why": "Mines and logs off on its own.",
+  "adjust": []
+ },
+ "Anti ESP ESP": {
+  "level": 3,
+  "description": "Points to chunks where players have been.",
+  "why": "Shows information the game hides from you. The server can't see it, but a screenshare can.",
+  "adjust": []
+ }
+}

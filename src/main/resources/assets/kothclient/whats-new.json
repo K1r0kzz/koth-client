@@ -1,0 +1,135 @@
+{
+ "title": "What's new",
+ "items": [
+  "New ArrayList HUD with flowing colors you can drag anywhere",
+  "Update your shared configs and see when they were created or updated",
+  "Co-owner badge and pinned co-owner configs",
+  "Refresh button in Community configs",
+  "IAS is no longer bundled; install it yourself for the account switcher"
+ ],
+ "versions": [
+  {
+   "version": "Alpha 3",
+   "date": "December 3, 2026",
+   "headline": "The ArrayList update",
+   "sections": [
+    {
+     "name": "ArrayList",
+     "items": [
+      "New ArrayList HUD module that lists your enabled modules",
+      "Flowing animated colors: palettes, your theme color or two custom colors",
+      "Per-letter gradient, wave speed and spread",
+      "Drag it anywhere while the chat is open; it snaps to the edges",
+      "Backgrounds, side bars, outline, glow, text shadow and mode tags",
+      "Sharp DM Sans or Inter font, size, spacing and scale",
+      "Smooth slide and fade when modules turn on or off"
+     ]
+    },
+    {
+     "name": "Community configs",
+     "items": [
+      "Update button: push changes to a config you already shared",
+      "Configs show when they were created and last updated",
+      "Refresh button to load the newest list",
+      "Co-owner badge and card; owner and co-owner configs are pinned to the top",
+      "Cleaner config cards without the old tiles"
+     ]
+    },
+    {
+     "name": "Security",
+     "items": [
+      "The IAS account switcher is no longer bundled inside KOTH",
+      "If you want the Accounts button, put IAS in your mods folder yourself",
+      "KOTH never reads your Minecraft access token"
+     ]
+    }
+   ]
+  },
+  {
+   "version": "Alpha 2",
+   "date": "December 2, 2026",
+   "headline": "The menu update",
+   "sections": [
+    {
+     "name": "Main menu",
+     "items": [
+      "Brand new KOTH title screen that replaces the vanilla one",
+      "Animated sky that drifts and leans with your mouse",
+      "Five wallpapers to choose from: Nebula, Aurora, Sunset, Ocean and Void",
+      "Aurora at night and a brighter sky during the day, based on your real time",
+      "Smooth animations everywhere, up to 144 FPS in the menu",
+      "Your own skin stands next to the menu: it looks at your mouse, waves and jumps"
+     ]
+    },
+    {
+     "name": "Quick Join",
+     "items": [
+      "Your first 3 saved servers right on the main menu",
+      "Real server icons, live ping and player count",
+      "One click and you are in"
+     ]
+    },
+    {
+     "name": "Fun stuff",
+     "items": [
+      "Stars dodge your cursor; click the sky to send out a shockwave",
+      "Catch the bright stars before they fade for points and combos",
+      "Shooting stars fly by now and then; catching one gives +5",
+      "A few secrets are hidden in the menu"
+     ]
+    },
+    {
+     "name": "Everywhere",
+     "items": [
+      "All menus use the KOTH style: glass buttons, sliders and the same sky",
+      "New pause menu with your session, ping and position",
+      "KOTH loading screens and soft fades between menus",
+      "A new welcome sound when the game starts",
+      "Spotify card on the menu (needs the Spotify HUD module)",
+      "Smoother, antialiased shapes in the menu",
+      "Don't like it? 'Classic menu' brings back the vanilla look"
+     ]
+    },
+    {
+     "name": "Click GUI",
+     "items": [
+      "Ctrl+K opens a command palette for modules, settings and configs",
+      "Ctrl+Z undoes your last change",
+      "Favorites and recent modules at the top of the list",
+      "Smoother module settings, reset buttons and a compact layout",
+      "Interface volume slider and a key to cycle your configs"
+     ]
+    },
+    {
+     "name": "Fixes",
+     "items": [
+      "Fixed a crash when using items with Auto Web, Xbow Cart and other aiming modules",
+      "Fixed a crash in Knife Hold during fights",
+      "A combat module that hits an error now turns itself off instead of crashing the game",
+      "Interface sounds are louder and easier to hear",
+      "Removed the old client's online links and connections",
+      "Fixed two combat dashboard icons that failed to load",
+      "Fixed a font atlas that logged a warning on every start"
+     ]
+    }
+   ]
+  },
+  {
+   "version": "Alpha 1",
+   "date": "December 1, 2026",
+   "headline": "First release",
+   "sections": [
+    {
+     "name": "Client",
+     "items": [
+      "The KOTH dashboard with modules, configs, friends, keybinds, themes and the HUD editor",
+      "Player previews for visuals, with Steve, Herobrine or your own skin",
+      "Full keyboard in the keybinds page",
+      "Module toasts with the key that toggles them",
+      "Spotify HUD with working buttons and album art"
+     ]
+    }
+   ]
+  }
+ ]
+}

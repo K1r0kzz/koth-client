@@ -1,0 +1,77 @@
+{
+  "cs_default_on": {
+    "sounds": [
+      "kothui:interface/module_on"
+    ]
+  },
+  "cs_default_off": {
+    "sounds": [
+      "kothui:interface/module_off"
+    ]
+  },
+  "cs_pack1_on": {
+    "sounds": [
+      "kothui:interface/module_enable"
+    ]
+  },
+  "cs_pack1_off": {
+    "sounds": [
+      "kothui:interface/module_disable"
+    ]
+  },
+  "cs_pack2_on": {
+    "sounds": [
+      "kothui:interface/module_enable1"
+    ]
+  },
+  "cs_pack2_off": {
+    "sounds": [
+      "kothui:interface/module_disable1"
+    ]
+  },
+  "cs_pack3_on": {
+    "sounds": [
+      "kothui:interface/module_enable2"
+    ]
+  },
+  "cs_pack3_off": {
+    "sounds": [
+      "kothui:interface/module_disable2"
+    ]
+  },
+  "cs_th_on": {
+    "sounds": [
+      "kothui:interface/enable"
+    ]
+  },
+  "cs_th_off": {
+    "sounds": [
+      "kothui:interface/disable"
+    ]
+  },
+  "cs_pack4_on": {
+    "sounds": [
+      "kothui:interface/module_on1"
+    ]
+  },
+  "cs_pack4_off": {
+    "sounds": [
+      "kothui:interface/module_off1"
+    ]
+  },
+  "cs_hover_scroll": {
+    "sounds": [
+      "kothui:interface/scroll"
+    ]
+  },
+  "cs_category_click": {
+    "sounds": [
+      "kothui:interface/category_click"
+    ]
+  },
+  "cs_card_open": {
+    "sounds": [
+      "kothui:interface/card_open"
+    ]
+  }
+}

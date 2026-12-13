@@ -1,0 +1,55 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "KOTH Launcher",
+  "version": "0.1.0",
+  "identifier": "dev.koth.launcher",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "KOTH Launcher",
+        "width": 1180,
+        "height": 720,
+        "resizable": false,
+        "maximizable": false,
+        "decorations": false,
+        "visible": false,
+        "center": true,
+        "shadow": true,
+        "backgroundColor": "#0f0a12"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "KOTH",
+    "shortDescription": "Installs, updates and starts KOTH Client",
+    "longDescription": "KOTH Launcher installs KOTH Client into your Minecraft launcher, keeps it updated from signed GitHub releases and starts the game.",
+    "copyright": "Theme photos (CC BY 4.0): NASA, ESA, CSA, STScI; J. DePasquale, A. M. Koekemoer, A. Pagan (STScI); M. Livio and the Hubble 20th Anniversary Team (STScI)",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "createUpdaterArtifacts": true,
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI2MUEwOThDRDQ0MzkyRUQKUldUdGtrUFVqQWthSnRWVFo3MnRnRWhlVjR6bWhRNCtmM2JITEVWNzZacWpFU3VTbmN2cWJPNXcK",
+      "endpoints": ["https://github.com/K1r0kzz/koth-client/releases/download/update-feed/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  }
+}

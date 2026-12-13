@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "kothclient",
+  "version": "0.3.0-alpha.3",
+  "name": "KOTH Client",
+  "description": "Liquid Glass Minecraft 1.21.11 PvP & Visuals Client. Join our Discord: https://discord.gg/hvVKFmf2f",
+  "authors": [
+    "KOTH Client"
+  ],
+  "contact": {
+    "homepage": "https://discord.gg/hvVKFmf2f",
+    "discord": "https://discord.gg/hvVKFmf2f"
+  },
+  "icon": "assets/kothclient/textures/gui/koth-logo.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.koth.client.KothClient"
+    ]
+  },
+  "depends": {
+    "minecraft": "1.21.11",
+    "fabricloader": ">=0.19.5",
+    "fabric-api": "*",
+    "java": ">=21"
+  },
+  "mixins": [
+    "kothclient.mixins.json",
+    "koth-pvp.mixins.json",
+    "koth-hud.mixins.json",
+    "koth-port.mixins.json",
+    "koth-fx.mixins.json",
+    "koth-fx-indigo.mixins.json"
+  ]
+}

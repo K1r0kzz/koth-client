@@ -1,0 +1,26 @@
+# Gradle / IDE
+build/
+.gradle/
+run/
+out/
+*.iml
+.idea/
+*.log
+
+# Launcher (Tauri) build output and release staging
+launcher/node_modules/
+launcher/dist/
+launcher/src-tauri/target/
+launcher/src-tauri/gen/
+launcher/.release/
+launcher/.impeccable/hook.cache.json
+
+# Secrets: never commit signing keys or env files
+*.pem
+*.key
+.koth-keys/
+.env*
+
+# Local screenshots
+launcher/previews/
+launcher/*.png

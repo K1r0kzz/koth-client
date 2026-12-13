@@ -1,0 +1,10 @@
+{
+  "key.kothclient.open": "Open KOTH Client",
+  "key.kothclient.open_alternate": "Open KOTH Client (alternate)",
+  "key.kothclient.open_dropdown": "Open KOTH Dropdown GUI",
+  "key.kothclient.open_orbit": "Open KOTH Orbit GUI",
+  "key.category.kothclient.controls": "KOTH Client",
+  "key.kothclient.zoom": "KOTH Zoom",
+  "key.kothclient.emote_wheel_menu": "Open KOTH Emote Wheel",
+  "key.kothclient.next_config": "Next KOTH config"
+}

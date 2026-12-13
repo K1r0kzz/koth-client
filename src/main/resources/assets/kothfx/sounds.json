@@ -1,0 +1,7 @@
+{
+  "spawner_notify": {
+    "sounds": [
+      "kothfx:spawner_notify"
+    ]
+  }
+}

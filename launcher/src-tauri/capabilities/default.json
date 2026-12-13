@@ -1,0 +1,33 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "KOTH Launcher main window: its own commands, window controls, notifications, self-update and GitHub links only.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-show",
+    "core:window:allow-hide",
+    "core:window:allow-minimize",
+    "core:window:allow-unminimize",
+    "core:window:allow-set-focus",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "notification:default",
+    "updater:default",
+    "process:allow-restart",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://github.com/K1r0kzz/*" }]
+    },
+    "allow-get-settings",
+    "allow-save-settings",
+    "allow-detect-targets",
+    "allow-fetch-manifest",
+    "allow-release-history",
+    "allow-install",
+    "allow-play",
+    "allow-open-path",
+    "allow-uninstall",
+    "allow-app-info"
+  ]
+}

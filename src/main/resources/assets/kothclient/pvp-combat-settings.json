@@ -1,0 +1,186 @@
+[
+  {
+    "name": "Anchor Macro",
+    "category": "Combat",
+    "icon": "◈",
+    "settings": [
+      [
+        "Only Own Anchors",
+        "check",
+        false,
+        "Touches only anchors you placed."
+      ],
+      [
+        "Delay",
+        "range",
+        [
+          30.0,
+          50.0
+        ],
+        "Waits a random time in this range between actions (ms).",
+        0.0,
+        200.0,
+        1
+      ],
+      [
+        "Place",
+        "check",
+        true,
+        "Places anchors at your crosshair."
+      ],
+      [
+        "Place Bind",
+        "key",
+        "-1",
+        "Press to place an anchor at the crosshair."
+      ],
+      [
+        "Place Swap",
+        "select",
+        "None",
+        "None uses the held item; Swap switches hotbar; Silent swaps server-side.",
+        [
+          "None",
+          "Swap",
+          "Silent"
+        ]
+      ],
+      [
+        "Place Swap Back",
+        "check",
+        true,
+        "Returns to the previous slot after placing."
+      ],
+      [
+        "Glowstone",
+        "check",
+        true,
+        "Charges anchors with glowstone."
+      ],
+      [
+        "Glowstone Swap",
+        "select",
+        "None",
+        "None uses the held item; Swap switches hotbar; Silent swaps server-side.",
+        [
+          "None",
+          "Swap",
+          "Silent"
+        ]
+      ],
+      [
+        "Glowstone Swap Back",
+        "check",
+        true,
+        "Returns to the previous slot after charging."
+      ],
+      [
+        "Only On Place Bind",
+        "check",
+        false,
+        "Charges only anchors placed with Place Bind."
+      ],
+      [
+        "Explode",
+        "check",
+        true,
+        "Explodes charged anchors."
+      ],
+      [
+        "Explode Swap",
+        "select",
+        "None",
+        "None uses the held item; Swap switches hotbar; Silent swaps server-side.",
+        [
+          "None",
+          "Swap",
+          "Silent"
+        ]
+      ],
+      [
+        "Explode Slot",
+        "number",
+        1.0,
+        "Holds this hotbar slot while exploding (put a totem here).",
+        1.0,
+        9.0,
+        1
+      ],
+      [
+        "Explode Swap Back",
+        "check",
+        true,
+        "Returns to the previous slot after exploding."
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ]
+  },
+  {
+    "name": "Predict Double Hand",
+    "category": "Combat",
+    "icon": "◈",
+    "settings": [
+      [
+        "Triggers",
+        "multi",
+        [
+          "Anchors",
+          "Crystals",
+          "Obsidian",
+          "Sword Pop",
+          "Mace"
+        ],
+        "Double-hands on these threats: anchors, crystals, obsidian, sword pops, mace smashes, pearls.",
+        [
+          "Anchors",
+          "Crystals",
+          "Obsidian",
+          "Sword Pop",
+          "Mace",
+          "Pearl"
+        ]
+      ],
+      [
+        "Pause",
+        "multi",
+        [
+          "Auto Crystal",
+          "Auto Hit Crystal",
+          "Shield"
+        ],
+        "Pauses while these modules are active.",
+        [
+          "Auto Crystal",
+          "Auto Hit Crystal",
+          "Shield"
+        ]
+      ],
+      [
+        "Re-swap Delay",
+        "range",
+        [
+          30.0,
+          50.0
+        ],
+        "Waits a random time in this range after re-swapping (ms).",
+        0.0,
+        300.0,
+        1
+      ],
+      [
+        "Sensitivity",
+        "number",
+        1.0,
+        "Scales how eagerly threats trigger a double hand (x).",
+        0.5,
+        1.5,
+        0.1
+      ]
+    ],
+    "modes": [
+      "crystal"
+    ]
+  }
+]
