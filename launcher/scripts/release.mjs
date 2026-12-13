@@ -62,7 +62,7 @@ function runGradleBuild() {
   step('Building the client (gradlew.bat build --offline --console=plain)');
   if (!fs.existsSync(JAVA_HOME)) die(`JAVA_HOME ${JAVA_HOME} does not exist`);
   const env = { ...process.env, JAVA_HOME, PATH: `${path.join(JAVA_HOME, 'bin')}${path.delimiter}${process.env.PATH}` };
-  const r = spawnSync('cmd.exe', ['/d', '/s', '/c', 'gradlew.bat build --offline --console=plain'], {
+  const r = spawnSync('cmd.exe', ['/d', '/s', '/c', '.\\gradlew.bat build --offline --console=plain'], {
     cwd: CLIENT_DIR, env, stdio: 'inherit', windowsVerbatimArguments: true,
   });
   if (r.status !== 0) die(`Gradle build failed (exit ${r.status})`);
