@@ -1,4 +1,4 @@
-<!-- KOTH Launcher app icon: the in-game crown-over-peaks mark on a plum glass tile. Authored for this repo. -->
+<!-- KOTH Launcher app icon: the KOTH logo, a K whose stem is a tower, on a plum glass tile. Authored for this repo. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <radialGradient id="g" cx="35%" cy="25%" r="85%">
@@ -14,9 +14,7 @@
   </defs>
   <rect x="48" y="48" width="928" height="928" rx="216" fill="url(#g)"/>
   <rect x="49.5" y="49.5" width="925" height="925" rx="214.5" fill="none" stroke="url(#rim)" stroke-width="3"/>
-  <g transform="translate(176 168) scale(14)" fill="none" stroke="#f6eef5" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M5 38 L15.5 21 L20.5 28.5 L24 11 L27.5 28.5 L32.5 21 L43 38 Z" stroke-width="3.4"/>
-    <path d="M12 38 L18.6 28.6 M36 38 L29.4 28.6" stroke-width="3"/>
-    <path d="M24 26.5 L27 31 L24 35.5 L21 31 Z" fill="#7fe0b0" stroke="none"/>
+  <g transform="translate(512 512) scale(4.05) translate(-127.55 -128.3)">
+    <path d="M57 58.3H71V69.8H80.5V58.3H94.6V69.8H104.1V58.3H118V80.4L106.2 91.4V124L150 75H198.1L138.8 140.2L190.8 198.3H141.6L106.2 156V198.3H68.1V91L57 80.4Z" fill="#fff"/>
   </g>
 </svg>

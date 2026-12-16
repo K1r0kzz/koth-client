@@ -106,6 +106,20 @@ public final class KothUiSounds {
     public static void sparkle() { playAlways("ui.sparkle", 1, volume() * .9f); }
     /** Whisper of air: a shooting star crossing. */
     public static void whoosh() { playAlways("ui.whoosh", 1, volume() * .45f); }
+
+    /** The PvP GUI opening (played from its constructor, before it is the current screen). */
+    public static void pvpOpen() { playAlways("pvp.whoosh", 1, volume() * .7f); }
+
+    /** Cues the PvP GUI has its own, quieter and drier version of (assets/kothclient/sounds/pvp/). */
+    private static final java.util.Set<String> PVP_CUES = java.util.Set.of("ui.hover", "ui.click", "ui.tab", "ui.toggle_on",
+        "ui.toggle_off", "ui.slider", "ui.key_latch", "ui.reject", "ui.panel_open", "ui.panel_close", "ui.whoosh");
+
+    /** "ui.x" becomes "pvp.x" while the PvP GUI is open, for the cues it has; anything else is unchanged. */
+    private static String styled(String sound) {
+        if (!PVP_CUES.contains(sound)) return sound;
+        var screen = MinecraftClient.getInstance().currentScreen;
+        return screen instanceof dev.koth.ui.screen.KothPvpGui ? "pvp." + sound.substring(3) : sound;
+    }
     /** Velvety pop: letters jumping, Snake eating. */
     public static void pop(float pitch) { playAlways("ui.pop", pitch, volume() * .7f); }
 
@@ -113,7 +127,7 @@ public final class KothUiSounds {
     private static void playAlways(String sound, float pitch, float volume) {
         played++;
         float jitter = 1 + (float)ThreadLocalRandom.current().nextDouble(-.02, .02);
-        var event = SoundEvent.of(Identifier.of("kothclient", sound));
+        var event = SoundEvent.of(Identifier.of("kothclient", styled(sound)));
         MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.ui(event, Math.clamp(pitch * jitter, .5f, 2f), volume));
     }
 
@@ -159,7 +173,7 @@ public final class KothUiSounds {
         // Click Sounds module: your chosen (or imported) sound instead of the KOTH cue.
         if (KothClickSounds.replace(sound, pitch, volume)) return;
         float jitter = 1 + (float)ThreadLocalRandom.current().nextDouble(-.025, .025);
-        var event = SoundEvent.of(Identifier.of("kothclient", sound));
+        var event = SoundEvent.of(Identifier.of("kothclient", styled(sound)));
         MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.ui(event, pitch * jitter, volume));
     }
 }

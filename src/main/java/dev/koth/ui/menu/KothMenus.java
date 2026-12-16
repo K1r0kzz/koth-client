@@ -13,7 +13,7 @@ public final class KothMenus {
     /** KOTH menu look on (default). Off restores every vanilla menu as it was. */
     public static boolean styled() {
         var settings = KothClient.settings();
-        return settings == null || settings.preferences.customMenu;
+        return (settings == null || settings.preferences.customMenu) && dev.koth.render.KothAwt.images();
     }
 
     private static boolean welcomed;

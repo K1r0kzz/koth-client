@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Hill } from "./Hill";
+import type { HillState } from "./hillRenderer";
 import type { Theme } from "./themes";
 
 // Images: see themes.ts for each scene's source and CC BY 4.0 credit. Each scene's foreground
@@ -11,12 +13,25 @@ const still = () =>
 
 /**
  * Full-bleed space photograph in two planes with room between them: the sky, then whatever the
- * page puts in `children` (Home's masthead), then the foreground gas cut out of the same photo,
- * then a field of drifting star dust at several depths. Changing the theme flies the old scene
- * past the viewer while the new one resolves out of the haze behind it.
+ * page puts in `children` (Home's masthead), then the foreground gas cut out of the same photo.
+ * In front of it all stands the hill. Where it can't be drawn, a field of drifting star dust
+ * takes its place. Changing the theme flies the old scene past the viewer while the new one
+ * resolves out of the haze behind it.
  */
-export function Backdrop({ theme, dust, children }: { theme: Theme; dust: [number, number, number]; children?: React.ReactNode }) {
+export function Backdrop({
+  theme,
+  dust,
+  hill,
+  children,
+}: {
+  theme: Theme;
+  dust: [number, number, number];
+  hill: HillState;
+  children?: React.ReactNode;
+}) {
   const root = useRef<HTMLDivElement>(null);
+  const [noHill, setNoHill] = useState(false);
+  const onHillFail = useCallback(() => setNoHill(true), []);
   const [scenes, setScenes] = useState<{ theme: Theme; n: number }[]>([{ theme, n: 0 }]);
 
   // Keep the outgoing scene mounted for its exit, then drop it.
@@ -62,7 +77,7 @@ export function Backdrop({ theme, dust, children }: { theme: Theme; dust: [numbe
           {s === current ? children : null}
         </Scene>
       ))}
-      <Dust tint={dust} />
+      {noHill ? <Dust tint={dust} /> : <Hill state={hill} onFail={onHillFail} />}
     </div>
   );
 }

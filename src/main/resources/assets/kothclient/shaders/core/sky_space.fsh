@@ -144,11 +144,11 @@ vec3 aurora(vec3 d, float flow, float life, float surge) {
         float fade = 7.0 - fi * 1.5 - surge * 2.5;
         float profile = smoothstep(-0.025, 0.008, above) * (exp(-max(above, 0.0) * fade) + 0.18 * exp(-max(above, 0.0) * 2.2));
         float ray = 0.35 + 0.65 * rays.x * rays.x;
-        float patch = 0.55 + 0.45 * smoothstep(0.3, 0.8, bends.y);
+        float rayPatch = 0.55 + 0.45 * smoothstep(0.3, 0.8, bends.y);
         // pink along the lower edge, violet higher up; the colour also wanders along the curtain
         vec3 low = mix(ColAuroraA.rgb, mix(ColAuroraA.rgb, ColAuroraB.rgb, 0.5), smoothstep(0.35, 0.75, rays.y) * 0.7);
         vec3 col = mix(low, ColAuroraB.rgb, smoothstep(0.0, 0.16, above));
-        sum += col * profile * ray * patch * presence;
+        sum += col * profile * ray * rayPatch * presence;
     }
     return sum * 0.85 * (1.0 + surge * 0.9);
 }

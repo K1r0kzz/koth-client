@@ -26,6 +26,8 @@ public abstract class PvpCrystalTickMixin {
     @Inject(method = "tick", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/gui/hud/InGameHud;tick(Z)V", shift = At.Shift.AFTER))
     private void koth$pvpTick19(CallbackInfo ci) { KothPvpCrystalEvents.tick19(); }
+    @Inject(method = "render", at = @At("HEAD"))
+    private void koth$hitCrystalFrame(CallbackInfo ci) { dev.koth.module.combat.HitCrystalBind.frame(); }
     @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
     private void koth$pvpUse(CallbackInfo ci) {
         if (KothPvpCrystalEvents.cancelVanillaUse()) ci.cancel();

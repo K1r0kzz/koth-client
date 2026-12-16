@@ -100,7 +100,7 @@ vec3 styleAtmosphere(vec3 d, vec3 horizon, vec3 quiet, vec3 painted, vec3 flashT
     return mix(skyTint(softClip(col), turn, more), horizon, exp(-abs(d.y) * 9.0));
 }
 
-// AETHER — silver caustics drawn through a deep charcoal volume. Two differently moving sheets meet in a soft web;
+// AETHER - silver caustics drawn through a deep charcoal volume. Two differently moving sheets meet in a soft web;
 // light pools at their intersections while broad shadowed spaces give the fine filaments room to breathe.
 vec3 aetherSky(vec3 d, vec3 horizon) {
     float day = SkyState.x;
@@ -132,7 +132,7 @@ vec3 aetherSky(vec3 d, vec3 horizon) {
     return styleAtmosphere(d, horizon, quiet, col, vec3(0.75, 0.84, 1.0), SkyTint[0], SkyTint[1]);
 }
 
-// NOCTURNE — large, velvet cloud banks with lavender light held behind their edges. Two depth scales and a coherent
+// NOCTURNE - large, velvet cloud banks with lavender light held behind their edges. Two depth scales and a coherent
 // light direction produce volume; restrained small-scale detail keeps the surface soft even at native resolution.
 vec3 nocturneSky(vec3 d, vec3 horizon) {
     float day = SkyState.x;
@@ -163,7 +163,7 @@ vec3 nocturneSky(vec3 d, vec3 horizon) {
     return styleAtmosphere(d, horizon, quiet, col, vec3(0.77, 0.61, 1.0), SkyTint[2], SkyTint[3]);
 }
 
-// AMETHYST — luminous violet curtains suspended in an open indigo sky. Tilted, overlapping arcs carry fine rays
+// AMETHYST - luminous violet curtains suspended in an open indigo sky. Tilted, overlapping arcs carry fine rays
 // upward from a lilac edge, while rose light travels along their folds and distant crystal dust slowly glimmers.
 // Everything is sampled in 3D direction space, including the dust: no azimuth seam or polar convergence.
 vec3 amethystSky(vec3 d, vec3 horizon) {
@@ -218,7 +218,7 @@ vec3 amethystSky(vec3 d, vec3 horizon) {
     return styleAtmosphere(d, horizon, quiet, col, vec3(0.77, 0.60, 1.0), SkyTint[4], SkyTint[5]);
 }
 
-// OPALINE — translucent satin folds, with cyan and lilac on opposite faces and a restrained pearl highlight where
+// OPALINE - translucent satin folds, with cyan and lilac on opposite faces and a restrained pearl highlight where
 // the sheets turn into the light. Long anisotropic forms and broad shadows distinguish it from clouds and caustics.
 vec3 opalineSky(vec3 d, vec3 horizon) {
     float day = SkyState.x;

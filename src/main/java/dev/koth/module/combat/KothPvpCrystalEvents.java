@@ -44,7 +44,7 @@ public final class KothPvpCrystalEvents {
     public static boolean hold() { return runtime.hold(); }
     public static void hold(boolean value) { runtime.hold(value); }
     public static void profileApplied() { if (runtime != null) runtime.profileApplied(); KothPvpCombat.profileApplied(); }
-    public static void input(int key, int action, boolean mouse) { if (runtime != null) runtime.input(key, action, mouse); KothPvpCombat.input(key,action,mouse); }
+    public static void input(int key, int action, boolean mouse) { if (runtime != null) runtime.input(key, action, mouse); KothPvpCombat.input(key,action,mouse); KothRuntimeModules.nativeKeyInput(key, action); }
     public static boolean interactionBlocked() { return runtime != null && runtime.controllerBlocked(); }
     public static void recordInteraction() { if (runtime != null) runtime.recordInteraction(); }
     public static boolean legacy(Object source) { return source.getClass().getName().equals("dev.koth.engine.categories.combat.CrystalAura"); }
@@ -70,6 +70,8 @@ public final class KothPvpCrystalEvents {
         requestedPitch = movement.changed() ? movement.pitch() : Float.NaN;
         return requestedPitch;
     }
+    /** Auto Hit Crystal V2 leaves the crystal to Auto Crystal, if that is on. */
+    public static void takeOver(net.minecraft.util.math.BlockPos base, boolean now) { if (runtime != null) runtime.takeOver(base, now); }
     public static void movementPost() { if (runtime != null) runtime.movementPost(); }
     public static boolean cancelVanillaUse() { return runtime != null && runtime.cancelVanillaUse(); }
 }

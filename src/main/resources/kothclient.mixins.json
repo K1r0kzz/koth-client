@@ -39,6 +39,13 @@
     "BundledModuleMixin",
     "HitCrystalV2SpeedMixin",
     "HitCrystalBindMixin",
+    "HitSwapYieldMixin",
+    "ShieldBreakerYieldMixin",
+    "MaceSwapYieldMixin",
+    "GuiRendererHologramMixin",
+    "GameRendererHologramMixin",
+    "HologramMouseMixin",
+    "HologramKeyboardMixin",
     "ItemUseCooldownAccessor",
     "DrawContextStateAccessor",
     "ScissorStackPeekMixin",
@@ -81,7 +88,10 @@
     "SkyFogMixin",
     "EmoteTransformMixin",
     "EmoteModelMixin",
-    "WindowTitleMixin"
+    "WindowTitleMixin",
+    "ShaderLoaderSafetyMixin",
+    "ScoreboardIndexMixin",
+    "ScoresHolderMixin"
   ],
   "injectors": {
     "defaultRequire": 0

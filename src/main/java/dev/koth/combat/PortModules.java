@@ -96,11 +96,11 @@ final class PortModules {
         dev.koth.ui.KothClickSounds.register(register);
         // Visuals ported from KothVisuals's main client (Visuals category).
         dev.koth.FxVisuals.register(register);
+        register.accept(new dev.koth.module.misc.ElytraHelper());
         // DonutSMP: Sus Chunk Scanner, Block Scanner and Deepscan Chunk Finder (copied from the old client).
         dev.koth.donut.DonutModules.register(register);
         // DonutSMP finders that only read what the server sent: Amethyst Bypass, Anti ESP Bypass, Player Bypass.
         dev.koth.donut.finder.FinderModules.register(register);
-        register.accept(new dev.koth.module.misc.ElytraHelper());
         dev.koth.bots.BotSuite.register();
     }
 }

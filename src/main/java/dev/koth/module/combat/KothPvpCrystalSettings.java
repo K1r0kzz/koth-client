@@ -56,9 +56,8 @@ public final class KothPvpCrystalSettings {
         }
         return 0xFF8376FC;
     }
-    // RangeSetting inherits Setting.value=30. Source UI edits low/high only;
-    // it does not update that inherited value used by AutoCrystal's first gate.
-    public float currentDelay() { return 30f; }
+    // The source's hidden 30 ms first gate is gone: only the Delay range the GUI shows counts.
+    public float currentDelay() { return 0f; }
     public float rolledDelay() { return rolled; }
     public void reroll(java.util.Random random) {
         var range = range(); float low = range.get(0).getAsFloat(), high = range.get(1).getAsFloat();
@@ -76,7 +75,7 @@ public final class KothPvpCrystalSettings {
         rows.add(check("Damage Tick", false, "Breaks crystals only when they deal damage."));
         rows.add(check("Pause On Kill", false, "Pauses while a dead body is nearby."));
         rows.add(List.of(new JsonPrimitive("Delay"), new JsonPrimitive("range"), pair(30, 130),
-            new JsonPrimitive("Waits a random time in this range between actions (ms)."), new JsonPrimitive(0), new JsonPrimitive(200), new JsonPrimitive(1)));
+            new JsonPrimitive("Waits a random time in this range between actions (ms, rounded up to whole 50 ms ticks; 0 = every tick)."), new JsonPrimitive(0), new JsonPrimitive(200), new JsonPrimitive(1)));
         rows.add(check("Switch", false, "Switches to crystals when the module enables."));
         rows.add(check("Head Bob", false, "Updates your pitch server-side (aimed at the hitbox's nearest point) to break crystals above or below."));
         rows.add(check("Render", true, "Outlines the crystal being targeted."));

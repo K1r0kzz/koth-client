@@ -1,7 +1,6 @@
 package dev.koth.render;
 
 import java.util.Locale;
-import net.minecraft.util.Util;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,11 +25,11 @@ public final class RenderCompat {
     public static boolean limited() {
         Boolean value = cached;
         if (value != null) return value;
-        String override = System.getProperty("koth.renderCompat", "").trim().toLowerCase(Locale.ROOT);
+        String override = override();
         if (override.equals("on") || override.equals("true")) return remember(true, "forced by -Dkoth.renderCompat");
         if (override.equals("off") || override.equals("false")) return remember(false, "disabled by -Dkoth.renderCompat");
-        if (Util.getOperatingSystem() == Util.OperatingSystem.OSX) return remember(true, "macOS");
-        if (isMobileLauncher()) return remember(true, "mobile launcher");
+        if (KothPlatform.mac()) return remember(true, "macOS");
+        if (mobile()) return remember(true, "mobile launcher");
         String gl = glStrings();
         if (gl == null) return false; // no GL context yet: decide again later
         for (String marker : LIMITED_RENDERERS) {
@@ -39,20 +38,21 @@ public final class RenderCompat {
         return remember(false, "renderer " + gl);
     }
 
-    private static boolean isMobileLauncher() {
-        String[] envs = {"POJAV_RENDERER", "POJAV_NATIVEDIR", "LIBGL_ES", "MOBILEGLUES", "FCL_NATIVEDIR", "ZALITH_RENDERER"};
-        for (String env : envs) {
-            try {
-                if (System.getenv(env) != null) return true;
-            } catch (SecurityException ignored) {
-            }
-        }
-        String props = (System.getProperty("java.vendor", "") + " " + System.getProperty("java.vm.name", "") + " "
-            + System.getProperty("java.home", "") + " " + System.getProperty("os.name", "") + " "
-            + System.getProperty("user.home", "")).toLowerCase(Locale.ROOT);
-        return props.contains("android") || props.contains("pojav") || props.contains("zalith")
-            || props.contains("fcl") || props.contains("/data/user/") || props.contains("/data/data/");
+    /** True in phone launchers (Pojav, Zalith, FCL). */
+    public static boolean mobile() { return KothPlatform.mobile(); }
+
+    /**
+     * Same answer as {@link #limited()} but only from the operating system and launcher, so it never changes between
+     * the moment pipelines are built (no OpenGL context yet) and the moment they are drawn.
+     */
+    public static boolean limitedPlatform() {
+        String override = override();
+        if (override.equals("on") || override.equals("true")) return true;
+        if (override.equals("off") || override.equals("false")) return false;
+        return KothPlatform.mac() || KothPlatform.mobile();
     }
+
+    private static String override() { return System.getProperty("koth.renderCompat", "").trim().toLowerCase(Locale.ROOT); }
 
     private static String glStrings() {
         try {

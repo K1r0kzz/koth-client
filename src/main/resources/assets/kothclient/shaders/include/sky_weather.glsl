@@ -13,7 +13,7 @@ vec3 weatherShell(vec3 d, float scale) {
     return d * vec3(1.0, 0.72, 1.0) * (scale / (0.58 + elevation * 0.42));
 }
 
-// RAIN — overlapping slate nimbostratus, darker close scud and the diffuse daylight trapped behind the cloud deck.
+// RAIN - overlapping slate nimbostratus, darker close scud and the diffuse daylight trapped behind the cloud deck.
 // Neighbouring density along one light direction gives the billows real shaded faces without screen-space normals.
 vec3 rainSky(vec3 d, vec3 horizon) {
     float day = SkyState.x;
@@ -53,7 +53,7 @@ vec3 rainSky(vec3 d, vec3 horizon) {
     return styleAtmosphere(d, horizon, quiet, col, vec3(0.75, 0.86, 1.0), SkyTint[8], SkyTint[9]);
 }
 
-// SNOW — a luminous, milk-white winter ceiling. Broad pearl cloud blankets overlap cooler blue-grey folds; light
+// SNOW - a luminous, milk-white winter ceiling. Broad pearl cloud blankets overlap cooler blue-grey folds; light
 // diffuses through them instead of drawing a hard sun, so the sky remains soft and snowy even at midnight.
 vec3 snowSky(vec3 d, vec3 horizon) {
     float day = SkyState.x;
@@ -87,7 +87,7 @@ vec3 snowSky(vec3 d, vec3 horizon) {
     return styleAtmosphere(d, horizon, quiet, col, vec3(0.87, 0.93, 1.0), SkyTint[10], SkyTint[11]);
 }
 
-// FIRE — a fairy-tale furnace above the world: golden hot updrafts inside immense orange-red flame clouds, rolling
+// FIRE - a fairy-tale furnace above the world: golden hot updrafts inside immense orange-red flame clouds, rolling
 // ember-lit smoke and cooler cinder shadows. Anisotropic, upward-advection makes tongues of fire rather than veins.
 vec3 fireSky(vec3 d, vec3 horizon) {
     float day = SkyState.x;

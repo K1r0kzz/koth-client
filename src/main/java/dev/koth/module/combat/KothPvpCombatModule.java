@@ -37,9 +37,17 @@ public abstract class KothPvpCombatModule {
     }
     /** The state last checked for the marker: refresh runs for every module every frame and every packet. */
     private KothSettings.ModuleState checked;
+    private Object checkedIn;
+
+    /**
+     * Off at the last check and the settings are still the same object: nothing to do this frame. The tick checks
+     * every module in full, so a state that was swapped is seen within 50 ms.
+     */
+    public final boolean idle() { return checked != null && !checked.enabled && checkedIn == settings.preferences.modules; }
 
     public final void refresh() {
         var previous = settings.preferences.modules.get(name);
+        checkedIn = settings.preferences.modules;
         if (previous != null && previous == checked) {
             enabled = previous.enabled;
             return;

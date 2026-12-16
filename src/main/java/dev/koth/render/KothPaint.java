@@ -50,7 +50,7 @@ public final class KothPaint implements AutoCloseable {
     private record Backdrop(int width, int height, int background, int ambient, boolean frost, int chromeLeft, int chromeTop) {}
     private record Stage(int width, int height, int border) {}
     private record Dialog(int width, int height) {}
-    private record Bitmap(Identifier id, int width, int height) {}
+    private record Bitmap(KothUiAtlas.Slot slot, int width, int height) {}
     private record Shell(int x, int y, int width, int height, int radius) {
         public boolean contains(float px, float py) {
             float nearestX = Math.clamp(px, x + radius, x + width - radius);
@@ -62,7 +62,7 @@ public final class KothPaint implements AutoCloseable {
 
     private final TextureManager textures;
     private final int density;
-    private final Map<Tile, Identifier> tiles = new LinkedHashMap<>(64, .75f, true);
+    private final Map<Tile, KothUiAtlas.Slot> tiles = new LinkedHashMap<>(64, .75f, true);
     private final Map<Backdrop, Identifier> backdrops = new LinkedHashMap<>(4, .75f, true);
     private final Map<Stage, Identifier> hudStages = new LinkedHashMap<>(4, .75f, true);
     private final Map<Dialog, Identifier> dialogShadows = new LinkedHashMap<>(8, .75f, true);
@@ -72,6 +72,11 @@ public final class KothPaint implements AutoCloseable {
     private final Map<Stage,BufferedImage> hudStageImages=new LinkedHashMap<>();
     private static int sequence;
     private long cachedTilePixels;
+
+    private boolean atlas;
+
+    /** Keeps small pictures in the shared HUD atlas, so they reach the GPU together. Same pixels. */
+    public KothPaint atlased() { atlas = true; return this; }
 
     public KothPaint(TextureManager textures) { this(textures, 1); }
 
@@ -86,7 +91,7 @@ public final class KothPaint implements AutoCloseable {
             var entry = tileEntries.next();
             Tile tile = entry.getKey();
             cachedTilePixels -= (long)tile.width * tile.height * tile.density * tile.density;
-            textures.destroyTexture(entry.getValue());
+            entry.getValue().free(textures);
             tileEntries.remove();
         }
         trim(backdrops, 4);
@@ -95,7 +100,7 @@ public final class KothPaint implements AutoCloseable {
         trim(dialogShadows, 24);
         var bitmapEntries = bitmaps.values().iterator();
         while (bitmaps.size() > 240 && bitmapEntries.hasNext()) {
-            textures.destroyTexture(bitmapEntries.next().id());
+            bitmapEntries.next().slot().free(textures);
             bitmapEntries.remove();
         }
     }
@@ -109,12 +114,50 @@ public final class KothPaint implements AutoCloseable {
         if ((color >>> 24) == 0 || w < 1 || h < 1) return;
         Bitmap image = bitmaps.get(key);
         if (image == null) {
-            BufferedImage picture = painter.get();
-            if (picture == null || picture.getWidth() < 1 || picture.getHeight() < 1) return;
-            image = new Bitmap(upload(picture), picture.getWidth(), picture.getHeight());
+            BufferedImage picture = null;
+            boolean broken = false;
+            try {
+                picture = painter.get();
+            } catch (RuntimeException | LinkageError | InternalError error) {
+                // Usually Java2D or its fonts missing in a phone launcher: that icon stays empty, nothing else stops.
+                broken = true;
+                if (!paintFailed) org.slf4j.LoggerFactory.getLogger("KOTH").warn("Could not paint {}; it is left empty", key, error);
+                paintFailed = true;
+            }
+            if (broken) image = new Bitmap(blank(), 1, 1);
+            else if (picture == null || picture.getWidth() < 1 || picture.getHeight() < 1) return;
+            else image = new Bitmap(place(picture), picture.getWidth(), picture.getHeight());
             bitmaps.put(key, image);
         }
-        g.drawTexture(RenderPipelines.GUI_TEXTURED, image.id(), x, y, 0f, 0f, w, h, image.width(), image.height(), image.width(), image.height(), color);
+        g.drawTexture(RenderPipelines.GUI_TEXTURED, image.slot().id(), x, y, image.slot().u(), image.slot().v(), w, h, image.width(), image.height(),
+            image.slot().textureWidth(), image.slot().textureHeight(), color);
+    }
+
+    private static boolean paintFailed;
+
+    /** One transparent pixel, made without Java2D. */
+    private KothUiAtlas.Slot blank() {
+        var image = new NativeImage(1, 1, false);
+        image.setColorArgb(0, 0, 0);
+        Identifier id = Identifier.of("kothclient", "ui_paint/" + sequence++);
+        textures.registerTexture(id, new KothUiTexture(() -> "KOTH native UI", image));
+        return KothUiAtlas.Slot.alone(id, 1, 1);
+    }
+
+    /** Square-cornered stand-in for a tile where Java2D does not work at all. */
+    private static void plain(DrawContext g, int x, int y, Tile tile, int color) {
+        if ((color >>> 24) == 0) return;
+        int right = x + tile.width, bottom = y + tile.height;
+        switch (tile.finish) {
+            case MASK, MASK_GRADIENT, PLAIN, HUD, GLASS, LIT_GLASS, GLASS_CARD -> g.fill(x, y, right, bottom, color);
+            case RING -> {
+                g.fill(x, y, right, y + 1, color);
+                g.fill(x, bottom - 1, right, bottom, color);
+                g.fill(x, y + 1, x + 1, bottom - 1, color);
+                g.fill(right - 1, y + 1, right, bottom - 1, color);
+            }
+            default -> {}
+        }
     }
 
     private void trim(Map<?, Identifier> images, int limit) {
@@ -158,11 +201,13 @@ public final class KothPaint implements AutoCloseable {
     private void drawTinted(DrawContext g, int x, int y, Tile tile, int color, int opacity) {
         int alpha = Math.round((color >>> 24) * Math.clamp(opacity, 0, 255) / 255f);
         if (alpha <= 0 || tile.width < 1 || tile.height < 1) return;
+        if (!KothAwt.images()) { plain(g, x, y, tile, alpha << 24 | color & 0xFFFFFF); return; }
         int resolution = KothRasterQuality.density(g, density, tile.width, tile.height);
         tile = new Tile(tile.width, tile.height, tile.radius, tile.top, tile.bottom, tile.border, tile.angle, tile.finish, resolution);
-        Identifier texture = tiles.computeIfAbsent(tile, this::tile);
+        KothUiAtlas.Slot texture = tiles.computeIfAbsent(tile, key -> place(picture(key)));
         int w = tile.width, h = tile.height;
-        g.drawTexture(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, w * resolution, h * resolution, w * resolution, h * resolution,
+        g.drawTexture(RenderPipelines.GUI_TEXTURED, texture.id(), x, y, texture.u(), texture.v(), w, h, w * resolution, h * resolution,
+            texture.textureWidth(), texture.textureHeight(),
             alpha << 24 | color & 0xFFFFFF);
     }
 
@@ -174,6 +219,7 @@ public final class KothPaint implements AutoCloseable {
      */
     public void softRing(DrawContext g, int cx, int cy, int diameter, int color, int opacity) {
         if (diameter < 4 || opacity <= 0) return;
+        if (!KothAwt.images()) return;
         if (softRingTexture == null) softRingTexture = tile(new Tile(GLOW_SIZE * 2, GLOW_SIZE * 2, GLOW_SIZE, 0, 0, 0, 0, Finish.SOFT_RING, 1));
         int size = GLOW_SIZE * 2;
         g.drawTexture(RenderPipelines.GUI_TEXTURED, softRingTexture, cx - diameter / 2, cy - diameter / 2, 0f, 0f, diameter, diameter,
@@ -198,11 +244,13 @@ public final class KothPaint implements AutoCloseable {
     private void drawFadingTile(DrawContext g, int x, int y, Tile tile, int opacity) {
         // A tile can't be rasterized at zero or negative size (e.g. mid-animation); skip it.
         if (tile.width < 1 || tile.height < 1 || opacity <= 0) return;
+        if (!KothAwt.images()) { plain(g, x, y, tile, (tile.top >>> 24) * Math.min(opacity, 255) / 255 << 24 | tile.top & 0xFFFFFF); return; }
         int resolution = KothRasterQuality.density(g, density, tile.width, tile.height);
         tile = new Tile(tile.width, tile.height, tile.radius, tile.top, tile.bottom, tile.border, tile.angle, tile.finish, resolution);
-        Identifier texture = tiles.computeIfAbsent(tile, this::tile);
+        KothUiAtlas.Slot texture = tiles.computeIfAbsent(tile, key -> place(picture(key)));
         int w = tile.width, h = tile.height;
-        g.drawTexture(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, w * resolution, h * resolution, w * resolution, h * resolution,
+        g.drawTexture(RenderPipelines.GUI_TEXTURED, texture.id(), x, y, texture.u(), texture.v(), w, h, w * resolution, h * resolution,
+            texture.textureWidth(), texture.textureHeight(),
             opacity << 24 | 0xFFFFFF);
     }
 
@@ -253,7 +301,7 @@ public final class KothPaint implements AutoCloseable {
      * white texture, scaled and tinted on the GPU, so growing or moving glows cost nothing to rasterise.
      */
     public void softGlow(DrawContext g, int cx, int cy, int diameter, int color, int opacity) {
-        if (diameter < 4 || opacity <= 0) return;
+        if (diameter < 4 || opacity <= 0 || !KothAwt.images()) return;
         if (glowTexture == null) {
             glowTexture = tile(new Tile(GLOW_SIZE, GLOW_SIZE, GLOW_SIZE / 2, 0xFFFFFFFF, 0, 0, 0, Finish.GLOW, 1));
         }
@@ -268,6 +316,7 @@ public final class KothPaint implements AutoCloseable {
     }
 
     public void backdrop(DrawContext g, int x, int y, int width, int height, int base, int ambient, boolean frost, int chromeLeft, int chromeTop) {
+        if (!KothAwt.images()) { g.fill(x, y, x + width, y + height, 0xFF000000 | base); return; }
         int w = Math.min(920, width);
         int h = Math.min(610, height);
         var key = new Backdrop(width, height, base, ambient, frost, chromeLeft, chromeTop);
@@ -275,6 +324,7 @@ public final class KothPaint implements AutoCloseable {
     }
 
     public void dialogShadow(DrawContext graphics, int x, int y, int width, int height) {
+        if (!KothAwt.images()) return;
         var key = new Dialog(width, height);
         int margin = DIALOG_SHADOW_MARGIN;
         int w = width + 2 * margin, h = height + 2 * margin;
@@ -305,7 +355,7 @@ public final class KothPaint implements AutoCloseable {
     }
 
     public void hudStage(DrawContext graphics, int x, int y, int width, int height, int border) {
-        if (width < 2 || height < 2) return;
+        if (width < 2 || height < 2 || !KothAwt.images()) return;
         var stage = new Stage(width, height, border);
         draw(graphics, hudStages.computeIfAbsent(stage, this::hudStageTile), x, y, width, height, width, height);
         KothLiquidGlass.preparePreview(graphics,hudStageImages.get(stage),x,y,width,height);
@@ -347,7 +397,9 @@ public final class KothPaint implements AutoCloseable {
         return upload(bitmap);
     }
 
-    private Identifier tile(Tile tile) {
+    private Identifier tile(Tile tile) { return upload(picture(tile)); }
+
+    private BufferedImage picture(Tile tile) {
         int density = tile.density;
         var bitmap = new BufferedImage(tile.width * density, tile.height * density, BufferedImage.TYPE_INT_ARGB);
         cachedTilePixels += (long)bitmap.getWidth() * bitmap.getHeight();
@@ -367,7 +419,7 @@ public final class KothPaint implements AutoCloseable {
                 hex.closePath();
                 pen.setColor(new Color(tile.top, true));
                 pen.fill(hex);
-                return upload(bitmap);
+                return bitmap;
             }
             if (tile.finish == Finish.GLOW) {
                 float r = tile.width / 2f;
@@ -378,7 +430,7 @@ public final class KothPaint implements AutoCloseable {
                     new Color(color.getRed(), color.getGreen(), color.getBlue(), 45),
                     new Color(color.getRed(), color.getGreen(), color.getBlue(), 0)}));
                 pen.fillRect(0, 0, tile.width, tile.height);
-                return upload(bitmap);
+                return bitmap;
             }
             if (tile.finish == Finish.SOFT_RING) {
                 float r = tile.width / 2f;
@@ -386,7 +438,7 @@ public final class KothPaint implements AutoCloseable {
                     new Color(255, 255, 255, 0), new Color(255, 255, 255, 0), new Color(255, 255, 255, 60),
                     new Color(255, 255, 255, 255), new Color(255, 255, 255, 90), new Color(255, 255, 255, 0)}));
                 pen.fillRect(0, 0, tile.width, tile.height);
-                return upload(bitmap);
+                return bitmap;
             }
             if (tile.finish == Finish.MASK || tile.finish == Finish.RING) {
                 int inset = tile.finish == Finish.RING ? 1 : tile.angle;
@@ -400,7 +452,7 @@ public final class KothPaint implements AutoCloseable {
                 } else {
                     pen.fill(interior);
                 }
-                return upload(bitmap);
+                return bitmap;
             }
             if (tile.finish == Finish.MASK_GRADIENT || tile.finish == Finish.RIM_MASK || tile.finish == Finish.GLASS_LIGHT) {
                 float d = 2f * tile.radius;
@@ -432,7 +484,7 @@ public final class KothPaint implements AutoCloseable {
                         pen.draw(new RoundRectangle2D.Float(1.75f, 1.75f, tile.width - 3.5f, tile.height - 3.5f, Math.max(0, d - 3.5f), Math.max(0, d - 3.5f)));
                     }
                 }
-                return upload(bitmap);
+                return bitmap;
             }
             if (tile.finish == Finish.GLASS_CARD || tile.finish == Finish.GLASS_RIM) {
                 float d = 2f * tile.radius;
@@ -461,7 +513,7 @@ public final class KothPaint implements AutoCloseable {
                         0x00FFFFFF | Math.round(strength * .10f) << 24, .5f));
                     pen.draw(new RoundRectangle2D.Float(1.75f, 1.75f, tile.width - 3.5f, tile.height - 3.5f, Math.max(0, d - 3.5f), Math.max(0, d - 3.5f)));
                 }
-                return upload(bitmap);
+                return bitmap;
             }
             if (tile.finish == Finish.HUD) {
                 float diameter = 2f * tile.radius;
@@ -477,7 +529,7 @@ public final class KothPaint implements AutoCloseable {
                     pen.setColor(new Color(tile.border, true));
                     pen.draw(outline);
                 }
-                return upload(bitmap);
+                return bitmap;
             }
             int inset = tile.border == 0 ? 0 : 1;
             int radius = Math.max(0, tile.radius - inset) * 2;
@@ -505,7 +557,7 @@ public final class KothPaint implements AutoCloseable {
                 pen.fillRect(inset, tile.height - inset - 1, tile.width - inset * 2, 1);
             }
         } finally { pen.dispose(); }
-        return upload(bitmap);
+        return bitmap;
     }
 
     private static Paint gradientPaint(Tile tile, int degrees, int top, int middle, int bottom, float stop) {
@@ -522,7 +574,7 @@ public final class KothPaint implements AutoCloseable {
             new Color[] {start, new Color(middle, true), end});
     }
 
-    private static final BufferedImage WORKSPACE_DOT = workspaceDot();
+    private static BufferedImage dot;
 
     private static BufferedImage workspaceDot() {
         var dot = new BufferedImage(3, 3, BufferedImage.TYPE_INT_ARGB);
@@ -542,8 +594,9 @@ public final class KothPaint implements AutoCloseable {
     }
 
     private static void drawWorkspaceDots(Graphics2D pen, int width, int height) {
+        if (dot == null) dot = workspaceDot();
         for (int y = 0; y < height; y += 68) {
-            for (int x = 0; x < width; x += 68) pen.drawImage(WORKSPACE_DOT, x, y, null);
+            for (int x = 0; x < width; x += 68) pen.drawImage(dot, x, y, null);
         }
     }
 
@@ -625,6 +678,12 @@ public final class KothPaint implements AutoCloseable {
         return 0xFF000000 | r << 16 | g << 8 | blue;
     }
 
+    private KothUiAtlas.Slot place(BufferedImage bitmap) {
+        int w = bitmap.getWidth(), h = bitmap.getHeight();
+        var slot = atlas ? KothUiAtlas.place(textures, bitmap.getRGB(0, 0, w, h, null, 0, w), w, h) : null;
+        return slot != null ? slot : KothUiAtlas.Slot.alone(upload(bitmap), w, h);
+    }
+
     private Identifier upload(BufferedImage bitmap) {
         int w = bitmap.getWidth(), h = bitmap.getHeight();
         var image = new NativeImage(w, h, false);
@@ -648,11 +707,11 @@ public final class KothPaint implements AutoCloseable {
         glowTexture = null;
         if (softRingTexture != null) textures.destroyTexture(softRingTexture);
         softRingTexture = null;
-        tiles.values().forEach(textures::destroyTexture);
+        tiles.values().forEach(slot -> slot.free(textures));
         backdrops.values().forEach(textures::destroyTexture);
         hudStages.values().forEach(textures::destroyTexture);
         dialogShadows.values().forEach(textures::destroyTexture);
-        bitmaps.values().forEach(bitmap -> textures.destroyTexture(bitmap.id()));
+        bitmaps.values().forEach(bitmap -> bitmap.slot().free(textures));
         bitmaps.clear();
         tiles.clear();
         cachedTilePixels = 0;

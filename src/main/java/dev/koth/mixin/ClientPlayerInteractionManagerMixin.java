@@ -26,6 +26,12 @@ public class ClientPlayerInteractionManagerMixin {
         if (self != null && player.equals(self) && Port.attackEntity(target)) ci.cancel();
     }
 
+    @Inject(method = "attackEntity", at = @At("TAIL"))
+    private void kothPort$postAttack(PlayerEntity player, Entity target, CallbackInfo ci) {
+        var self = MinecraftClient.getInstance().player;
+        if (self != null && player.equals(self)) Port.postAttackEntity(target);
+    }
+
     @Inject(method = "interactItem", at = @At("HEAD"), cancellable = true)
     private void kothPort$useGuard(PlayerEntity player, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
         if (Hotbar.blocked()) cir.setReturnValue(ActionResult.FAIL);

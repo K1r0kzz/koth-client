@@ -26,6 +26,8 @@ export type Theme = {
   /** Masthead top edge in px: where the letters sit so the foreground swallows their base. */
   mastTop: number;
   dust: [number, number, number];
+  /** Same colour as --mauve for this theme in styles.css. */
+  accent: [number, number, number];
 };
 
 export type ThemeId = "carina" | "pillars" | "mystic";
@@ -42,6 +44,7 @@ export const THEMES: Theme[] = [
     source: "https://esawebb.org/images/weic2205a/",
     mastTop: 96,
     dust: [255, 214, 240],
+    accent: [214, 164, 204],
   },
   {
     id: "pillars",
@@ -54,6 +57,7 @@ export const THEMES: Theme[] = [
     source: "https://esawebb.org/images/weic2216a/",
     mastTop: 104,
     dust: [255, 226, 180],
+    accent: [240, 197, 140],
   },
   {
     id: "mystic",
@@ -66,6 +70,7 @@ export const THEMES: Theme[] = [
     source: "https://esahubble.org/images/heic1007a/",
     mastTop: 96,
     dust: [200, 236, 255],
+    accent: [143, 214, 230],
   },
 ];
 
@@ -140,6 +145,12 @@ export function accentVars(id: AccentId): React.CSSProperties | undefined {
 export const accentDust = (id: AccentId, scene: Theme): RGB => {
   const hex = ACCENTS.find((a) => a.id === id)?.hex;
   return hex ? mix(rgb(hex), WHITE, 0.45) : scene.dust;
+};
+
+/** The colour in use as plain RGB: the player's choice, or the scene's own. */
+export const accentRgb = (id: AccentId, scene: Theme): RGB => {
+  const hex = ACCENTS.find((a) => a.id === id)?.hex;
+  return hex ? rgb(hex) : scene.accent;
 };
 
 const ACCENT_KEY = "koth.accent";

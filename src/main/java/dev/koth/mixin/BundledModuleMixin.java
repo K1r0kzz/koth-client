@@ -34,6 +34,7 @@ abstract class BundledModuleMixin {
 
     @Inject(method = "setEnabled(Z)V", at = @At("HEAD"), cancellable = true, require = 0)
     private void koth$excludeBundledModules(boolean enabled, CallbackInfo callback) {
+        if (enabled && dev.koth.KothEdition.blocked(this)) { callback.cancel(); return; }
         if (!enabled || !koth$integratedRuntime) return;
         if (dev.koth.module.combat.KothPvpCrystalEvents.legacy(this) || dev.koth.module.combat.KothPvpCombat.legacy(this)) { callback.cancel(); return; }
         if (getClass().getName().equals("dev.koth.engine.categories.visuals.ShowHUD")

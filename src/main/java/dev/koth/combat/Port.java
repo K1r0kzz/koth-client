@@ -159,6 +159,7 @@ public final class Port {
 
     public static boolean swing(boolean pre) { return ready() && any(module -> module.onSwing(pre)); }
     public static boolean attackEntity(Entity target) { return ready() && any(module -> module.onAttackEntity(target)); }
+    public static void postAttackEntity(Entity target) { if (ready()) each(module -> module.onPostAttackEntity(target)); }
     public static boolean resetCooldown() { return ready() && any(PortModule::onResetCooldown); }
     public static boolean packetIn(Packet<?> packet) {
         if (!ready()) return false;

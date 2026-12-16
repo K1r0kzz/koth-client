@@ -26,6 +26,7 @@ public final class KothAutoConfig {
         String config = links.get(server);
         if (config == null || !settings.preferences.profiles.containsKey(config) || config.equals(settings.preferences.loadedConfig)) return;
         String where = place(server);
+        settings.keepBeforeAutoLoad();
         try {
             if (settings.loadConfig(config)) {
                 int issues = settings.lastApplyProblems.size();

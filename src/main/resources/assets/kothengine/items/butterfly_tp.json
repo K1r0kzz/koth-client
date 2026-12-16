@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      { "type": "minecraft:model", "model": "kothengine:item/balisong_safe" },
+      { "type": "minecraft:model", "model": "kothengine:item/balisong_blade" },
+      { "type": "minecraft:model", "model": "kothengine:item/balisong_bite" }
+    ]
+  }
+}

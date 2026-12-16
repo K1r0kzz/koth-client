@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "kothclient",
-  "version": "0.3.0-alpha.3",
+  "version": "0.3.0-beta.2",
   "name": "KOTH Client",
   "description": "Liquid Glass Minecraft 1.21.11 PvP & Visuals Client. Join our Discord: https://discord.gg/hvVKFmf2f",
   "authors": [
@@ -15,7 +15,14 @@
   "environment": "client",
   "entrypoints": {
     "client": [
+      "dev.koth.engine.KothEngine",
       "dev.koth.client.KothClient"
+    ],
+    "preLaunch": [
+      "dev.koth.combatengine.client.PreLaunch"
+    ],
+    "main": [
+      "dev.koth.combatengine.client.init.Initializer"
     ]
   },
   "depends": {
@@ -30,6 +37,16 @@
     "koth-hud.mixins.json",
     "koth-port.mixins.json",
     "koth-fx.mixins.json",
-    "koth-fx-indigo.mixins.json"
-  ]
+    "koth-fx-indigo.mixins.json",
+    "koth-client.mixins.json",
+    "koth-combat.mixins.json",
+    "koth-combat-render.mixins.json"
+  ],
+  "provides": [
+    "kothengine",
+    "kothcombat"
+  ],
+  "custom": {
+    "kothclient:bundled_runtime": true
+  }
 }

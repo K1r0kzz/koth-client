@@ -3061,6 +3061,15 @@
         "Only swap to mace if will smash."
       ],
       [
+        "Minimum Fall Distance",
+        "number",
+        1.5,
+        "Smashes only after falling more than this many blocks. The mace cannot smash below 1.5.",
+        1.5,
+        30.0,
+        0.5
+      ],
+      [
         "Mace Selection",
         "select",
         "Manual",
@@ -3094,6 +3103,26 @@
         0.0,
         100.0,
         1.0
+      ],
+      [
+        "Stun Slam Timing",
+        "select",
+        "Vanilla",
+        "When the mace hit follows the axe hit. Vanilla: next tick, like a second click (full damage, no anticheat flags). Same Tick: in the axe's tick (Grim flags it). Delay: after Stun Slam Delay ms.",
+        [
+          "Vanilla",
+          "Same Tick",
+          "Delay"
+        ]
+      ],
+      [
+        "Stun Slam Delay",
+        "number",
+        0.0,
+        "Delay timing only: time between the axe hit and the mace hit, in milliseconds. 0 hits with the mace in the same tick as the axe.",
+        0.0,
+        500.0,
+        5.0
       ],
       [
         "Limit to Items",

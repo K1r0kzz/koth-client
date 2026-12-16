@@ -8,10 +8,8 @@ const Svg = ({ size = 18, children }: P & { children: React.ReactNode }) => (
 );
 
 export const Mark = ({ size = 30 }: P) => (
-  <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
-    <path d="M5 38 L15.5 21 L20.5 28.5 L24 11 L27.5 28.5 L32.5 21 L43 38 Z" stroke="currentColor" strokeWidth="3.4" strokeLinejoin="round" />
-    <path d="M12 38 L18.6 28.6 M36 38 L29.4 28.6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    <path d="M24 26.5 L27 31 L24 35.5 L21 31 Z" fill="var(--gem)" />
+  <svg width={size} height={size} viewBox="45 46 165 165" fill="none" aria-hidden="true">
+    <path d="M57 58.3H71V69.8H80.5V58.3H94.6V69.8H104.1V58.3H118V80.4L106.2 91.4V124L150 75H198.1L138.8 140.2L190.8 198.3H141.6L106.2 156V198.3H68.1V91L57 80.4Z" fill="currentColor" />
   </svg>
 );
 

@@ -56,7 +56,15 @@ public final class KothClient implements ClientModInitializer {
 
     private static void openDashboard(MinecraftClient client, Screen parent) {
         if (client.currentScreen instanceof DashboardBase) return;
-        if ("Dropdown".equals(settings.preferences.guiStyle)) {
+        // World GUI: in game, the Dashboard opens as a panel in front of you (the open key closes it again).
+        if (!dev.koth.KothEdition.PVP && parent == null && settings.preferences.worldGui && "Dashboard".equals(settings.preferences.guiStyle)
+            && client.world != null && client.player != null && client.currentScreen == null) {
+            dev.koth.ui.world.DashboardHologram.toggle(settings);
+            return;
+        }
+        if ("PvP".equals(settings.preferences.guiStyle)) {
+            client.setScreen(new dev.koth.ui.screen.KothPvpGui(settings, KothRuntimeModules.catalog(catalog), parent));
+        } else if ("Dropdown".equals(settings.preferences.guiStyle)) {
             client.setScreen(new KothDropdownGui(settings, KothRuntimeModules.catalog(catalog), parent));
         } else if ("Orbit".equals(settings.preferences.guiStyle)) {
             client.setScreen(new dev.koth.ui.screen.KothOrbitGui(settings, KothRuntimeModules.catalog(catalog), parent));
@@ -67,13 +75,34 @@ public final class KothClient implements ClientModInitializer {
 
     private static void openDropdown(MinecraftClient client, Screen parent) {
         if (client.currentScreen instanceof KothDropdownGui) return;
+        dev.koth.ui.world.DashboardHologram.close();
         settings.preferences.guiStyle = "Dropdown";
         settings.save();
         client.setScreen(new KothDropdownGui(settings, KothRuntimeModules.catalog(catalog), parent));
     }
 
+    /** Opens the KOTH PvP GUI directly over {@code parent} (it becomes the main GUI). */
+    public static void openPvp(Screen parent) {
+        if (settings == null || catalog == null) return;
+        var client = MinecraftClient.getInstance();
+        if (client.currentScreen instanceof dev.koth.ui.screen.KothPvpGui) return;
+        dev.koth.ui.world.DashboardHologram.close();
+        settings.preferences.guiStyle = "PvP";
+        settings.save();
+        client.setScreen(new dev.koth.ui.screen.KothPvpGui(settings, KothRuntimeModules.catalog(catalog), parent));
+    }
+
+    /** Leaves the PvP GUI for the Dashboard (it becomes the main GUI again). */
+    public static void openClassicDashboard(Screen parent) {
+        if (settings == null || catalog == null) return;
+        settings.preferences.guiStyle = "Dashboard";
+        settings.save();
+        MinecraftClient.getInstance().setScreen(new KothDashboard(settings, KothRuntimeModules.catalog(catalog), parent));
+    }
+
     private static void openOrbit(MinecraftClient client, Screen parent) {
         if (client.currentScreen instanceof dev.koth.ui.screen.KothOrbitGui) return;
+        dev.koth.ui.world.DashboardHologram.close();
         settings.preferences.guiStyle = "Orbit";
         settings.save();
         client.setScreen(new dev.koth.ui.screen.KothOrbitGui(settings, KothRuntimeModules.catalog(catalog), parent));
@@ -101,6 +130,11 @@ public final class KothClient implements ClientModInitializer {
     public static Screen moduleDashboard(Object source) {
         if (settings == null || catalog == null) return null;
         String target = KothRuntimeModules.runtimeModuleName(source);
+        if ("PvP".equals(settings.preferences.guiStyle)) {
+            var pvp = new dev.koth.ui.screen.KothPvpGui(settings, KothRuntimeModules.catalog(catalog), null);
+            pvp.focusModule(target);
+            return pvp;
+        }
         if ("Dropdown".equals(settings.preferences.guiStyle)) {
             var dropdown = new KothDropdownGui(settings, KothRuntimeModules.catalog(catalog), null);
             dropdown.focusModule(target);
@@ -123,11 +157,29 @@ public final class KothClient implements ClientModInitializer {
         settings = new KothSettings();
         dev.koth.ui.menu.KothServerSwitcher.init();
         ClientTickEvents.END_CLIENT_TICK.register(client -> dev.koth.ui.menu.KothStarBoard.tick());
+        // World GUI and app panel: not in the PvP edition.
+        if (!dev.koth.KothEdition.PVP) {
+            ClientTickEvents.END_CLIENT_TICK.register(dev.koth.ui.world.DashboardHologram::tick);
+            net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.END_MAIN.register(dev.koth.ui.world.DashboardHologram::renderWorld);
+            ClientTickEvents.END_CLIENT_TICK.register(dev.koth.ui.world.AppWindowPanel::tick);
+            net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.END_MAIN.register(dev.koth.ui.world.AppWindowPanel::renderWorld);
+        }
         var category = KeyBinding.Category.create(Identifier.of("kothclient", "controls"));
         var open = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kothclient.open", GLFW.GLFW_KEY_RIGHT_SHIFT, category));
         var alternate = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kothclient.open_alternate", GLFW.GLFW_KEY_F7, category));
         var openDropdownKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kothclient.open_dropdown", GLFW.GLFW_KEY_UNKNOWN, category));
         var openOrbitKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kothclient.open_orbit", GLFW.GLFW_KEY_UNKNOWN, category));
+        // Unbound by default: shows the last program (Spotify unless another was chosen) as a panel in the world.
+        if (!dev.koth.KothEdition.PVP) {
+            var appPanelKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kothclient.app_panel", GLFW.GLFW_KEY_UNKNOWN, category));
+            ClientTickEvents.END_CLIENT_TICK.register(client -> {
+                while (appPanelKey.wasPressed()) {
+                    if (client.player != null && client.currentScreen == null && dev.koth.ui.world.AppWindowPanel.supported()) {
+                        dev.koth.ui.world.AppWindowPanel.toggle();
+                    }
+                }
+            });
+        }
         // Unbound by default: set it in Controls to cycle through your saved configs in game.
         var nextConfig = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kothclient.next_config", GLFW.GLFW_KEY_UNKNOWN, category));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

@@ -21,7 +21,10 @@ public final class DonutHud {
     /** One row of a list card: a coloured dot, a name and a value on the right. */
     private record Row(String name, String value, int color) {}
 
-    private record Hunt(String state, String detail, int bases, int best, int color) {}
+    public record Hunt(String state, String detail, int bases, int best, int color) {}
+
+    /** A player Anti Vanish caught and why. */
+    public record Caught(String name, String reason) {}
 
     private static Hunt hunt;
     private static List<Row> staff, vanish;
@@ -45,6 +48,15 @@ public final class DonutHud {
     public static boolean empty(KothHud.Widget widget) {
         if (!KothRuntimeModules.enabled(module(widget))) return true;
         return widget == KothHud.Widget.BLOODHOUND && !KothRuntimeModules.flag("Bloodhound", "Status Card", true);
+    }
+
+    /** Stalker's hunt for the pill card, or null while it is off (or its Status Card setting is). */
+    public static Hunt stalker() { return empty(KothHud.Widget.BLOODHOUND) ? null : hunt(); }
+
+    /** The players Anti Vanish caught, for the pill card. */
+    public static List<Caught> vanished() {
+        if (empty(KothHud.Widget.VANISH)) return List.of();
+        return vanish().stream().map(row -> new Caught(row.name, row.value)).toList();
     }
 
     public static int height(KothHud.Widget widget) {

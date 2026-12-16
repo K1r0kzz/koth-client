@@ -1,13 +1,56 @@
 {
  "title": "What's new",
  "items": [
-  "New ArrayList HUD with flowing colors you can drag anywhere",
-  "Update your shared configs and see when they were created or updated",
-  "Co-owner badge and pinned co-owner configs",
-  "Refresh button in Community configs",
-  "IAS is no longer bundled; install it yourself for the account switcher"
+  "New PvP GUI with every module, online configs and client settings",
+  "Auto Hit Crystal V2 is much faster",
+  "New HUD: island, pills and a music card with synced lyrics",
+  "Higher FPS, also on servers with a huge scoreboard",
+  "macOS and mobile: fixes for the black screen at startup"
  ],
  "versions": [
+  {
+   "version": "Beta v2",
+   "date": "December 16, 2026",
+   "headline": "The PvP update",
+   "sections": [
+    {
+     "name": "PvP GUI",
+     "items": [
+      "One window with a sidebar, module cards and a settings panel",
+      "Combat, Movement, Visuals, Player, DonutSMP, Bots and Network",
+      "Online configs, friends, themes and client settings inside the same window",
+      "Fullbright, Zoom, FOV, Sprint and other built-in modules can have a key bind"
+     ]
+    },
+    {
+     "name": "Combat",
+     "items": [
+      "Auto Hit Crystal V2 is much faster, and the hotbar still shows each swap",
+      "Auto Hit Crystal V2 works with Head Bob and with Crystal set to None",
+      "Auto Crystal delays follow real game ticks, without the hidden 30 ms wait",
+      "Auto Mace: steadier stun slam, also in mid air, and a working Minimum Fall Distance"
+     ]
+    },
+    {
+     "name": "HUD",
+     "items": [
+      "Compact island, info and stats pills",
+      "Music card with synced lyrics",
+      "Cards for Stalker, Anti Vanish, bots, Blink, Fake Lag and DonutSMP tasks",
+      "Show HUD switches each HUD on or off",
+      "Move where notifications appear"
+     ]
+    },
+    {
+     "name": "Performance and platforms",
+     "items": [
+      "Lighter HUD drawing",
+      "The server scoreboard no longer slows the game when it has thousands of entries",
+      "macOS and mobile launchers: fixes meant to stop the black screen at startup"
+     ]
+    }
+   ]
+  },
   {
    "version": "Alpha 3",
    "date": "December 3, 2026",

@@ -1621,6 +1621,7 @@ public abstract class DashboardModules extends DashboardBase {
         // Combat engine modules (Auto Mace, Mace Swap, Targets) hide settings with the engine's own rules.
         Boolean engine = dev.koth.module.mace.EngineModule.shows(module, label);
         if (engine != null) return engine;
+        if (module.equals(KothRuntimeModules.SHOW_HUD)) return KothRuntimeModules.showsHudSetting(label);
         if (module.equals(SilentAura.NAME)) return SilentAura.showsSetting(label);
         if (module.equals(CrystalAura.NAME)) return CrystalAura.showsSetting(label);
         if (module.equals(dev.koth.module.mace.AutoMace.NAME)) return dev.koth.module.mace.AutoMace.showsSetting(label);

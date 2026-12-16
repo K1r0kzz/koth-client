@@ -103,6 +103,8 @@ public abstract class PortModule {
     public boolean onSwing(boolean pre) { return false; }
     /** [EntityEvent] the local player attacks an entity. Return true to cancel. */
     public boolean onAttackEntity(Entity target) { return false; }
+    /** The local player's attack on {@code target} was sent (ClientPlayerInteractionManager.attackEntity TAIL). */
+    public void onPostAttackEntity(Entity target) {}
     /** [TickEvent28] PlayerEntity.resetTicksSince (attack cooldown reset). Return true to cancel. */
     public boolean onResetCooldown() { return false; }
     /** [PacketEvent] inbound packet. Return true to cancel it. */

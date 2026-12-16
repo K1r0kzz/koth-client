@@ -77,7 +77,7 @@ public final class KothLegacyData {
         if (ran) return;
         ran = true;
         try {
-            Path config = FabricLoader.getInstance().getConfigDir();
+            Path config = dev.koth.KothEdition.configDir();
             Path game = FabricLoader.getInstance().getGameDir();
             Path own = config.resolve("kothclient");
             Path marker = own.resolve(MARKER);

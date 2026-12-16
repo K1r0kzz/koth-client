@@ -1,0 +1,30 @@
+{
+  "model": "kothknives:melee/annihil_geo",
+  "animation": "kothknives:melee/annihil",
+  "state_machine": "kothknives:annihil_state_machine",
+  "texture": "kothknives:melee/annihil_uv",
+  "slot_texture": "kothknives:melee/slot/annihil",
+  "sounds": {
+    "attack_left_hit": "kothknives:entity.player.flash.hit",
+    "attack_right_hit": "kothknives:entity.player.flash.hit",
+    "crit": "kothknives:entity.player.flash.hit"
+  },
+  "transforms": {
+    "thirdperson_righthand": {
+      "rotation": [180, 180, 0],
+      "translation": [1, -3.5, 1]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [-180, -180, 0],
+      "translation": [-1, -3.5, 1]
+    },
+    "ground": {
+      "rotation": [-180, 0, 0]
+    },
+    "fixed": {
+      "rotation": [-154.95, 27.37, -43.25],
+      "translation": [4, -6.25, -2.5],
+      "scale": [1.5, 1.5, 1.5]
+    }
+  }
+}

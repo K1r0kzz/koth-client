@@ -32,6 +32,8 @@ public final class KothPvpCrystalRuntime implements KothPvpCrystalBinding.Polici
     private final KothPvpCrystalCoordination coordinator;
     private final Random random = new Random();
     private boolean interacted;
+    /** Client ticks seen by tick19: Auto Crystal's delay clock, since its actions can only happen once per tick. */
+    private long ticks;
     public int key() {
         controls.initialize();
         var state = settings.preferences.modules.get(KothPvpCrystalModule.NAME);
@@ -66,16 +68,18 @@ public final class KothPvpCrystalRuntime implements KothPvpCrystalBinding.Polici
         this.coordinator = Objects.requireNonNull(coordinator);
         controls = new KothPvpCrystalSettings(settings);
         controls.initialize();
-        module = new KothPvpCrystalModule(MinecraftClient.getInstance(), this, System::currentTimeMillis);
+        module = new KothPvpCrystalModule(MinecraftClient.getInstance(), this, () -> ticks);
     }
 
     public void tick19() {
         interacted = false; // Renderer2D.TickEvent19 resets before AutoCrystal consumes its queue.
+        ticks++;
         synchronize(); module.tick19();
     }
     public KothPvpCrystalModule.Movement movementPre(float yaw, float pitch) {
         synchronize(); return module.movementPre(yaw, pitch);
     }
+    public void takeOver(BlockPos base, boolean now) { synchronize(); module.takeOver(base, now); }
     public void movementPost() { module.movementPost(); }
     public boolean cancelVanillaUse() { return module.cancelVanillaUse(); }
     private void synchronize() {

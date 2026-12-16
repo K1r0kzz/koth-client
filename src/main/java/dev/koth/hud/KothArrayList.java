@@ -361,7 +361,7 @@ public final class KothArrayList implements AutoCloseable {
         }
         if (client.player == null || client.currentScreen != null && !(client.currentScreen instanceof ChatScreen)) return;
         boolean chat = client.currentScreen instanceof ChatScreen;
-        if (paint == null) paint = new KothPaint(client.getTextureManager(), 3);
+        if (paint == null) paint = new KothPaint(client.getTextureManager(), 3).atlased();
         // DM Sans by default: geometric and round, like the classic lists. Inter matches the rest of the client.
         String fontName = choice("Font", "DM Sans");
         if (type == null || !fontName.equals(typeFont)) {
@@ -373,6 +373,10 @@ public final class KothArrayList implements AutoCloseable {
         }
         paint.beginFrame();
         type.beginFrame();
+        if (dev.koth.hud.pill.PillHud.enabled()) {
+            renderPills(graphics, client, chat);
+            return;
+        }
 
         long now = System.nanoTime();
         float dt = lastFrame == 0 ? 1 : Math.min(.1f, (now - lastFrame) / 1e9f);
@@ -553,6 +557,45 @@ public final class KothArrayList implements AutoCloseable {
         }
     }
 
+    private KothTypography pillType;
+
+    /** Pill style: one pill per module, right-aligned to the list's anchor; only the place and the scale are yours. */
+    private void renderPills(DrawContext graphics, MinecraftClient client, boolean chat) {
+        if (pillType == null) pillType = new KothTypography(client.getTextureManager(), 3).atlased();
+        pillType.beginFrame();
+        List<String> names = dev.koth.hud.pill.PillModuleList.sample();
+        float scale = (float)number("Scale", 1, .5, 2) * dev.koth.ui.KothUiScale.gui();
+        float screenW = graphics.getScaledWindowWidth(), screenH = graphics.getScaledWindowHeight();
+        float fracX = (float)number("Anchor X", 1, 0, 1), fracY = (float)number("Anchor Y", 0, 0, 1);
+        List<String> measured = names.isEmpty() ? dev.koth.hud.pill.PillModuleList.preview().subList(0, 1) : names;
+        boxW = dev.koth.hud.pill.PillModuleList.width(pillType, measured) * scale;
+        boxH = dev.koth.hud.pill.PillModuleList.height(measured) * scale;
+        if (!grabbed) {
+            boxX = fracX >= .5f ? fracX * screenW - boxW : fracX * screenW;
+            boxY = fracY >= .5f ? fracY * screenH - boxH : fracY * screenH;
+        }
+        boxShown = true;
+        hovered = chat && (grabbed || inside(mouseX, mouseY));
+        graphics.createNewRootLayer();
+        var pose = graphics.getMatrices();
+        pose.pushMatrix();
+        try {
+            pose.translate(boxX + boxW, boxY);
+            pose.scale(scale, scale);
+            dev.koth.hud.pill.PillModuleList.draw(graphics, paint, pillType, dev.koth.hud.pill.PillHud.VIOLET, 0, names);
+        } finally {
+            pose.popMatrix();
+        }
+        if (hovered) {
+            int x = Math.round(boxX), y = Math.round(boxY), r = Math.round(boxX + boxW), b = Math.round(boxY + boxH);
+            int frame = alpha(0xFFFFFFFF, grabbed ? .7f : .45f);
+            graphics.fill(x, y, r, y + 1, frame);
+            graphics.fill(x, b - 1, r, b, frame);
+            graphics.fill(x, y, x + 1, b, frame);
+            graphics.fill(r - 1, y, r, b, frame);
+        }
+    }
+
     /**
      * Staircase outline: between two neighbouring names a 1-pixel step joins their inner edges, and the end of the
      * list away from the screen edge is closed across the last name.
@@ -598,5 +641,6 @@ public final class KothArrayList implements AutoCloseable {
     public void close() {
         if (paint != null) paint.close();
         if (type != null) type.close();
+        if (pillType != null) pillType.close();
     }
 }

@@ -53,8 +53,40 @@ public final class KothDashboard extends DashboardHudEditor {
     /** Close plays a short fade/slide out first (180 ms); a second close request closes at once. */
     @Override public void close() {
         if (settings.preferences.motion && closingStarted == 0) { closingStarted = System.nanoTime(); return; }
-        client.setScreen(parentScreen);
+        finishClose();
     }
+
+    /** Shown as the World GUI panel (DashboardHologram) instead of as a screen. */
+    private boolean hologram;
+
+    public void markHologram() { hologram = true; }
+
+    private void finishClose() {
+        if (hologram) dev.koth.ui.world.DashboardHologram.closed(this);
+        else client.setScreen(parentScreen);
+    }
+
+    /** The World GUI sends keys here only while the dashboard waits for text or a key. */
+    public boolean wantsKeyboard() {
+        return edit != null || keyCapture != null || quickSwitch;
+    }
+
+    /** Whether a World GUI click at this point (GUI-scaled) belongs to the dashboard rather than the game. */
+    public boolean hologramOwns(double x, double y) {
+        if (popup != null || quickSwitch || shortcutSheet || keyCapture != null || hudFullscreen || colorPicker != null) return true;
+        Box frame = dashboardFrame;
+        if (frame == null) return false;
+        double ux = x / unitX, uy = y / unitY;
+        return ux >= frame.x - 6 && ux <= frame.right() + 6 && uy >= frame.y - 6 && uy <= frame.bottom() + 6;
+    }
+    /** The dashboard window's edges as fractions of the picture (left, top, right, bottom), or null before it is drawn. */
+    public float[] hologramFrame() {
+        Box frame = dashboardFrame;
+        if (frame == null || screenWidth <= 0 || screenHeight <= 0) return null;
+        return new float[] {(float)frame.x / screenWidth, (float)frame.y / screenHeight,
+            (float)frame.right() / screenWidth, (float)frame.bottom() / screenHeight};
+    }
+
     private long closingStarted;
     /** Set when the view or category changes: the content area fades in over it. */
     private long contentChanged;
@@ -102,14 +134,14 @@ public final class KothDashboard extends DashboardHudEditor {
         mouseY = (int)(y / unitY);
         applyThemeLook(dev.koth.ui.theme.KothThemeEngine.DASHBOARD, settings.preferences.dashboardTheme, settings.accent(),
             0xFF19141D, 0xFF70465C, 0xFF564355);
-        if (closingStarted != 0 && frameTime - closingStarted >= CLOSE_MS * 1_000_000.0) { client.setScreen(parentScreen); return; }
+        if (closingStarted != 0 && frameTime - closingStarted >= CLOSE_MS * 1_000_000.0) { finishClose(); return; }
         float visibility = windowVisibility();
         var pose = g.getMatrices();
         pose.pushMatrix();
         try {
             pose.scale(unitX, unitY);
             // Dim the world behind the window, then let the window rise into place.
-            if (visibility > 0.01f) fill(0, 0, screenWidth, screenHeight, alpha(0xFF000000, .30f * visibility));
+            if (visibility > 0.01f && !hologram) fill(0, 0, screenWidth, screenHeight, alpha(0xFF000000, .30f * visibility));
             if (visibility < 1) pose.translate(0, (float)(18 * (1 - visibility)));
             hudStage = null;
             frameHoveredWarning = null;
@@ -345,7 +377,7 @@ public final class KothDashboard extends DashboardHudEditor {
         // Same obsidian material as the rest of the window; only a hairline separates the sidebar.
         fill(side.right() - 1, side.y + 10, 1, side.h - 20, HAIRLINE);
         boolean editing = profileEditing != null;
-        int contentHeight = 76 + VIEWS.size() * 33 + 42 + (catalog.categories().size() + 1) * 30 + 12 + 104 + (editing ? 40 : 0);
+        int contentHeight = 76 + VIEWS.size() * 30 + 40 + (catalog.categories().size() + 1) * 28 + 12 + 104 + (editing ? 40 : 0);
         int maxScroll = Math.max(0, contentHeight - side.h);
         railScroll = Math.clamp(railScroll, 0, maxScroll);
         if (maxScroll > 0) scrollers.add(new Scroll(side, amount -> railScroll = Math.clamp(railScroll + amount, 0, maxScroll)));
@@ -365,21 +397,21 @@ public final class KothDashboard extends DashboardHudEditor {
         int cursor = top + 76;
         for (int i = 0; i < VIEWS.size(); i++) {
             String target = VIEWS.get(i);
-            rails.add(new Rail(new Box(x, cursor, width, 30), target, i, view.equals(target), "", () -> openView(target)));
-            cursor += 33;
+            rails.add(new Rail(new Box(x, cursor, width, 28), target, i, view.equals(target), "", () -> openView(target)));
+            cursor += 30;
         }
         int categoriesTop = cursor;
-        cursor += 42;
-        rails.add(new Rail(new Box(x, cursor, width, 28), "All", 0, view.equals("Modules") && category.equals("All modules"),
+        cursor += 40;
+        rails.add(new Rail(new Box(x, cursor, width, 26), "All", 0, view.equals("Modules") && category.equals("All modules"),
             catalog.modules().stream().filter(item -> enabled(item.name())).count() + "/" + catalog.modules().size(),
             () -> selectCategory("All modules")));
-        cursor += 30;
+        cursor += 28;
         for (String name : catalog.categories()) {
             long count = catalog.modules().stream().filter(item -> item.category().equals(name)).count();
             long on = catalog.modules().stream().filter(item -> item.category().equals(name) && enabled(item.name())).count();
-            rails.add(new Rail(new Box(x, cursor, width, 28), name, 8, view.equals("Modules") && category.equals(name),
+            rails.add(new Rail(new Box(x, cursor, width, 26), name, 8, view.equals("Modules") && category.equals(name),
                 on + "/" + count, () -> selectCategory(name)));
-            cursor += 30;
+            cursor += 28;
         }
         Rail chosen = rails.stream().filter(Rail::selected).findFirst().orElse(null);
         if (chosen != null) {
@@ -404,7 +436,9 @@ public final class KothDashboard extends DashboardHudEditor {
             int track = side.h - 14;
             int thumb = Math.max(16, track * side.h / contentHeight);
             int thumbY = side.y + 7 + (track - thumb) * railOffset / maxScroll;
-            plate(new Box(side.right() - 7, thumbY, 4, thumb), 2, 0x55FFFFFF, 0x55FFFFFF, 0);
+            // Quiet until the rail is under the pointer, so it does not read as a stray line.
+            int thumbColor = side.has(mouseX, mouseY) ? 0x55FFFFFF : 0x1AFFFFFF;
+            plate(new Box(side.right() - 7, thumbY, 4, thumb), 2, thumbColor, thumbColor, 0);
         }
         unclip();
         hitClip = outer;
@@ -474,29 +508,10 @@ public final class KothDashboard extends DashboardHudEditor {
      * star dust that twinkles and rises. Cached tiles and flat quads only.
      */
     protected void drawSidebarAmbience(Box side) {
-        // Drifting glow discs and rising dust were decoration; kept only behind the Ambient preference.
-        if (!settings.preferences.motion || !settings.preferences.ambient) return;
-        double t = (frameTime - opened) / 1_000_000_000.0;
-        for (int i = 0; i < 2; i++) {
-            int size = 150 + i * 40;
-            double drift = Math.sin(t * (.22 + i * .09) + i * 2.1);
-            int cx = side.x + side.w / 2 + (int)Math.round(Math.sin(t * .17 + i) * side.w * .18);
-            int cy = side.y + (int)Math.round(side.h * (.45 + .32 * drift));
-            float strength = (float)(.055 + .03 * Math.sin(t * .5 + i * 1.7));
-            paint.fadingPanel(graphics, cx - size / 2, cy - size / 2, size, size, size / 2, accent, 0, Math.round(255 * strength));
-        }
-        int dustTint = mix(0xFFFFFFFF, accent, .3f);
-        for (int i = 0; i < 26; i++) {
-            double r1 = fract(Math.sin(i * 17.13) * 43758.5453), r2 = fract(Math.sin(i * 51.77) * 12345.678);
-            double r3 = fract(Math.sin(i * 7.91) * 24634.6345);
-            double rise = (t * (6 + 10 * r3) + r2 * side.h) % side.h;
-            int px = side.x + 6 + (int)Math.round(r1 * (side.w - 12) + Math.sin(t * .8 + i) * 4);
-            int py = side.bottom() - (int)Math.round(rise);
-            double edge = Math.min(1, Math.min(rise, side.h - rise) / 40);
-            float a = (float)(edge * (.25 + .35 * (.5 + .5 * Math.sin(t * (1.5 + 2 * r1) + i * 2.3))));
-            int size = r3 > .75 ? 2 : 1;
-            fill(px, py, size, size, alpha(dustTint, a));
-        }
+        // One still wash of the accent from the top of the rail. The drifting glow discs and 1 px rising dust
+        // that used to live here read as a stain and dead pixels over the menu, so they are gone.
+        if (!settings.preferences.ambient) return;
+        gradient(side.x, side.y, side.w - 1, Math.min(side.h, 220), alpha(accent, .07f), alpha(accent, 0));
     }
 
     private static double fract(double value) { return value - Math.floor(value); }
@@ -548,7 +563,7 @@ public final class KothDashboard extends DashboardHudEditor {
         if (lift > .01f) paint.fadingPanel(graphics, box.x, box.y, box.w, box.h, 8, 0x14FFFFFF, 0x10FFFFFF, Math.round(255 * lift));
         int shift = Math.round(2 * lift);
         int iconColor = selected ? accent : mix(MUTED, INK, lift);
-        if (icon == 8) drawModuleIcon(categoryIcon(label), box.x + 8 + shift, box.y + 7, 15);
+        if (icon == 8) drawModuleIcon(categoryIcon(label), box.x + 8 + shift, box.y + (box.h - 15) / 2, 15);
         else {
             String glyph = switch (icon) {
                 case 0 -> "▦"; case 1 -> "▱"; case 2 -> "♧"; case 3 -> "⌨"; case 4 -> "◫";
@@ -677,8 +692,14 @@ public final class KothDashboard extends DashboardHudEditor {
         int dropW = Math.min(104, bar.w / 6);
         int dropX = quickX - dropW - 8;
         Box switchGui = new Box(dropX, bar.y + 10, dropW, 32);
-        button(switchGui, "Switch GUI  ▾", false, () -> showPopup(switchGui, List.of("Dropdown", "Orbit"), chosen -> {
-            if (chosen.equals("Orbit")) dev.koth.client.KothClient.openOrbit(parentScreen);
+        // In game the Dashboard can also live in the world (World GUI); the menu switches between the two.
+        String place = dev.koth.KothEdition.PVP ? null : hologram ? "On screen" : client.world != null ? "In the world" : null;
+        List<String> styles = place == null ? List.of("PvP", "Dropdown", "Orbit") : List.of("PvP", "Dropdown", "Orbit", place);
+        button(switchGui, "Switch GUI  ▾", false, () -> showPopup(switchGui, styles, chosen -> {
+            if (chosen.equals("On screen")) dev.koth.ui.world.DashboardHologram.switchToScreen(settings);
+            else if (chosen.equals("In the world")) dev.koth.ui.world.DashboardHologram.switchToWorld(settings);
+            else if (chosen.equals("Orbit")) dev.koth.client.KothClient.openOrbit(parentScreen);
+            else if (chosen.equals("PvP")) dev.koth.client.KothClient.openPvp(parentScreen);
             else dev.koth.client.KothClient.openDropdown(parentScreen);
         }));
         quickX = dropX;
@@ -1279,7 +1300,7 @@ public final class KothDashboard extends DashboardHudEditor {
             KothUiSounds.hover();
             return true;
         }
-        boolean control = (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0;
+        boolean control = (event.modifiers() & dev.koth.render.KothPlatform.SHORTCUT) != 0;
         boolean shift = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
         if (!control && !quickSwitch && colorPicker == null && nudgeHud(key, shift)) return true;
         if (control && edit == null && !quickSwitch && colorPicker == null
@@ -1291,7 +1312,7 @@ public final class KothDashboard extends DashboardHudEditor {
             undoLast();
             return true;
         }
-        if ((event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0 && key == settings.preferences.quickKey.charAt(0)) {
+        if ((event.modifiers() & dev.koth.render.KothPlatform.SHORTCUT) != 0 && key == settings.preferences.quickKey.charAt(0)) {
             openSwitch();
             return true;
         }
@@ -1363,9 +1384,9 @@ public final class KothDashboard extends DashboardHudEditor {
             edit.set(edit.text.substring(0, edit.text.offsetByCodePoints(edit.text.length(), -1)));
         } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
             edit.accept.run();
-        } else if ((event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0 && key == GLFW.GLFW_KEY_A) {
+        } else if ((event.modifiers() & dev.koth.render.KothPlatform.SHORTCUT) != 0 && key == GLFW.GLFW_KEY_A) {
             edit.set("");
-        } else if ((event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0 && key == GLFW.GLFW_KEY_V) {
+        } else if ((event.modifiers() & dev.koth.render.KothPlatform.SHORTCUT) != 0 && key == GLFW.GLFW_KEY_V) {
             String pasted = client.keyboard.getClipboard().replace('\r', ' ').replace('\n', ' ');
             int available = Math.max(0, edit.limit - edit.text.length());
             edit.set(edit.text + pasted.substring(0, Math.min(available, pasted.length())));

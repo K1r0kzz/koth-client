@@ -144,7 +144,7 @@ public final class KothWaypoints {
     private static final java.util.Set<String> BROKEN_ICONS = new java.util.HashSet<>();
     private static volatile boolean choosing;
 
-    private static Path iconFolder() { return FabricLoader.getInstance().getConfigDir().resolve("koth-waypoint-icons"); }
+    private static Path iconFolder() { return dev.koth.KothEdition.configDir().resolve("koth-waypoint-icons"); }
 
     /** Opens a picture picker; the chosen image is copied (fitted into 64x64) and shown on the waypoint's label. */
     public static void chooseIcon(Point point) {
@@ -355,7 +355,7 @@ public final class KothWaypoints {
 
     // ---- storage ----------------------------------------------------------------------------
 
-    private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("koth-waypoints.json"); }
+    private static Path file() { return dev.koth.KothEdition.configDir().resolve("koth-waypoints.json"); }
 
     private static void load() {
         if (loaded) return;
@@ -380,7 +380,8 @@ public final class KothWaypoints {
     /** One time: brings over the engine's waypoints (no server or dimension stored, so Overworld on every server). */
     private static void importEngine() {
         for (String folder : new String[] {"kothclient", "kothengine"}) {
-            Path modules = FabricLoader.getInstance().getConfigDir().resolve(folder).resolve("modules.json");
+            // The engines write their modules.json in Fabric's own config folder, in both editions.
+            Path modules = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve(folder).resolve("modules.json");
             if (!Files.exists(modules)) continue;
             try {
                 JsonElement root = JsonParser.parseString(Files.readString(modules, StandardCharsets.UTF_8));

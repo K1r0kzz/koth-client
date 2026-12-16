@@ -1,6 +1,7 @@
 package dev.koth.mixin;
 
 import dev.koth.module.combat.HitCrystalBind;
+import dev.koth.module.combat.KothPvpCrystalEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
@@ -37,8 +38,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *   <li>With Crystal on anything but None, the engine's own place and break steps run after the swap: it has them, but
  *       stopped before. The crystal is placed in the tick of the swap and hit as soon as it appears. Fresh
  *       obsidian leaves the crosshair on its side, below the crystal: Silent Rotations covers that.</li>
+ *   <li>While Held places and hits again for as long as the key is down, two ticks a crystal: a hit crystal leaves the
+ *       client at once. A crystal that never shows up is placed again after the ping, and looking at other obsidian
+ *       moves the sequence there.</li>
+ *   <li>Fast Place runs the sequence from the key event and goes on from the obsidian to the crystal in the same tick. The
+ *       hotbar still draws the obsidian slot for a moment ({@link HitCrystalBind#shownSlot}).</li>
+ *   <li>With Crystal on None, Auto Crystal goes on from the swap if it is on: its first crystal does not wait for its delay.</li>
  * </ul>
- * Still one click per tick.
+ * Without Fast Place, still one click per tick.
  */
 @Pseudo
 @Mixin(targets = "dev.koth.engine.categories.combat.AutoHitCrystalV2", remap = false)
@@ -62,6 +69,14 @@ abstract class HitCrystalV2SpeedMixin {
     @Shadow protected abstract boolean useItem(Item item, BlockHitResult hit);
 
     @Unique private boolean koth$inner;
+    /** The tick of an obsidian click that Fast Place goes on from. */
+    @Unique private int koth$fastAge = Integer.MIN_VALUE;
+
+    /** Auto Crystal reports every click packet as someone's action, the sequence's own obsidian too. */
+    @Inject(method = "anotherActionThisTick()Z", at = @At("HEAD"), cancellable = true, require = 0)
+    private void koth$ownClick(CallbackInfoReturnable<Boolean> callback) {
+        if (MinecraftClient.getInstance().player.age == koth$fastAge) callback.setReturnValue(false);
+    }
 
     @Inject(method = "onEnable()V", at = @At("HEAD"), require = 0)
     private void koth$startNow(CallbackInfo callback) {
@@ -119,8 +134,42 @@ abstract class HitCrystalV2SpeedMixin {
         callback.setReturnValue(Float.NaN);
         try {
             HitCrystalBind.refreshAim();
+            long now = System.currentTimeMillis();
+            boolean held = HitCrystalBind.held();
+            if (held) sequenceStart = now;
+            if (HitCrystalBind.takePress()) {
+                BlockHitResult aimed = HitCrystalBind.aimedBlock();
+                sequenceStart = now;
+                if (stage >= 3 && placedBase != null && aimed != null && !placedBase.equals(aimed.getBlockPos())) {
+                    // Pressed again on another spot: start over there.
+                    stage = 0;
+                    placedBase = null;
+                } else {
+                    HitCrystalBind.owe(true);
+                }
+            }
+            if (HitCrystalBind.whileHeld() && !held
+                && (stage == 5 && !HitCrystalBind.repeats() || stage <= 1 && now - sequenceStart > 500)) {
+                boolean placed = stage == 5;
+                HitCrystalBind.stop(this);
+                if (placed) HitCrystalBind.finished();
+                return;
+            }
+            if (held && (stage == 3 || stage == 5)) {
+                BlockPos other = HitCrystalBind.aimedBase();
+                if (other != null) placedBase = other;
+            }
+            if (HitCrystalBind.whileHeld() && (stage == 3 || stage == 5) && HitCrystalBind.breaks() && HitCrystalBind.crystalOn(placedBase) != null) {
+                // There is a crystal on it already: hit that one.
+                advance(stage + 1);
+                if (stage == 6) HitCrystalBind.owe(false);
+            }
+            if ((stage == 4 || stage == 6) && now - actionTime > HitCrystalBind.patience() && now - sequenceStart < 1500
+                && HitCrystalBind.crystalOn(placedBase) == null && HitCrystalBind.crystalFits(placedBase)) {
+                stage--;
+            }
             if (stage == 0 && HitCrystalBind.entityInTheWay() && System.currentTimeMillis() - sequenceStart < 500) return;
-            if (stage >= 3 && System.currentTimeMillis() - actionTime > 1500) {
+            if (stage >= 3 && !held && System.currentTimeMillis() - actionTime > 1500) {
                 // The crystal was refused, or the view moved away.
                 HitCrystalBind.stop(this);
                 return;
@@ -131,13 +180,19 @@ abstract class HitCrystalV2SpeedMixin {
                 stage = 2;
             }
             boolean swapped = true;
+            int obsidianSlot = -1;
+            BlockPos handedOver = null;
             while (swapped) {
                 int before = stage;
+                BlockPos base = placedBase;
                 if (before == 3 || before == 5) {
                     if (!HitCrystalBind.crystalFits(placedBase) || hasDeathDrops(placedBase.up())) break;
                     if (HitCrystalBind.onBedrock()) {
                         // The engine's own place step only takes obsidian.
-                        if (koth$mayClick(before == 5) && useItem(Items.END_CRYSTAL, HitCrystalBind.aimedBlock())) advance(before + 1);
+                        if (koth$mayClick(before == 5) && useItem(Items.END_CRYSTAL, HitCrystalBind.aimedBlock())) {
+                            advance(before + 1);
+                            if (stage == 6) HitCrystalBind.owe(false);
+                        }
                         break;
                     }
                 }
@@ -147,14 +202,29 @@ abstract class HitCrystalV2SpeedMixin {
                 } else {
                     onMovementEvent(silent);
                 }
+                if (before == 2 && stage == 0 && !HitCrystalBind.usesCrystal() && HitCrystalBind.holdingCrystal()) handedOver = base;
                 swapped = before == 0 && stage != 0 || before == 2 && stage == 3;
+                if (before == 2 && obsidianSlot >= 0 && HitCrystalBind.holdingCrystal()) HitCrystalBind.passedThrough(obsidianSlot);
+                if (before == 1 && stage == 2) HitCrystalBind.placed(placedBase);
+                if (before == 2 && HitCrystalBind.holdingCrystal()) HitCrystalBind.mark("swap");
+                if (before == 1 && stage == 2 && rolledDelay < 0 && HitCrystalBind.fastPlace()) {
+                    // Straight on to the crystal. The new block is what the crosshair is on now.
+                    obsidianSlot = MinecraftClient.getInstance().player.getInventory().getSelectedSlot();
+                    koth$fastAge = lastActionAge;
+                    lastActionAge = Integer.MIN_VALUE;
+                    HitCrystalBind.refreshAim();
+                    swapped = true;
+                }
                 if (swapped) rolledDelay = -1;
+                if (before == 5 && stage == 6) HitCrystalBind.owe(false);
                 if (before >= 4 && stage == 0) HitCrystalBind.finished();
             }
-            if (stage == 4 || stage == 6) HitCrystalBind.aimAt(placedBase);
+            if ((stage == 4 || stage == 6) && !HitCrystalBind.betweenTicks()) HitCrystalBind.aimAt(placedBase);
             if (stage == 0 && !hadCrystal && HitCrystalBind.holdingCrystal()) HitCrystalBind.crystalInHand();
+            if (handedOver != null) KothPvpCrystalEvents.takeOver(handedOver, HitCrystalBind.fastPlace());
         } finally {
             koth$inner = false;
+            HitCrystalBind.waiting(((dev.koth.engine.core.Module) (Object) this).isEnabled() && stage <= 1);
         }
     }
 

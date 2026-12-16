@@ -513,7 +513,7 @@ public final class KothTitleScreen extends Screen {
         // ---- footer
         float fa = intro(12);
         italic(g, "KOTH Client", 10, height - 16, 8, alpha(INK, fa * .55f), true);
-        type.draw(g, "alpha", 10 + italicWidth("KOTH Client", 8, true) + 4, height - 16, 8, alpha(accent, fa * .75f), false);
+        type.draw(g, dev.koth.KothEdition.versionName(), 10 + italicWidth("KOTH Client", 8, true) + 4, height - 16, 8, alpha(accent, fa * .75f), false);
         String classic = "Classic menu";
         int clw = type.width(classic, 8, false);
         boolean overClassic = mouseX >= width - 10 - clw && mouseX < width - 10 && mouseY >= height - 18 && mouseY < height - 6;
@@ -883,7 +883,7 @@ public final class KothTitleScreen extends Screen {
         paint.fadingPanel(g, x, y, w, h, 9, 0xD80E0A16, alpha(accent, .35f), Math.round(255 * a));
         paint.fadingPanel(g, x + 10, y + 10, 4, 4, 2, accent, 0, Math.round(255 * a * (.6f + .4f * (float)Math.sin(nowNs / 1e9 * 3))));
         type.draw(g, changelogTitle, x + 20, y + 7, 10, alpha(INK, a), true);
-        italic(g, "v" + changelogVersion, x + 20, y + 19, 7, alpha(mix(accent, INK, .3f), a), false);
+        italic(g, dev.koth.KothEdition.versionName(), x + 20, y + 19, 7, alpha(mix(accent, INK, .3f), a), false);
         for (int i = 0; i < changelog.size(); i++) {
             float li = intro(13 + i) * (1 - out);
             int ly = y + 34 + i * lineH;

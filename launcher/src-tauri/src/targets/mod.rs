@@ -224,13 +224,25 @@ pub async fn prepare(
     std::fs::create_dir_all(&resolved.mods_dir).map_err(|e| LauncherError::io(resolved.mods_dir.display(), e))
 }
 
-pub fn play(env: &Env, resolved: &Resolved) -> Result<()> {
+/// Start the game through the player's launcher. `Some(hint)` means only the launcher could be
+/// opened, and says what is left for the player to do there.
+pub fn play(env: &Env, resolved: &Resolved) -> Result<Option<String>> {
     match resolved.id {
-        TargetId::Official => official::play(env),
-        TargetId::Prism => prism::play(env),
-        TargetId::Modrinth => modrinth::play(env),
+        TargetId::Official => official::play(env).map(|()| None),
+        TargetId::Prism => prism::play(env).map(|()| None),
+        TargetId::Modrinth => modrinth::play(env, resolved.profile.as_deref()),
         TargetId::Lunar => lunar::play(env),
     }
+}
+
+/// Percent-encode one URL path segment. `:` stays, as in the ids Modrinth puts in its own shortcuts.
+pub fn url_segment(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b':' => char::from(b).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
 }
 
 pub fn first_existing(candidates: impl IntoIterator<Item = PathBuf>) -> Option<PathBuf> {

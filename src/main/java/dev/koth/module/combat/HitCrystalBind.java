@@ -1,14 +1,18 @@
 package dev.koth.module.combat;
 
 import com.google.gson.JsonPrimitive;
+import dev.koth.engine.categories.combat.AutoHitCrystalV2;
+import dev.koth.engine.utils.DirExtractionUtils;
 import dev.koth.mixin.ItemUseCooldownAccessor;
 import dev.koth.module.KothRuntimeModules;
 import dev.koth.module.mace.EngineRotations;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.Window;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.decoration.EndCrystalEntity;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.hit.BlockHitResult;
@@ -40,10 +44,22 @@ public final class HitCrystalBind {
     private static final int MOUSE = 1000, RIGHT_MOUSE = 1001;
 
     private static boolean failed, tapped;
+    /** While Held: the key is down now, a press that came while the sequence was running, and a round it still owes. */
+    private static boolean down, pressedAgain, owed;
+    /** Autotest only: as if the key was held. */
+    public static boolean testDown;
+    private static boolean betweenTicks, waiting;
+    private static final StringBuilder steps = new StringBuilder();
+    private static long pressNanos;
+    private static BlockPos loggedBase;
+    private static final long SHOW_PASSED_NANOS = 120_000_000L;
+    private static int passedSlot = -1, passedTo = -1;
+    private static long passedUntil;
+    private static int passedFrames;
     private static int boundKey = -1;
     private static Object module;
     private static Map<Object, Boolean> keyDown;
-    private static Object crystalMode, silentSetting;
+    private static Object crystalMode, silentSetting, fastSetting;
     private static Method modeOption, setEnabled, silentOn;
     private static float aimYaw, aimPitch;
     private static int aimedAge = Integer.MIN_VALUE;
@@ -53,7 +69,99 @@ public final class HitCrystalBind {
 
     /** Every key press, so a tap that starts and ends between two ticks still counts, as it does for vanilla keys. */
     public static void key(int key, int action) {
-        if (action == GLFW.GLFW_PRESS && key >= 0 && key == boundKey && MinecraftClient.getInstance().currentScreen == null) tapped = true;
+        if (action == GLFW.GLFW_PRESS && key >= 0 && key == boundKey && MinecraftClient.getInstance().currentScreen == null) {
+            tapped = true;
+            if (fastPlace()) pressNow();
+        }
+    }
+
+    /**
+     * Fast Place: the sequence starts inside the key event, up to a tick before the next tick would read the key. The server
+     * gets the same packets in the same order as from a click at the start of that tick.
+     */
+    private static void pressNow() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (module == null || failed || client.player == null || client.world == null || !client.isOnThread() || client.isPaused()
+            || DirExtractionUtils.isFlag()) return;
+        tickHead();
+        runNow();
+    }
+
+    /** The sequence waits for a block under the crosshair: look every frame, not every tick. */
+    public static void frame() {
+        if (waiting && !failed && fastPlace() && canClick() && !DirExtractionUtils.isFlag()) runNow();
+    }
+
+    public static void waiting(boolean value) {
+        waiting = value;
+    }
+
+    /** One log line per press, with the milliseconds since the key of every step, to see where the time goes. */
+    public static void mark(String step) {
+        if (pressNanos != 0) steps.append(", ").append(step).append(" +").append((System.nanoTime() - pressNanos) / 1_000_000).append(" ms");
+    }
+
+    public static void placed(BlockPos base) {
+        loggedBase = base;
+        mark("obsidian");
+    }
+
+    private static void startLog() {
+        endLog();
+        pressNanos = System.nanoTime();
+    }
+
+    private static void endLog() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (pressNanos != 0 && client.world != null && client.player != null) {
+            var entry = client.getNetworkHandler() == null ? null : client.getNetworkHandler().getPlayerListEntry(client.player.getUuid());
+            LOG.info("Hit crystal{}; obsidian slot drawn in {} frames, ping {}, block now {}", steps.isEmpty() ? ": nothing placed" : steps, passedFrames, entry == null ? -1 : entry.getLatency(),
+                loggedBase == null ? "-" : client.world.getBlockState(loggedBase).getBlock());
+        }
+        pressNanos = 0;
+        loggedBase = null;
+        passedFrames = 0;
+        steps.setLength(0);
+    }
+
+    private static void runNow() {
+        if (!(module instanceof AutoHitCrystalV2 sequence) || !sequence.isEnabled()) return;
+        betweenTicks = true;
+        try {
+            sequence.onMovementEvent(true);
+        } finally {
+            betweenTicks = false;
+        }
+    }
+
+    /** True while the sequence runs from the key event. The silent aim waits for the tick, which sends it. */
+    public static boolean betweenTicks() {
+        return betweenTicks;
+    }
+
+    /** Obsidian and crystal in the same tick, from the moment of the press. */
+    public static boolean fastPlace() {
+        try {
+            return fastSetting != null && (boolean) silentOn.invoke(fastSetting);
+        } catch (ReflectiveOperationException error) {
+            return false;
+        }
+    }
+
+    /** The hotbar went through a slot too fast for any frame to show it: draw it there for a moment. Only the drawing waits. */
+    public static void passedThrough(int slot) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null) return;
+        passedSlot = slot;
+        passedTo = client.player.getInventory().getSelectedSlot();
+        passedUntil = System.nanoTime() + SHOW_PASSED_NANOS;
+    }
+
+    /** The slot every hotbar draws as selected. */
+    public static int shownSlot(int selected) {
+        if (passedSlot < 0 || selected != passedTo || System.nanoTime() - passedUntil >= 0) return selected;
+        passedFrames++;
+        return passedSlot;
     }
 
     public static void mouse(int button, int action) {
@@ -63,14 +171,28 @@ public final class HitCrystalBind {
     public static void tickHead() {
         boolean tap = tapped;
         tapped = false;
+        if (pressNanos != 0 && System.nanoTime() - pressNanos > 2_000_000_000L) endLog();
         if (failed) return;
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.currentScreen != null) return;
+        if (client.player == null || client.currentScreen != null) {
+            down = false;
+            return;
+        }
         try {
             if (module == null && !connect()) return;
             boundKey = (int) bindKey.invoke(module);
+            boolean real = boundKey >= 0 && (boolean) pressed.invoke(null, client.getWindow(), boundKey);
+            down = real || testDown;
             if (boundKey < 0) return;
-            if (!tap && (keyDown.getOrDefault(module, false) || !(boolean) pressed.invoke(null, client.getWindow(), boundKey))) return;
+            if (!tap && (keyDown.getOrDefault(module, false) || !real)) return;
+            if (whileHeld() && (boolean) enabled.invoke(module)) {
+                // A second press means "again", not "stop": tapping fast must not cancel the crystal on its way.
+                keyDown.put(module, true);
+                pressedAgain = true;
+                return;
+            }
+            pressedAgain = owed = false;
+            startLog();
             // The engine opens a warning first for some modules: leave that to it.
             if (!(boolean) enabled.invoke(module) && (boolean) needsConfirm.invoke(null, module) && !(boolean) confirmed.invoke(null, module)) return;
             keyDown.put(module, true);
@@ -132,6 +254,9 @@ public final class HitCrystalBind {
             silentSetting = booleanType.getConstructor(String.class, String.class, boolean.class)
                 .newInstance("Silent Rotations", "Aim at the crystal without moving your camera when it is not under your crosshair.", true);
             add.invoke(hitCrystal, silentSetting);
+            fastSetting = booleanType.getConstructor(String.class, String.class, boolean.class)
+                .newInstance("Fast Place", "Obsidian and crystal go down the moment you press the key, both in one tick. Off: one click per tick, like vanilla.", true);
+            add.invoke(hitCrystal, fastSetting);
         } catch (ReflectiveOperationException | RuntimeException error) {
             LOG.warn("Auto Hit Crystal V2 only swaps to the crystal", error);
         }
@@ -144,6 +269,65 @@ public final class HitCrystalBind {
         } catch (ReflectiveOperationException error) {
             return false;
         }
+    }
+
+    public static boolean whileHeld() {
+        try {
+            return crystalMode != null && "While Held".equals(modeOption.invoke(crystalMode));
+        } catch (ReflectiveOperationException error) {
+            return false;
+        }
+    }
+
+    /** While Held, with the key down. */
+    public static boolean held() {
+        return down && whileHeld();
+    }
+
+    /** After a hit: another crystal, because the key is down or was pressed again. */
+    public static boolean repeats() {
+        return down || owed;
+    }
+
+    /** A press that came while the sequence was running (once). */
+    public static boolean takePress() {
+        boolean taken = pressedAgain;
+        pressedAgain = false;
+        return taken;
+    }
+
+    public static void owe(boolean round) {
+        owed = round;
+    }
+
+    /**
+     * The crystal was hit: it leaves this client now, not when the server's answer comes back, so the next one can be placed
+     * on the following tick at any ping. Not under Weakness, where the hit may do nothing.
+     */
+    public static void hit(EndCrystalEntity crystal) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world == null || client.player == null || crystal.isRemoved() || !breaks()) return;
+        client.world.removeEntity(crystal.getId(), Entity.RemovalReason.KILLED);
+    }
+
+    public static boolean breaks() {
+        return !MinecraftClient.getInstance().player.hasStatusEffect(StatusEffects.WEAKNESS);
+    }
+
+    /** How long a placed crystal may take to show up before it counts as refused or already blown up: the ping and some ticks. */
+    public static long patience() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        var entry = client.getNetworkHandler() == null || client.player == null ? null : client.getNetworkHandler().getPlayerListEntry(client.player.getUuid());
+        return Math.clamp((entry == null ? 0 : entry.getLatency()) + 150L, 200L, 600L);
+    }
+
+    /** The block under the crosshair can hold a crystal as it is. */
+    public static BlockPos aimedBase() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        BlockHitResult hit = aimedBlock();
+        if (hit == null || client.world == null) return null;
+        var state = client.world.getBlockState(hit.getBlockPos());
+        return state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.BEDROCK) ? hit.getBlockPos().toImmutable() : null;
     }
 
     public static void stop(Object hitCrystal) {
@@ -220,7 +404,7 @@ public final class HitCrystalBind {
         return aimedAge == client.player.age - 1 && hits(crystal.getBoundingBox().contract(0.05), aimYaw, aimPitch);
     }
 
-    private static Box crystalBox(BlockPos base) {
+    static Box crystalBox(BlockPos base) {
         return EntityType.END_CRYSTAL.getDimensions().getBoxAt(Vec3d.ofBottomCenter(base.up()));
     }
 

@@ -7,7 +7,7 @@ in vec4 vertexColor;
 layout (location=0) out vec4 fragColor;
 
 uniform vec4 roundness;
-uniform float outlineThickness = 1.0;
+uniform float outlineThickness;
 
 float sdRoundBox( vec2 p, vec2 b, vec4 r )
 {

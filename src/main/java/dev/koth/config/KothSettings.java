@@ -64,12 +64,13 @@ public final class KothSettings {
     private static final Gson JSON = new com.google.gson.GsonBuilder()
         .registerTypeAdapter(Map.class, (com.google.gson.InstanceCreator<Map<?, ?>>) type -> new LinkedHashMap<>())
         .create();
-    private final Path path = FabricLoader.getInstance().getConfigDir().resolve("koth-client-ui.json");
+    private final Path path = dev.koth.KothEdition.configDir().resolve("koth-client-ui.json");
     public final Preferences preferences = read();
     public final KothNotices notices = new KothNotices(this);
     private String lastSaved;
 
     public KothSettings() {
+        dev.koth.hud.pill.PillHud.load(preferences);
         for (var widget : KothHud.Widget.values()) {
             preferences.hud.computeIfAbsent(widget, KothHud.Widget::defaultPlacement);
         }
@@ -94,6 +95,10 @@ public final class KothSettings {
         public boolean mint = true;
         public int theme = -1;
         public boolean showHud = true;
+        /** HUD look: "Pill" (dark rounded pills) or "Classic". */
+        public String hudStyle = "Pill";
+        /** 1 once the pill layout was applied; the layout used before it is kept in hudLayouts. */
+        public int pillLayoutVersion;
         public int hudOpacity = 88;
         public boolean compactHud;
         public String dashboardTheme = "rose";
@@ -203,8 +208,24 @@ public final class KothSettings {
         public boolean breathingAccent = false;
         /** Where the navigation sits: Left, Right or Top. */
         public String sidebarSide = "Left";
-        /** Preferred ClickGUI style: "Dashboard", "Dropdown" or "Orbit". */
-        public String guiStyle = "Dashboard";
+        /** In game, the Dashboard opens as a panel in the world that you point at with the crosshair. */
+        public boolean worldGui = false;
+        /** Program the app panel showed last (its key opens it again), e.g. "Spotify". */
+        public String worldApp = "";
+        /** Preferred ClickGUI style: "Dashboard", "Dropdown", "Orbit" or "PvP". */
+        public String guiStyle = dev.koth.KothEdition.PVP ? "PvP" : "Dashboard";
+        /** PvP GUI: last page, look (light/dark, accents, gradient, opacity) and motion (open animation, sidebar). */
+        public String pvpPage = "Combat";
+        public boolean pvpLight = false;
+        public int pvpAccent = 0xFFA855F7;
+        public int pvpAccent2 = 0xFFCF2BF4;
+        public boolean pvpGradient = true;
+        public String pvpAnimation = "Fade";
+        public int pvpAnimSpeed = 446;
+        public int pvpOpacity = 59;
+        public int pvpSidebarSpeed = 300;
+        /** PvP GUI font: one of KothTypography.FAMILIES. */
+        public String pvpFont = "Manrope";
         /** Node the Orbit GUI's ring faces when it opens (the last one chosen). */
         public String orbitFocus = "";
         /** Saved state per dropdown column (category or smart column). */
@@ -325,13 +346,34 @@ public final class KothSettings {
     public record Profile(Map<String, ModuleState> modules, String theme, int accent, int customAccent, int opacity,
                    Boolean translucent, Boolean frosted, Boolean ambient, Boolean classicSwitch,
                    Map<KothHud.Widget, KothHud.Placement> hud, Integer hudOpacity, Boolean compactHud,
-                   Map<String, KothModuleBackend.LiveState> runtimeModules, Boolean showHud) {}
+                   Map<String, KothModuleBackend.LiveState> runtimeModules, Boolean showHud, PvpLook pvpLook) {}
+
+    /** How the PvP GUI looks (its Themes page). Null in configs saved before it was part of a config. */
+    public record PvpLook(boolean light, int accent, int accent2, boolean gradient, String animation, int animSpeed,
+                          int opacity, int sidebarSpeed, String font) {
+        static PvpLook of(Preferences from) {
+            return new PvpLook(from.pvpLight, from.pvpAccent, from.pvpAccent2, from.pvpGradient, from.pvpAnimation, from.pvpAnimSpeed,
+                from.pvpOpacity, from.pvpSidebarSpeed, from.pvpFont);
+        }
+        void applyTo(Preferences to) {
+            to.pvpLight = light;
+            to.pvpAccent = accent;
+            to.pvpAccent2 = accent2;
+            to.pvpGradient = gradient;
+            to.pvpAnimation = animation;
+            to.pvpAnimSpeed = animSpeed;
+            to.pvpOpacity = opacity;
+            to.pvpSidebarSpeed = sidebarSpeed;
+            to.pvpFont = font;
+            repairPvpLook(to);
+        }
+    }
 
     public Profile snapshot() {
         var state = preferences;
         var profile = new Profile(state.modules, state.dashboardTheme, state.dashboardAccent, state.customAccent, state.glassOpacity,
             state.translucent, state.frosted, state.ambient, state.classicSwitch, state.hud, state.hudOpacity, state.compactHud,
-            KothRuntimeModules.snapshotRuntime(), state.showHud);
+            KothRuntimeModules.snapshotRuntime(), state.showHud, PvpLook.of(state));
         return JSON.fromJson(JSON.toJson(profile), Profile.class);
     }
 
@@ -348,6 +390,12 @@ public final class KothSettings {
         Map<String, ModuleState> previous = preferences.modules;
         var next = copy.modules == null ? new LinkedHashMap<String, ModuleState>() : new LinkedHashMap<>(copy.modules);
         migrateWings(next);
+        // Modules the PvP edition hides never run in it: a config made elsewhere must not switch them on.
+        for (String hidden : KothRuntimeModules.hiddenModules()) {
+            var state = next.get(hidden);
+            if (state != null) state.enabled = false;
+            if (copy.runtimeModules != null) copy.runtimeModules.remove(hidden);
+        }
         // Favorites are a dashboard preference, not part of a setup.
         previous.forEach((name, state) -> {
             if (state == null) return;
@@ -362,6 +410,10 @@ public final class KothSettings {
                 next.put(name, kept);
             }
         });
+        boolean classicLayout = dev.koth.hud.pill.PillHud.enabled() && (copy.hud == null || !copy.hud.containsKey(KothHud.Widget.ISLAND));
+        var list = next.get(dev.koth.hud.KothArrayList.NAME);
+        var listBefore = previous.get(dev.koth.hud.KothArrayList.NAME);
+        if (classicLayout && list != null && listBefore != null) list.enabled = listBefore.enabled;
         preferences.modules = next;
         KothRuntimeModules.noticeProfileChanges(previous, preferences.modules);
         preferences.dashboardTheme = copy.theme;
@@ -372,12 +424,16 @@ public final class KothSettings {
         if (copy.frosted != null) preferences.frosted = copy.frosted;
         if (copy.ambient != null) preferences.ambient = copy.ambient;
         if (copy.classicSwitch != null) preferences.classicSwitch = copy.classicSwitch;
-        if (copy.hud != null) copy.hud.forEach((widget, placement) -> {
-            if (placement != null) preferences.hud.put(widget, placement);
+        // A config saved before the pill HUD holds places for the classic widgets; they would scramble the pill layout.
+        boolean fits = copy.hud != null && (!dev.koth.hud.pill.PillHud.enabled() || copy.hud.containsKey(KothHud.Widget.ISLAND));
+        if (fits) copy.hud.forEach((widget, placement) -> {
+            if (placement != null && dev.koth.hud.pill.PillHud.fromConfig(widget, copy.hud)) preferences.hud.put(widget, placement);
         });
         if (copy.hudOpacity != null) preferences.hudOpacity = Math.clamp(copy.hudOpacity, 45, 100);
         if (copy.compactHud != null) preferences.compactHud = copy.compactHud;
-        if (copy.showHud != null) KothRuntimeModules.setEnabled(KothRuntimeModules.SHOW_HUD, copy.showHud);
+        // Without a layout that fits, the config says nothing about this HUD: it must not hide it either.
+        if (fits && copy.showHud != null) KothRuntimeModules.setEnabled(KothRuntimeModules.SHOW_HUD, copy.showHud);
+        if (copy.pvpLook != null) copy.pvpLook.applyTo(preferences);
         var problems = new ArrayList<String>(KothRuntimeModules.applyRuntime(copy.runtimeModules));
         KothPvpCrystalEvents.profileApplied();
         for (var entry : preferences.modules.entrySet()) {
@@ -414,7 +470,7 @@ public final class KothSettings {
             runtime.put(name, new KothModuleBackend.LiveState(false, state == null ? null : state.key(), new LinkedHashMap<>())));
         Profile reset = new Profile(modules, current.theme(), current.accent(), current.customAccent(), current.opacity(),
             current.translucent(), current.frosted(), current.ambient(), current.classicSwitch(), current.hud(),
-            current.hudOpacity(), current.compactHud(), runtime, current.showHud());
+            current.hudOpacity(), current.compactHud(), runtime, current.showHud(), current.pvpLook());
         boolean autosave = preferences.configAutosave;
         preferences.configAutosave = false;
         try {
@@ -434,9 +490,10 @@ public final class KothSettings {
     public void resetHudPositions() {
         for (KothHud.Widget widget : KothHud.Widget.values()) {
             var placement = preferences.hud.get(widget);
-            placement.x = widget.startX;
-            placement.y = widget.startY;
-            placement.scale = widget.defaultPlacement().scale;
+            var start = widget.defaultPlacement();
+            placement.x = start.x;
+            placement.y = start.y;
+            placement.scale = start.scale;
         }
     }
 
@@ -506,7 +563,10 @@ public final class KothSettings {
         if (saved.hudLayouts == null) saved.hudLayouts = new LinkedHashMap<>();
         if (saved.pinnedServers == null) saved.pinnedServers = new ArrayList<>();
         if (saved.customModes == null) saved.customModes = new LinkedHashMap<>();
-        if (!"Dashboard".equals(saved.guiStyle) && !"Dropdown".equals(saved.guiStyle) && !"Orbit".equals(saved.guiStyle)) saved.guiStyle = "Dashboard";
+        if (!"Dashboard".equals(saved.guiStyle) && !"Dropdown".equals(saved.guiStyle) && !"Orbit".equals(saved.guiStyle)
+            && !"PvP".equals(saved.guiStyle)) saved.guiStyle = "Dashboard";
+        if (saved.pvpPage == null || saved.pvpPage.isBlank()) saved.pvpPage = "Combat";
+        repairPvpLook(saved);
         if (saved.orbitFocus == null) saved.orbitFocus = "";
         if (saved.dropdownColumns == null) saved.dropdownColumns = new LinkedHashMap<>();
         if (saved.dropdownLayout == null || saved.dropdownLayout.isBlank()) saved.dropdownLayout = "Grid";
@@ -668,11 +728,56 @@ public final class KothSettings {
         return file;
     }
 
+    private static void repairPvpLook(Preferences saved) {
+        if (!"Tilt".equals(saved.pvpAnimation)) saved.pvpAnimation = "Fade";
+        saved.pvpAnimSpeed = Math.clamp(saved.pvpAnimSpeed, 100, 1000);
+        saved.pvpOpacity = Math.clamp(saved.pvpOpacity, 20, 100);
+        saved.pvpSidebarSpeed = Math.clamp(saved.pvpSidebarSpeed, 50, 600);
+        if (saved.pvpFont == null || !dev.koth.render.KothTypography.FAMILIES.contains(saved.pvpFont)) saved.pvpFont = "Manrope";
+        if ((saved.pvpAccent >>> 24) == 0) saved.pvpAccent = 0xFFA855F7;
+        if ((saved.pvpAccent2 >>> 24) == 0) saved.pvpAccent2 = 0xFFCF2BF4;
+    }
+
     private long lastAutosave;
     public void save() {
         autosaveLoaded(false);
         try { saveChecked(); }
-        catch (IOException error) { LoggerFactory.getLogger("KOTH").warn("Could not save interface preferences", error); }
+        catch (IOException error) {
+            LoggerFactory.getLogger("KOTH").warn("Could not save interface preferences", error);
+            retrySave();
+        }
+    }
+
+    private boolean saveRetryQueued;
+
+    /** The file was locked by another program for longer than {@link #replace} waits: try again in a few seconds. */
+    private void retrySave() {
+        if (saveRetryQueued) return;
+        saveRetryQueued = true;
+        java.util.concurrent.CompletableFuture.delayedExecutor(3, java.util.concurrent.TimeUnit.SECONDS).execute(() ->
+            net.minecraft.client.MinecraftClient.getInstance().execute(() -> { saveRetryQueued = false; save(); }));
+    }
+
+    /**
+     * Puts the new file in place. Windows refuses while an antivirus, backup tool or editor holds the old one, usually
+     * for a few milliseconds, so it waits and tries again before giving up.
+     */
+    private static void replace(Path temporary, Path target) throws IOException {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                try {
+                    Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
+                    Files.move(temporary, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+                return;
+            } catch (java.nio.file.FileSystemException locked) {
+                if (attempt >= 4) throw locked;
+                try { Thread.sleep(10L << attempt); }
+                catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); throw locked; }
+            }
+        }
     }
 
     public void saveChecked() throws IOException {
@@ -681,12 +786,7 @@ public final class KothSettings {
             Path temporary = Files.createTempFile(path.getParent(), "koth-ui-", ".tmp");
             try {
                 Files.writeString(temporary, JSON.toJson(preferences));
-                try {
-                    Files.move(temporary, path, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
-                    Files.move(temporary, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                }
+                replace(temporary, path);
             } finally {
                 Files.deleteIfExists(temporary);
             }
@@ -749,6 +849,7 @@ public final class KothSettings {
             preferences.loadedConfig = previousLoaded;
             throw failure;
         }
+        baseline = preferences.profiles.get(clean);
     }
 
     /** "Save": overwrite a config with the current setup. */
@@ -759,6 +860,7 @@ public final class KothSettings {
         preferences.configSaved.put(name, System.currentTimeMillis());
         try { saveChecked(); }
         catch (IOException failure) { preferences.profiles.put(name, previous); throw failure; }
+        if (name.equals(preferences.loadedConfig)) baseline = preferences.profiles.get(name);
     }
 
     /** "Load": apply a config; if anything fails, the previous setup is restored ("Rolled back safely"). */
@@ -773,6 +875,7 @@ public final class KothSettings {
         try {
             apply(target);
             preferences.loadedConfig = name;
+            baseline = snapshot();
             return true;
         } catch (RuntimeException failure) {
             LoggerFactory.getLogger("KOTH").warn("Config apply failed, rolling back", failure);
@@ -827,12 +930,79 @@ public final class KothSettings {
         }
     }
 
-    /** Modules a config switches on (the same count as the GUI footer). */
+    /** The setup as it was right after the loaded config was loaded or saved (null until then in this session). */
+    private Profile baseline;
+
+    /** True when switching configs now would lose changes: autosave is off and the setup is not in the loaded config. */
+    public boolean unsavedChanges() {
+        String loaded = preferences.loadedConfig;
+        Profile saved = loaded == null ? null : preferences.profiles.get(loaded);
+        if (saved == null) return true;
+        if (preferences.configAutosave) return false;
+        return differs(baseline != null ? baseline : saved, snapshot());
+    }
+
+    /** Compares what both setups know; a module or setting only one of them lists is not a change, unless it is on. */
+    private static boolean differs(Profile saved, Profile now) {
+        var hidden = KothRuntimeModules.hiddenModules();
+        if (now.modules() != null) for (var entry : now.modules().entrySet()) {
+            var state = entry.getValue();
+            if (state == null || hidden.contains(entry.getKey()) || KothRuntimeModules.engineOwned(entry.getKey())) continue;
+            var before = saved.modules() == null ? null : saved.modules().get(entry.getKey());
+            if (state.enabled != (before != null && before.enabled)) return true;
+            if (before != null && optionsDiffer(before.options, state.options)) return true;
+        }
+        if (now.runtimeModules() != null && saved.runtimeModules() != null) for (var entry : now.runtimeModules().entrySet()) {
+            var state = entry.getValue();
+            if (state == null || hidden.contains(entry.getKey())) continue;
+            var before = saved.runtimeModules().get(entry.getKey());
+            if (Boolean.TRUE.equals(state.enabled()) != (before != null && Boolean.TRUE.equals(before.enabled()))) return true;
+            if (before == null) continue;
+            if (before.key() != null && !before.key().equals(state.key())) return true;
+            if (optionsDiffer(before.options(), state.options())) return true;
+        }
+        if (now.hud() != null && saved.hud() != null) for (var entry : now.hud().entrySet()) {
+            var before = saved.hud().get(entry.getKey());
+            if (before != null && !JSON.toJsonTree(before).equals(JSON.toJsonTree(entry.getValue()))) return true;
+        }
+        return saved.pvpLook() != null && !saved.pvpLook().equals(now.pvpLook());
+    }
+
+    private static boolean optionsDiffer(Map<String, JsonElement> before, Map<String, JsonElement> now) {
+        if (before == null || now == null) return false;
+        for (var entry : now.entrySet()) {
+            JsonElement old = before.get(entry.getKey());
+            if (old != null && !old.equals(entry.getValue())) return true;
+        }
+        return false;
+    }
+
+    /** Keeps the current setup as "Before auto-load" (one slot) so an automatic config switch never loses changes. */
+    void keepBeforeAutoLoad() {
+        if (!unsavedChanges()) return;
+        String name = "Before auto-load";
+        preferences.profiles.put(name, snapshot());
+        preferences.configSaved.put(name, System.currentTimeMillis());
+    }
+
+    private record Counted(Profile profile, int count) {}
+    private final Map<String, Counted> counted = new java.util.HashMap<>();
+
+    /** Modules a config switches on in this edition: KOTH's own and the engine's. */
     public int enabledModules(String name) {
         Profile profile = preferences.profiles.get(name);
         if (profile == null) return 0;
+        Counted known = counted.get(name);
+        if (known != null && known.profile() == profile) return known.count();
+        var hidden = KothRuntimeModules.hiddenModules();
         int count = 0;
-        if (profile.modules() != null) for (var state : profile.modules().values()) if (state != null && state.enabled) count++;
+        if (profile.modules() != null) for (var entry : profile.modules().entrySet())
+            if (entry.getValue() != null && entry.getValue().enabled && !hidden.contains(entry.getKey())
+                && !(profile.runtimeModules() != null && KothRuntimeModules.engineOwned(entry.getKey()))) count++;
+        if (profile.runtimeModules() != null) for (var entry : profile.runtimeModules().entrySet())
+            if (entry.getValue() != null && Boolean.TRUE.equals(entry.getValue().enabled()) && !hidden.contains(entry.getKey())
+                && KothRuntimeModules.engineOwned(entry.getKey())) count++;
+        counted.put(name, new Counted(profile, count));
         return count;
     }
 

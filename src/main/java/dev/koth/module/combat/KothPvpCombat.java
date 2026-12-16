@@ -107,7 +107,7 @@ public final class KothPvpCombat {
         if (world != current) { world = current; for (var module : modules.values()) module.worldChanged(); }
         for (var module : modules.values()) guard(module, () -> { module.refresh(); if (module.enabled && module.ready()) module.tick19(); });
     }
-    public static void frame() { for (var module : modules.values()) guard(module, () -> { module.refresh(); if (module.enabled && module.ready()) module.frame(); }); }
+    public static void frame() { for (var module : modules.values()) if (!module.idle()) guard(module, () -> { module.refresh(); if (module.enabled && module.ready()) module.frame(); }); }
     public static void outbound(Packet<?> packet) {
         if (!(packet instanceof PlayerInteractBlockC2SPacket) && !(packet instanceof PlayerInteractItemC2SPacket)) return;
         var client = MinecraftClient.getInstance(); if (client == null || !client.isOnThread()) return;

@@ -15,6 +15,13 @@ export function ago(iso: string, now = Date.now()) {
   return date(iso);
 }
 
+/** The name players know a release by: "0.3.0-beta.2" is "Beta v2", "0.3.0-alpha.3" is "Alpha 3", "1.0.0" stays. Same rule in manifest.rs. */
+export function versionName(version: string) {
+  const m = /-(alpha|beta)\.(\d+)$/i.exec(version);
+  if (!m) return version;
+  return m[1].toLowerCase() === "beta" ? `Beta v${m[2]}` : `Alpha ${m[2]}`;
+}
+
 export const shortHash = (h: string) => (h.length > 16 ? `${h.slice(0, 8)}…${h.slice(-6)}` : h);
 
 /** "Played today", "Played 3 days ago"… from Unix seconds. */

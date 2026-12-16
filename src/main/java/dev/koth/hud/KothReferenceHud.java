@@ -42,13 +42,14 @@ public final class KothReferenceHud {
     public KothReferenceHud(KothSettings settings){this.settings=settings;}
     public static boolean handles(KothHud.Widget widget){return switch(widget){case MEDIA,LYRICS,NEARBY,TARGET,SPEED,GPU,VITALS,NETWORK->true;default->false;};}
     public void tick(MinecraftClient client){
-        boolean media=client.player!=null&&settings.preferences.showHud&&!settings.preferences.hud.get(KothHud.Widget.MEDIA).hidden;
+        boolean media=client.player!=null&&settings.preferences.showHud&&(!settings.preferences.hud.get(KothHud.Widget.MEDIA).hidden
+            ||dev.koth.hud.pill.PillHud.enabled()&&!settings.preferences.hud.get(KothHud.Widget.ISLAND).hidden);
         boolean detect=KothRuntimeModules.settingValue("Spotify HUD","Auto Detect",new com.google.gson.JsonPrimitive(true)).getAsBoolean();
         boolean albumAccent=KothAdaptiveAccent.ALBUM.equals(KothAdaptiveAccent.mode(settings.preferences))&&KothRuntimeModules.mediaServiceEnabled();
         KothSpotifyBridge.request((media||albumAccent)&&detect);KothSpotifyBridge.tick();
         if(media)nowPlayingToast();
         KothGpuTelemetry.request(client.player!=null&&settings.preferences.showHud&&!settings.preferences.hud.get(KothHud.Widget.GPU).hidden);
-        KothConnection.tick(client,client.player!=null&&settings.preferences.showHud&&!settings.preferences.hud.get(KothHud.Widget.NETWORK).hidden);
+        KothConnection.tick(client,client.player!=null&&!dev.koth.hud.pill.PillHud.enabled()&&settings.preferences.showHud&&!settings.preferences.hud.get(KothHud.Widget.NETWORK).hidden);
         if(client.player==null||client.world==null){world=null;target=null;nearby=List.of();return;}
         double x=client.player.getX(),z=client.player.getZ();
         if(world!=client.world){world=client.world;lastX=x;lastZ=z;Arrays.fill(speeds,0);Arrays.fill(gpu,Float.NaN);target=null;}
@@ -141,11 +142,11 @@ public final class KothReferenceHud {
     private int barX0=-1,barX1=-1,barY=46,ctrlY=31,prevX=86,playX=104,nextX=122;
     private long toastSeen,lastToast;
 
-    static boolean flag(String key,boolean fallback){
+    public static boolean flag(String key,boolean fallback){
         var value=KothRuntimeModules.settingValue(SPOTIFY,key,new com.google.gson.JsonPrimitive(fallback));
         try{return value!=null&&value.isJsonPrimitive()?value.getAsBoolean():fallback;}catch(RuntimeException wrong){return fallback;}
     }
-    static double number(String key,double fallback){
+    public static double number(String key,double fallback){
         var value=KothRuntimeModules.settingValue(SPOTIFY,key,new com.google.gson.JsonPrimitive(fallback));
         try{return value!=null&&value.isJsonPrimitive()?value.getAsDouble():fallback;}catch(RuntimeException wrong){return fallback;}
     }
@@ -303,7 +304,7 @@ public final class KothReferenceHud {
         new KothLyrics.Line(5200,"Every beat pulls me closer to you"),new KothLyrics.Line(7900,""),
         new KothLyrics.Line(10000,"Hold on, we're almost there"),new KothLyrics.Line(12600,"Sing it back one more time")),true);
 
-    public static int lyricsLines(){return (int)Math.clamp(Math.round(number("Lyrics Lines",3)),1,5);}
+    public static int lyricsLines(){return (int)Math.clamp(Math.round(number("Lyrics Lines",2)),1,5);}
     public static int lyricsHeight(){return 8+lyricsLines()*12;}
     /** Lyrics are on and the Spotify card itself is shown. */
     public static boolean lyricsAvailable(KothSettings settings){

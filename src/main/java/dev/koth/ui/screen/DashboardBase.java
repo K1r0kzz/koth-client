@@ -705,9 +705,11 @@ public abstract class DashboardBase extends Screen {
             int zx = track.x + (int)Math.round((track.w - 6) * from) + 3, zw = (int)Math.round((track.w - 6) * (to - from));
             if (zw <= 0) continue;
             int color = zone.add() > 0 ? dev.koth.module.KothBlatancy.color(zone.add() >= 2 ? 9 : 7) : dev.koth.module.KothBlatancy.color(1);
-            fill(zx, y + 3, zw, 2, alpha(color, zone.add() > 0 ? .8f : .45f));
+            // The risky stretch tints the track itself (the accent fill paints over it up to the knob), with a
+            // short notch at the threshold; it used to be a loose strip under the track that read as a glitch.
+            fill(zx, y - 1, zw, 3, alpha(color, zone.add() > 0 ? .42f : .22f));
             int tick = zone.from() > min ? zx : zx + zw - 1;
-            if (zone.add() > 0) fill(tick, y - 4, 1, 9, alpha(color, .9f));
+            if (zone.add() > 0) fill(tick, y - 3, 1, 7, alpha(color, .75f));
             if (zone.add() > 0 && value >= zone.from() && value <= zone.to()) riskAt += zone.add();
         }
         fill(track.x, y - 1, knob - track.x + 3, 3, accent);
@@ -754,9 +756,12 @@ public abstract class DashboardBase extends Screen {
     }
 
     protected void button(Box box, String label, boolean selected, Runnable action) {
-        int fill = selected ? accent : mix(base, surface, box.has(mouseX, mouseY) ? .83f : .52f);
+        boolean hovered = box.has(mouseX, mouseY);
+        int fill = selected ? accent : mix(base, surface, hovered ? .83f : .52f);
+        // Border from the opaque fill: mixing the opaque base with the translucent hairline used to come out
+        // near-white at ~30% alpha, which read as a hard white outline on every secondary button.
         plate(box, 7, fill, selected ? mix(fill, surface, .1f) : mix(base, fill, .77f),
-            selected ? mix(accent, INK, .24f) : mix(base, line, .78f));
+            selected ? mix(accent, INK, .24f) : mix(fill, INK, hovered ? .16f : .08f));
         text(label, box.x + Math.max(4, (box.w - textWidth(label, 11, false)) / 2),
             box.y + Math.max(3, (box.h - 11) / 2), 11, selected ? base : INK, selected);
         tap(box, action, null);

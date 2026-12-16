@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "size": 8.0,
+      "file": "kothengine:inter/inter-regular.ttf",
+      "shift": [
+        0,
+        0
+      ],
+      "oversample": 4,
+      "type": "ttf"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package dev.koth.bots;
 
+import dev.koth.hud.pill.PillModules;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -105,6 +106,18 @@ public final class BotSuite {
       if (card != null) list.add(card);
     }
     return list;
+  }
+
+  /** The same bots as rows of the pill HUD's Bots card. */
+  public static List<PillModules.Row> rows() {
+    List<PillModules.Row> rows = new ArrayList<>();
+    for (BotCards.Card card : cards()) {
+      var stats = new java.util.StringJoiner("  ·  ");
+      for (BotCards.Stat stat : card.stats()) stats.add(stat.label() + " " + stat.value());
+      rows.add(new PillModules.Row(card.kind().title, card.state(), card.tone(), card.activity() == null ? "" : card.activity(),
+          card.progressText() == null ? "" : card.progressText(), stats.toString(), card.progress()));
+    }
+    return rows;
   }
 
   private static void tick() {

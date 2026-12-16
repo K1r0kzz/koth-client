@@ -24,3 +24,9 @@ launcher/.impeccable/hook.cache.json
 # Local screenshots
 launcher/previews/
 launcher/*.png
+
+# Test game folders and film renders: personal settings and gigabytes of output
+run-prod/
+run-prod-pvp/
+motion/work/
+motion/*.mp4

@@ -10,14 +10,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * Reads the bots' own state. The bots live in the module engine (only on the runtime classpath), so their fields are
  * read by name; anything missing reads as the given fallback and never throws.
  */
-final class Peek {
+public final class Peek {
   private static final Object MISSING = new Object();
   private static final Map<String, Object> FIELDS = new ConcurrentHashMap<>();
   private static final Map<String, Object> METHODS = new ConcurrentHashMap<>();
 
   private Peek() {}
 
-  static Object get(Object owner, String name) {
+  public static Object get(Object owner, String name) {
     if (owner == null) return null;
     Object field = FIELDS.computeIfAbsent(owner.getClass().getName() + "#" + name, key -> find(owner.getClass(), name));
     if (field == MISSING) return null;
@@ -42,7 +42,7 @@ final class Peek {
   }
 
   /** Calls a method (public or private) by name and argument count; null if it is missing or fails. */
-  static Object call(Object owner, String name, Object... args) {
+  public static Object call(Object owner, String name, Object... args) {
     if (owner == null) return null;
     Object method = METHODS.computeIfAbsent(owner.getClass().getName() + "#" + name + "/" + args.length, key -> findMethod(owner.getClass(), name, args.length));
     if (method == MISSING) return null;
@@ -68,7 +68,7 @@ final class Peek {
     return MISSING;
   }
 
-  static int integer(Object owner, String name, int fallback) {
+  public static int integer(Object owner, String name, int fallback) {
     return get(owner, name) instanceof Number number ? number.intValue() : fallback;
   }
 
@@ -90,7 +90,7 @@ final class Peek {
   }
 
   /** Number read from one of the bot's settings (a field holding an engine setting). */
-  static double setting(Object owner, String name, double fallback) {
+  public static double setting(Object owner, String name, double fallback) {
     Object value = call(get(owner, name), "getJsonValue");
     try {
       if (value instanceof com.google.gson.JsonElement json && json.isJsonPrimitive()) return json.getAsDouble();
@@ -101,7 +101,7 @@ final class Peek {
   }
 
   /** On/off read from one of the bot's settings. */
-  static boolean settingOn(Object owner, String name, boolean fallback) {
+  public static boolean settingOn(Object owner, String name, boolean fallback) {
     Object value = call(get(owner, name), "getJsonValue");
     try {
       if (value instanceof com.google.gson.JsonElement json && json.isJsonPrimitive()) return json.getAsBoolean();

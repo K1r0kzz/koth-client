@@ -24,7 +24,7 @@ use tauri_plugin_notification::NotificationExt as _;
 use crate::error::{LauncherError, Result};
 use crate::history::{HistoryCache, HistoryEntry};
 use crate::installer::{InstallReport, InstallState, Progress};
-use crate::manifest::{compare_versions, ManifestService, Release};
+use crate::manifest::{compare_versions, version_name, ManifestService, Release};
 use crate::paths::Env;
 use crate::settings::Settings;
 use crate::targets::{Target, TargetId};
@@ -134,14 +134,22 @@ async fn install(app: AppHandle, state: State<'_, AppState>, target: TargetId, p
 }
 
 #[tauri::command]
-async fn play(app: AppHandle, state: State<'_, AppState>, target: TargetId, profile: Option<String>) -> Result<()> {
+async fn play(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    target: TargetId,
+    profile: Option<String>,
+) -> Result<Option<String>> {
     let env = state.env.clone();
-    blocking(move || {
+    let hint = blocking(move || {
         let resolved = targets::resolve(&env, target, profile.as_deref())?;
         targets::play(&env, &resolved)
     })
     .await?;
-    if state.settings().minimize_on_play {
+    if hint.is_some() {
+        // The player has something left to do: keep the window up so the hint is read, even from the tray.
+        show_main(&app);
+    } else if state.settings().minimize_on_play {
         if let Some(w) = app.get_webview_window(MAIN_WINDOW) {
             // Leave the "Starting…" state on screen for a moment before going to the tray.
             tauri::async_runtime::spawn(async move {
@@ -150,7 +158,7 @@ async fn play(app: AppHandle, state: State<'_, AppState>, target: TargetId, prof
             });
         }
     }
-    Ok(())
+    Ok(hint)
 }
 
 /// Opens one of the folders the launcher itself reports (a mods folder or its data folder)
@@ -293,8 +301,8 @@ async fn check_once(app: &AppHandle, manual: bool) {
     let _ = app
         .notification()
         .builder()
-        .title(format!("KOTH {} is ready", release.version))
-        .body(format!("Open KOTH Launcher to update from {installed}."))
+        .title(format!("KOTH {} is ready", version_name(&release.version)))
+        .body(format!("Open KOTH Launcher to update from {}.", version_name(&installed)))
         .show();
     cs.notified = Some(release.version.clone());
     if let Ok(bytes) = serde_json::to_vec(&cs) {

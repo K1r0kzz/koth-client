@@ -48,20 +48,45 @@ public final class KothRuntimeModules {
     private static final String ANIMATIONS = "Animations";
     public static final String SHOW_HUD = "Show HUD";
     private static final Map<String,KothHud.Widget> HUD_WIDGETS=Map.ofEntries(
-        Map.entry("Performance",KothHud.Widget.FPS),
-        Map.entry("Potions",KothHud.Widget.EFFECTS),
-        Map.entry("Armor HUD",KothHud.Widget.ARMOR),
-        Map.entry("Keybinds Card",KothHud.Widget.KEYS),
-        Map.entry("Inventory Card",KothHud.Widget.INVENTORY),
+        Map.entry("Island",KothHud.Widget.ISLAND),
+        Map.entry("Watermark",KothHud.Widget.STATUS),
+        Map.entry("Server Info",KothHud.Widget.NETWORK),
+        Map.entry("FPS",KothHud.Widget.FPS),
         Map.entry("Coordinates",KothHud.Widget.COORDINATES),
-        Map.entry("Resources Card",KothHud.Widget.RESOURCES),
         Map.entry("Music Card",KothHud.Widget.MEDIA),
-        Map.entry("Nearby Players Card",KothHud.Widget.NEARBY),
-        Map.entry("Target Card",KothHud.Widget.TARGET),
+        Map.entry("Radar",KothHud.Widget.RADAR),
+        Map.entry("Keystrokes",KothHud.Widget.KEYSTROKES),
+        Map.entry("Keybinds",KothHud.Widget.KEYS),
+        Map.entry("Inventory",KothHud.Widget.INVENTORY),
+        Map.entry("Target",KothHud.Widget.TARGET),
+        Map.entry("Armor",KothHud.Widget.ARMOR),
+        Map.entry("Potions",KothHud.Widget.EFFECTS),
+        Map.entry("Cooldowns",KothHud.Widget.COOLDOWNS),
+        Map.entry("Staff Online",KothHud.Widget.STAFF),
+        Map.entry("Notifications",KothHud.Widget.NOTIFICATIONS),
+        Map.entry("Stalker",KothHud.Widget.BLOODHOUND),
+        Map.entry("Anti Vanish",KothHud.Widget.VANISH),
+        Map.entry("Bots",KothHud.Widget.BOTS),
+        Map.entry("Blink & Fake Lag",KothHud.Widget.PACKETS),
+        Map.entry("Tasks",KothHud.Widget.TASKS),
+        Map.entry("Status Bars",KothHud.Widget.VITALS),
+        Map.entry("Resources",KothHud.Widget.RESOURCES),
+        Map.entry("Nearby Players",KothHud.Widget.NEARBY),
         Map.entry("Speed Graph",KothHud.Widget.SPEED),
-        Map.entry("GPU Graph",KothHud.Widget.GPU),
-        Map.entry("Status Bars",KothHud.Widget.VITALS));
-    private static final Set<String> HUD_OPTIONS = Set.of("Brand", "Clock", "Server Info", "Drag Editor", "Reset HUD Layout");
+        Map.entry("GPU Graph",KothHud.Widget.GPU));
+    private static final String HUD_STYLE = "Style", HUD_MODULES = "Module List", HUD_LYRICS = "Lyrics";
+    /** Settings of the old status card; the pill style has no use for them. */
+    private static final Set<String> HUD_CLASSIC = Set.of("Brand", "Clock", "Show Address");
+    private static final Set<String> HUD_OPTIONS = Set.of(HUD_STYLE, HUD_MODULES, HUD_LYRICS, "Hotbar", "Brand", "Clock", "Show Address", "Drag Editor", "Reset HUD Layout");
+
+    /** Show HUD lists only what the current style can draw. */
+    public static boolean showsHudSetting(String key) {
+        boolean pill = dev.koth.hud.pill.PillHud.enabled();
+        if (HUD_CLASSIC.contains(key)) return !pill;
+        if (key.equals("Hotbar")) return pill;
+        var widget = HUD_WIDGETS.get(key);
+        return widget == null || pill || !dev.koth.hud.pill.PillHud.pillOnly(widget);
+    }
     private static final Set<String> IMPLEMENTED = Set.of("Fullbright", ZOOM, FOV, AUTO_TOOL, NO_FLAME, NO_EXPLOSIONS,
         TIME, WEATHER, "Auto Walk", "Sprint", "KeepSprint", WEATHER_NOTIFIER, QUICK_FRIEND, SHULKER, TOTEM_COUNTER,
         NOTIFICATIONS, ANIMATIONS, SHOW_HUD, KothArrayList.NAME, KothSky.NAME, KothWings.MODULE, KothAutoReconnect.NAME,
@@ -97,6 +122,24 @@ public final class KothRuntimeModules {
             KothPvpCombat.initialize(settings);
             for (String name : BACKEND.names()) lastBackendStates.put(name, BACKEND.enabled(name));
             KothSafeMode.applyIfPending(settings);
+            // PvP edition: a module hidden from the catalog must not run. Engine modules are
+            // blocked in memory only: their saved state in config/kothengine, shared with the normal KOTH, stays as it was.
+            // KOTH's own modules save in config/koth-pvp, so switching them off there is enough.
+            if (dev.koth.KothEdition.PVP) {
+                var hiddenNames = new java.util.LinkedHashSet<>(dev.koth.KothEdition.hiddenNames());
+                for (var entry : catalogAll(catalog).modules()) if (!dev.koth.KothEdition.shows(entry.name(), entry.category())) hiddenNames.add(entry.name());
+                hiddenModules = Set.copyOf(hiddenNames);
+                for (String hidden : hiddenNames) {
+                    try {
+                        if (KothPvpCombat.owns(hidden) || KothPvpCrystalEvents.owns(hidden)) continue;
+                        if (BACKEND.has(hidden) && BACKEND.source(hidden) instanceof dev.koth.engine.core.Module module) {
+                            dev.koth.KothEdition.block(module, module.isEnabled());
+                            if (module.isEnabled()) module.setEnabled(false);
+                            lastBackendStates.put(hidden, false);
+                        } else if (IMPLEMENTED.contains(hidden) && enabled(hidden)) setEnabled(hidden, false);
+                    } catch (RuntimeException ignored) {}
+                }
+            }
         });
         var zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kothclient.zoom", GLFW.GLFW_KEY_C, category));
         var emoteWheelKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kothclient.emote_wheel_menu", GLFW.GLFW_KEY_UNKNOWN, category));
@@ -147,7 +190,43 @@ public final class KothRuntimeModules {
 
     public static List<Map.Entry<String, String>> hudBindings() { return hudBindings; }
 
+    private static Set<String> hiddenModules = Set.of();
+
+    /** Modules this edition never shows or runs (empty outside the PvP edition; filled once the modules are ready). */
+    public static Set<String> hiddenModules() { return hiddenModules; }
+
+    /** True when the engine keeps a module's on/off state, so a config's runtimeModules decides it, not its modules. */
+    public static boolean engineOwned(String name) {
+        return BACKEND.has(name) && !KothPvpCombat.owns(name) && !KothPvpCrystalEvents.owns(name);
+    }
+
+    /** The catalog the GUIs show; the PvP edition leaves out its hidden categories and modules (KothEdition). */
+    private static KothCatalog lastCatalog, lastFallback, lastResolved;
+    private static long lastCatalogAt;
+
+    /** The modules to show. Built again at most twice a second: the HUD and the menu ask for it all the time. */
     public static KothCatalog catalog(KothCatalog fallback) {
+        var resolved = BACKEND.catalog(fallback);
+        long now = System.nanoTime();
+        if (lastCatalog != null && lastFallback == fallback && lastResolved == resolved && now - lastCatalogAt < 500_000_000L) return lastCatalog;
+        lastCatalog = buildCatalog(fallback);
+        lastFallback = fallback;
+        lastResolved = resolved;
+        lastCatalogAt = now;
+        return lastCatalog;
+    }
+
+    private static KothCatalog buildCatalog(KothCatalog fallback) {
+        var all = catalogAll(fallback);
+        if (!dev.koth.KothEdition.PVP) return all;
+        var categories = new ArrayList<>(all.categories());
+        categories.removeIf(dev.koth.KothEdition.HIDDEN_CATEGORIES::contains);
+        var entries = new ArrayList<>(all.modules());
+        entries.removeIf(entry -> !dev.koth.KothEdition.shows(entry.name(), entry.category()));
+        return new KothCatalog(List.copyOf(categories), List.copyOf(entries), all.themes());
+    }
+
+    private static KothCatalog catalogAll(KothCatalog fallback) {
         var resolved = BACKEND.catalog(fallback);
         if (!KothPvpCrystalEvents.active()) return resolved;
         var entries = new ArrayList<>(resolved.modules());
@@ -205,7 +284,26 @@ public final class KothRuntimeModules {
         return true;
     }
 
-    public static boolean hasModuleKey(String module) { return KothEmotes.MODULE.equals(module) || KothPvpCombat.owns(module) || KothPvpCrystalEvents.owns(module) || BACKEND.has(module); }
+    public static boolean hasModuleKey(String module) { return KothEmotes.MODULE.equals(module) || KothPvpCombat.owns(module) || KothPvpCrystalEvents.owns(module) || BACKEND.has(module) || nativeBindable(module); }
+
+    /** KOTH's own modules (Fullbright, Zoom, FOV...): their bind is stored in their options as "__Koth Bind". */
+    private static boolean nativeBindable(String module) {
+        return IMPLEMENTED.contains(module) && !KothEmotes.MODULE.equals(module) && !BACKEND.has(module)
+            && !KothPvpCombat.owns(module) && !KothPvpCrystalEvents.owns(module);
+    }
+
+    private static int nativeKey(String module) {
+        if (settings == null) return -1;
+        var state = settings.preferences.modules.get(module);
+        var value = state == null || state.options == null ? null : state.options.get("__Koth Bind");
+        return value == null || !value.isJsonPrimitive() ? -1 : value.getAsInt();
+    }
+
+    /** A native module's bind was pressed (no screen open): toggle it, as engine and combat binds do. */
+    public static void nativeKeyInput(int key, int action) {
+        if (settings == null || action != 1 || key < 0 || MinecraftClient.getInstance().currentScreen != null) return;
+        for (String name : IMPLEMENTED) if (nativeBindable(name) && nativeKey(name) == key) setEnabled(name, !enabled(name));
+    }
 
     public static String moduleKey(String module) {
         if (KothEmotes.MODULE.equals(module)) {
@@ -213,7 +311,7 @@ public final class KothRuntimeModules {
             if (code > 0) return KothModuleBackend.keyLabel(code);
             return KothEmotes.wheelKeyBinding() != null ? KothEmotes.wheelKeyBinding().getBoundKeyLocalizedText().getString() : "B";
         }
-        return KothModuleBackend.keyLabel(KothPvpCombat.owns(module) ? KothPvpCombat.key(module) : KothPvpCrystalEvents.owns(module) ? KothPvpCrystalEvents.key() : BACKEND.keyCode(module));
+        return KothModuleBackend.keyLabel(moduleKeyCode(module));
     }
 
     /** The module's bound key (GLFW code, 1000+ for mouse buttons), or -1 when unbound. */
@@ -221,7 +319,8 @@ public final class KothRuntimeModules {
         if (KothEmotes.MODULE.equals(module)) return settings == null ? -1 : settings.preferences.emoteModuleKey;
         if (KothPvpCombat.owns(module)) return KothPvpCombat.key(module);
         if (KothPvpCrystalEvents.owns(module)) return KothPvpCrystalEvents.key();
-        return BACKEND.has(module) ? BACKEND.keyCode(module) : -1;
+        if (BACKEND.has(module)) return BACKEND.keyCode(module);
+        return nativeBindable(module) ? nativeKey(module) : -1;
     }
 
     public static void setModuleKey(String module, int code) {
@@ -234,6 +333,11 @@ public final class KothRuntimeModules {
         else if (KothPvpCombat.owns(module)) KothPvpCombat.key(module,code);
         else if (KothPvpCrystalEvents.owns(module)) KothPvpCrystalEvents.key(code);
         else if (BACKEND.has(module)) BACKEND.setKey(module, code);
+        else if (nativeBindable(module) && settings != null) {
+            settings.preferences.modules.computeIfAbsent(module, ignored -> new KothSettings.ModuleState())
+                .options.put("__Koth Bind", new com.google.gson.JsonPrimitive(code));
+            settings.save();
+        }
     }
 
     public static void noticeProfileChanges(Map<String, KothSettings.ModuleState> before,
@@ -424,6 +528,10 @@ public final class KothRuntimeModules {
         if (SHOW_HUD.equals(name) && HUD_WIDGETS.containsKey(key)) {
             return new JsonPrimitive(!settings.preferences.hud.get(HUD_WIDGETS.get(key)).hidden);
         }
+        if (SHOW_HUD.equals(name) && HUD_STYLE.equals(key))
+            return new JsonPrimitive(dev.koth.hud.pill.PillHud.enabled() ? dev.koth.hud.pill.PillHud.PILL : dev.koth.hud.pill.PillHud.CLASSIC);
+        if (SHOW_HUD.equals(name) && HUD_LYRICS.equals(key)) return settingValue("Spotify HUD", "Lyrics", fallback);
+        if (SHOW_HUD.equals(name) && HUD_MODULES.equals(key)) return new JsonPrimitive(enabled(KothArrayList.NAME));
         if (KothDiscordProfile.MODULE.equals(name) && "Discord App ID".equals(key)) {
             return new JsonPrimitive(settings.preferences.discordAppId == null ? "" : settings.preferences.discordAppId);
         }
@@ -461,6 +569,22 @@ public final class KothRuntimeModules {
         if (SHOW_HUD.equals(name) && HUD_WIDGETS.containsKey(key)) {
             if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) return false;
             settings.preferences.hud.get(HUD_WIDGETS.get(key)).hidden = !value.getAsBoolean();
+            return true;
+        }
+        if (SHOW_HUD.equals(name) && HUD_STYLE.equals(key)) {
+            if (!value.isJsonPrimitive()) return false;
+            dev.koth.hud.pill.PillHud.style(settings.preferences, value.getAsString());
+            return true;
+        }
+        if (SHOW_HUD.equals(name) && HUD_LYRICS.equals(key)) {
+            // The same switch as Lyrics in the Spotify HUD module.
+            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean() || !applySetting("Spotify HUD", "Lyrics", value)) return false;
+            settings.preferences.modules.computeIfAbsent("Spotify HUD", ignored -> new KothSettings.ModuleState()).options.put("Lyrics", value.deepCopy());
+            return true;
+        }
+        if (SHOW_HUD.equals(name) && HUD_MODULES.equals(key)) {
+            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) return false;
+            setEnabled(KothArrayList.NAME, value.getAsBoolean());
             return true;
         }
         if (KothDiscordProfile.MODULE.equals(name) && "Show Server".equals(key)

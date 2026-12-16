@@ -1,0 +1,15 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "kothengine:font.ttf",
+      "size": 11,
+      "shift": [0, 0],
+      "oversample": 3.0
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

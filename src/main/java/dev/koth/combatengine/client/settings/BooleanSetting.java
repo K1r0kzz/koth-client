@@ -1,0 +1,39 @@
+package dev.koth.combatengine.client.settings;
+
+import java.util.function.Predicate;
+
+public class BooleanSetting extends Setting {
+   private boolean value;
+
+   public BooleanSetting(CharSequence label, boolean value) {
+      super(label);
+      this.value = value;
+   }
+
+   public BooleanSetting(CharSequence label, boolean value, Predicate<Object> visibleWhen) {
+      this(label, value);
+      this.setVisibilityPredicate(visibleWhen);
+   }
+
+   public BooleanSetting(String label, boolean value) {
+      this((CharSequence)label, value);
+   }
+
+   public BooleanSetting(String label, boolean value, Predicate<Object> visibleWhen) {
+      this((CharSequence)label, value, visibleWhen);
+   }
+
+   public boolean getValue() {
+      return this.value && this.isAvailable();
+   }
+
+   public void setValue(boolean value) {
+      this.value = value;
+      this.notifyChanged();
+   }
+
+   @Override
+   public String getTypeId() {
+      return "boo";
+   }
+}

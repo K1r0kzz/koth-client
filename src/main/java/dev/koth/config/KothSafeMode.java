@@ -46,7 +46,7 @@ public final class KothSafeMode {
 
     public record Backup(Path file, String label) {}
 
-    public static Path backupDir() { return FabricLoader.getInstance().getConfigDir().resolve("koth-client-backups"); }
+    public static Path backupDir() { return dev.koth.KothEdition.configDir().resolve("koth-client-backups"); }
     private static Path lock() { return FabricLoader.getInstance().getGameDir().resolve("koth").resolve("session.lock"); }
 
     /** Called when the client initializes: checks how the last session ended and marks this one as running. */
@@ -171,7 +171,7 @@ public final class KothSafeMode {
             if (saved.modules != null && !saved.modules.isEmpty()) {
                 var setup = new KothSettings.Profile(saved.modules, saved.dashboardTheme, saved.dashboardAccent, saved.customAccent,
                     saved.glassOpacity, saved.translucent, saved.frosted, saved.ambient, saved.classicSwitch, saved.hud,
-                    saved.hudOpacity, saved.compactHud, null, saved.showHud);
+                    saved.hudOpacity, saved.compactHud, null, saved.showHud, KothSettings.PvpLook.of(saved));
                 String name = KothConfigFiles.uniqueName(fit("Backup", " " + backup.label()), settings.preferences.profiles);
                 settings.preferences.profiles.put(name, setup);
                 settings.preferences.configSaved.put(name, System.currentTimeMillis());

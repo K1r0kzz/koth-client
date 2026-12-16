@@ -24,9 +24,14 @@ public final class KothPvpCrystalModule {
     private KothPvpCrystalEngine.Options options = KothPvpCrystalEngine.Options.defaults();
     private boolean enabled;
     private int key = -1;
+    private final LongSupplier clock;
+    private net.minecraft.util.math.BlockPos late;
+    private boolean lateNow;
+    private long lateTick;
 
     public KothPvpCrystalModule(MinecraftClient client, KothPvpCrystalBinding.Policies policies, LongSupplier clock) {
         this.client = client;
+        this.clock = clock;
         engine = new KothPvpCrystalEngine<>(new KothPvpCrystalBinding(client, policies, () -> options), clock);
     }
     public boolean enabled() { return enabled; }
@@ -35,17 +40,25 @@ public final class KothPvpCrystalModule {
     public void setEnabled(boolean value) {
         if (enabled == value) return;
         enabled = value;
-        if (value) engine.enable(); else engine.disable();
+        if (!value) { engine.disable(); return; }
+        engine.enable();
+        // The hit crystal key came right before this one.
+        if (late != null && clock.getAsLong() - lateTick <= 10) engine.takeOver(late, options, lateNow);
+        late = null;
     }
     public void toggle() {
         if (enabled && !engine.requestDisable(options)) return;
         setEnabled(!enabled);
     }
-    public void tick19() { if (enabled) engine.tick19(); }
+    public void tick19() { if (enabled) engine.tick19(options); }
     public Movement movementPre(float yaw, float pitch) {
         var movement = new Movement(yaw, pitch);
         if (enabled) engine.movementPre(movement, options);
         return movement;
+    }
+    public void takeOver(net.minecraft.util.math.BlockPos base, boolean now) {
+        if (enabled) { engine.takeOver(base, options, now); return; }
+        late = base; lateNow = now; lateTick = clock.getAsLong();
     }
     public void movementPost() { if (enabled) engine.movementPost(); }
     public boolean cancelVanillaUse() {

@@ -19,8 +19,9 @@ import org.joml.Matrix4f;
 /** Submit source highlight bounds through the destination's existing 3D batch. */
 public final class KothPvpCrystalDraw {
     private static Method matrix, x, y, z, fill, outline;
+    private static boolean unavailable;
     public static void draw(KothPvpCrystalHighlight.Frame frame) {
-        if (frame == null) return;
+        if (frame == null || unavailable) return;
         try {
             if (matrix == null) {
                 var type = Class.forName("dev.koth.engine.render.VertexBuilderUtils");
@@ -35,6 +36,7 @@ public final class KothPvpCrystalDraw {
             int color = frame.fill();
             fill.invoke(null, transform, x0, y0, z0, x1, y1, z1, ((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f, (color >>> 24) / 255f);
             outline.invoke(null, transform, x0, y0, z0, x1, y1, z1, frame.outline(), 1f);
+        } catch (ClassNotFoundException missing) { unavailable = true; return;
         } catch (ReflectiveOperationException error) { throw new IllegalStateException("Pvp highlight renderer binding failed", error); }
     }
 }

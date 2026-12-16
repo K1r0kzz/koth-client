@@ -123,14 +123,49 @@ pub fn list_profiles(env: &Env) -> Vec<ProfileInfo> {
     out
 }
 
-pub fn play(env: &Env) -> Result<()> {
+/// Modrinth's own id for a profile folder ("local:<uuid>"). App versions without the
+/// `instances` table have no id, and no launch link either.
+fn instance_id(db: &Path, folder: &str) -> Option<String> {
+    use rusqlite::{Connection, OpenFlags};
+    if !db.is_file() {
+        return None;
+    }
+    let conn = Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX).ok()?;
+    let _ = conn.busy_timeout(std::time::Duration::from_millis(500));
+    conn.query_row("SELECT id FROM instances WHERE path = ?1", [folder], |r| r.get::<_, String>(0))
+        .map_err(|e| log::info!("Modrinth instance id not found for {folder:?}: {e}"))
+        .ok()
+        .filter(|id| !id.is_empty())
+}
+
+/// The link Modrinth writes into its own desktop shortcuts: it starts the instance.
+fn launch_url(id: &str) -> String {
+    format!("modrinth://launch/instance/{}", super::url_segment(id))
+}
+
+pub fn play(env: &Env, profile: Option<&str>) -> Result<Option<String>> {
     let exe = exe(env).ok_or_else(|| LauncherError::Launcher("Modrinth App.exe not found".into()))?;
-    super::spawn(&exe, &[])
+    match profile.and_then(|p| instance_id(&app_dir(env).join("app.db"), p)) {
+        Some(id) => super::spawn(&exe, &[&launch_url(&id)]).map(|()| None),
+        None => {
+            super::spawn(&exe, &[])?;
+            Ok(Some("This Modrinth App can't be told to start a profile. Press Play on your profile there, or update the app.".into()))
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn launch_url_matches_modrinth_shortcuts() {
+        assert_eq!(
+            launch_url("local:499c84a2-7de6-48c5-bc31-ee2cd05608a6"),
+            "modrinth://launch/instance/local:499c84a2-7de6-48c5-bc31-ee2cd05608a6"
+        );
+        assert_eq!(launch_url("a b/c?d"), "modrinth://launch/instance/a%20b%2Fc%3Fd");
+    }
 
     #[test]
     fn profiles_from_folders_and_db() {
@@ -170,6 +205,11 @@ mod tests {
         let forge = list.iter().find(|p| p.id == "Forge 1.8.9").unwrap();
         assert_eq!((forge.name.as_str(), forge.game_version.as_deref(), forge.loader.as_deref()), ("PvP 1.8", Some("1.8.9"), Some("forge")));
         assert_eq!(forge.last_played, Some(1797119260));
+
+        let db = app_dir(&env).join("app.db");
+        assert_eq!(instance_id(&db, "Forge 1.8.9").as_deref(), Some("local:1"));
+        assert_eq!(instance_id(&db, "PvP 1.8"), None);
+        assert_eq!(instance_id(&dir.path().join("none.db"), "Forge 1.8.9"), None);
 
         assert!(profile_mods_dir(&env, "Fabric 1.21.11").unwrap().ends_with("mods"));
         assert_eq!(profile_mods_dir(&env, "..\\..\\x").unwrap_err().kind(), "NotFound");

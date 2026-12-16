@@ -39,7 +39,7 @@ public abstract class DashboardPages extends DashboardShowcase {
 
     protected void drawAuxiliary(Box area) {
         boolean hud = view.equals("HUD editor");
-        int width = hud || view.equals("Configs") ? area.w : Math.min(780, area.w);
+        int width = hud || view.equals("Configs") || view.equals("Themes") || view.equals("Keybinds") ? area.w : Math.min(780, area.w);
         Box viewport = new Box(area.x, area.y, width, area.h);
         clip(viewport);
         if (!view.equals("Themes")) typography.heading(graphics, view, area.x, area.y, 27, INK);
@@ -56,7 +56,7 @@ public abstract class DashboardPages extends DashboardShowcase {
     }
 
     private int settingsScroll;
-    private static final int SETTINGS_PAGE_H = 411 + 10 + 252 + 10 + 56 + 8;
+    private static final int SETTINGS_PAGE_H = 411 + 76 + 10 + 252 + 10 + 56 + 8;
 
     /** The Settings page: interface, streamproof, sounds, setup, then comfort and accessibility; it scrolls. */
     private void drawSettingsPage(Box area) {
@@ -66,7 +66,7 @@ public abstract class DashboardPages extends DashboardShowcase {
         Box outer = hitClip;
         clip(area);
         Box content = new Box(area.x, area.y - settingsScroll, area.w - (max > 0 ? 10 : 0), SETTINGS_PAGE_H);
-        auxCard(new Box(content.x, content.y, content.w, 83));
+        auxCard(new Box(content.x, content.y, content.w, 159));
         checkbox(new Box(content.x + 14, content.y + 15, 16, 16), settings.preferences.motion,
             () -> settings.preferences.motion = !settings.preferences.motion);
         text("Interface animations", content.x + 38, content.y + 13, 13, INK, false);
@@ -74,7 +74,45 @@ public abstract class DashboardPages extends DashboardShowcase {
         checkbox(new Box(content.x + 14, content.y + 53, 16, 16), settings.preferences.snow,
             () -> settings.preferences.snow = !settings.preferences.snow);
         text("Falling snow", content.x + 38, content.y + 51, 13, INK, false);
-        Box obs = new Box(content.x, content.y + 93, content.w, 126);
+        fill(content.x + 14, content.y + 78, content.w - 28, 1, line);
+        // World GUI and app panel: not in the PvP edition.
+        if (!dev.koth.KothEdition.PVP) {
+            checkbox(new Box(content.x + 14, content.y + 91, 16, 16), settings.preferences.worldGui, () -> {
+                settings.preferences.worldGui = !settings.preferences.worldGui;
+                settings.save();
+            });
+            text("World GUI", content.x + 38, content.y + 89, 13, INK, false);
+            right("In game, opens in front of you; point and click with the crosshair", content.right() - 14, content.y + 91, 11, MUTED);
+            fill(content.x + 14, content.y + 116, content.w - 28, 1, line);
+            // App panel: another program's window (Spotify...) live in the world; the program must be open.
+            text("App in the world", content.x + 14, content.y + 127, 13, INK, false);
+            if (dev.koth.ui.world.AppWindowPanel.supported()) {
+                Box appButton = new Box(content.right() - 14 - 132, content.y + 121, 132, 28);
+                boolean appOpen = dev.koth.ui.world.AppWindowPanel.isOpen();
+                button(appButton, appOpen ? "Close app" : "Show an app  ▾", false, () -> {
+                    if (dev.koth.ui.world.AppWindowPanel.isOpen()) {
+                        dev.koth.ui.world.AppWindowPanel.close();
+                        return;
+                    }
+                    if (client.world == null) {
+                        settings.notices.add("worldapp", "Join a world first: the app panel lives in the world", false);
+                        return;
+                    }
+                    List<String> apps = dev.koth.ui.world.AppWindowPanel.choices();
+                    if (apps.isEmpty()) {
+                        settings.notices.add("worldapp", "No open programs found: open Spotify first", false);
+                        return;
+                    }
+                    showPopup(appButton, apps, chosen -> {
+                        if (dev.koth.ui.world.AppWindowPanel.openLabel(chosen) && client.currentScreen == this) client.setScreen(null);
+                    });
+                });
+                right("Spotify or any open program, live; it must not be minimized", appButton.x - 12, content.y + 129, 11, MUTED);
+            } else {
+                right("Windows only", content.right() - 14, content.y + 129, 11, MUTED);
+            }
+        }
+        Box obs = new Box(content.x, content.y + 169, content.w, 126);
         auxCard(obs);
         checkbox(new Box(obs.x + 14, obs.y + 15, 16, 16), KothCapture.active(), () -> {
             KothCapture.toggle();
@@ -1287,7 +1325,7 @@ public abstract class DashboardPages extends DashboardShowcase {
     /** My uploads: the open panel (update, versions, share) under one config. */
     protected String mineOpen, mineMode, mineUpdateConfig, mineUpdateNote = "", mineBusy;
     protected KothCommunityConfigs.Downloaders mineDownloaders;
-    private static final int MAX_DOWNLOADERS = 25;
+    static final int MAX_DOWNLOADERS = 25;
     protected List<KothCommunityConfigs.Version> mineVersions = List.of();
     protected List<KothCommunityConfigs.ShareCode> mineCodes = List.of();
     protected boolean minePanelLoading;
@@ -1465,7 +1503,7 @@ public abstract class DashboardPages extends DashboardShowcase {
         return badge.right() + 6;
     }
 
-    private static String visibilityLabel(String visibility) {
+    static String visibilityLabel(String visibility) {
         return switch (visibility) { case "unlisted" -> "Unlisted"; case "private" -> "Private"; default -> "Public"; };
     }
 
@@ -1490,12 +1528,12 @@ public abstract class DashboardPages extends DashboardShowcase {
     }
 
     /** "created 3d ago" or "created 3d ago · updated 1h ago". */
-    private static String dates(KothCommunityConfigs.Listing item) {
+    static String dates(KothCommunityConfigs.Listing item) {
         String created = "created " + ago(item.createdAt());
         return item.updatedAt() > item.createdAt() + 60_000 ? created + "  ·  updated " + ago(item.updatedAt()) : created;
     }
 
-    private static String ago(long time) {
+    static String ago(long time) {
         if (time <= 0) return "earlier";
         long seconds = Math.max(0, (System.currentTimeMillis() - time) / 1000);
         if (seconds < 60) return "just now";
@@ -1504,7 +1542,7 @@ public abstract class DashboardPages extends DashboardShowcase {
         return seconds / 86400 + "d ago";
     }
 
-    private static String until(long time) {
+    static String until(long time) {
         long seconds = Math.max(0, (time - System.currentTimeMillis()) / 1000);
         if (seconds < 3600) return Math.max(1, seconds / 60) + " min";
         if (seconds < 86400) return seconds / 3600 + " h";
@@ -1677,7 +1715,7 @@ public abstract class DashboardPages extends DashboardShowcase {
         return x + textWidth(author, size, true) + 6;
     }
 
-    private static String tagLine(List<String> tags) {
+    static String tagLine(List<String> tags) {
         StringBuilder out = new StringBuilder();
         for (String tag : tags) out.append(out.isEmpty() ? "" : " ").append('#').append(tag);
         return out.toString();
@@ -1856,7 +1894,7 @@ public abstract class DashboardPages extends DashboardShowcase {
             if (imported.versionMismatch())
                 settings.notices.add("community:version", "Made for KOTH " + imported.publishedVersion() + "; some settings may differ", false);
             communityCode = "";
-            if (!communityMine) communityRefresh(communityPage);
+            if (!communityMine) communityRefresh(1);
         } catch (java.io.IOException failure) { configNotice("Import Failed", failure.getMessage(), false); }
     }
 

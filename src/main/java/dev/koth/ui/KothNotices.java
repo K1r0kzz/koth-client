@@ -32,7 +32,7 @@ public final class KothNotices implements AutoCloseable {
     private KothTypography type;
 
     /** module is the module's display name for on/off notices (null otherwise); bind its key label or null. */
-    private record Notice(String key, String message, boolean enabled, long started, String module, String bind) {}
+    private record Notice(String key, String message, boolean enabled, long started, String module, String bind, String time) {}
 
     public KothNotices(KothSettings settings) {
         this.settings = settings;
@@ -54,7 +54,8 @@ public final class KothNotices implements AutoCloseable {
     private void enqueue(String key, String message, boolean enabled, String module, String bind) {
         queue.removeIf(notice -> notice.key().equals(key));
         if (queue.size() == 4) queue.removeFirst();
-        queue.addLast(new Notice(key, message, enabled, System.nanoTime(), module, bind));
+        queue.addLast(new Notice(key, message, enabled, System.nanoTime(), module, bind,
+            dev.koth.hud.pill.PillToast.now()));
     }
 
     private long lastCombat;
@@ -79,22 +80,23 @@ public final class KothNotices implements AutoCloseable {
     public void draw(DrawContext graphics){draw(graphics,Float.POSITIVE_INFINITY);}
     public void draw(DrawContext graphics,float bottomLimitPixels) {
         if (queue.isEmpty()) return;
+        if (dev.koth.hud.pill.PillHud.enabled() && place().hidden) { queue.clear(); return; }
         long now = System.nanoTime();
         boolean holding = holdForCombat(now);
         if (holding) {
             // Pop-ups wait (their clock restarts) until the fight is over; module on/off toasts still show.
             var held = new ArrayDeque<Notice>();
             for (var notice : queue) held.addLast(notice.module() != null ? notice
-                : new Notice(notice.key(), notice.message(), notice.enabled(), now, notice.module(), notice.bind()));
+                : new Notice(notice.key(), notice.message(), notice.enabled(), now, notice.module(), notice.bind(), notice.time()));
             queue.clear();
             queue.addAll(held);
         }
         queue.removeIf(notice -> now - notice.started() >= DURATION);
-        if (queue.isEmpty()) return;
+        if (queue.isEmpty() || !dev.koth.render.KothAwt.images()) return;
         if (paint == null) {
             var textures = MinecraftClient.getInstance().getTextureManager();
-            paint = new KothPaint(textures, 3);
-            type = new KothTypography(textures, 3);
+            paint = new KothPaint(textures, 3).atlased();
+            type = new KothTypography(textures, 3).atlased();
         }
         paint.beginFrame();
         type.family(settings.preferences.uiFont);
@@ -107,6 +109,10 @@ public final class KothNotices implements AutoCloseable {
         previousFrame=now;
         float follow=settings.preferences.motion ? 1-(float)Math.exp(-18*seconds) : 1;
         positions.keySet().removeIf(key->queue.stream().noneMatch(n->n.key().equals(key)));
+        if (dev.koth.hud.pill.PillHud.enabled()) {
+            drawToasts(graphics, now, holding, follow);
+            return;
+        }
         int accent = settings.accent() | 0xFF000000;
         int y = canvasHeight - HEIGHT - 17;
         if(Float.isFinite(bottomLimitPixels))y=Math.min(y,Math.round(bottomLimitPixels/2)-HEIGHT);
@@ -121,6 +127,43 @@ public final class KothNotices implements AutoCloseable {
             y -= HEIGHT + 5;
         }
         }finally{pose.popMatrix();}
+    }
+
+    /** Where the notices appear: the Notifications element of the HUD editor. */
+    private dev.koth.hud.KothHud.Placement place() {
+        return settings.preferences.hud.computeIfAbsent(dev.koth.hud.KothHud.Widget.NOTIFICATIONS, dev.koth.hud.KothHud.Widget::defaultPlacement);
+    }
+
+    /** Pill style: toasts stacked from their place in the HUD, the newest first; upwards in the lower half of the screen. */
+    private void drawToasts(DrawContext graphics, long now, boolean holding, float follow) {
+        // Same margin and fractions as the HUD widgets: a place on the right keeps the right edges aligned.
+        var place = place();
+        float size = Math.clamp(place.scale, .6f, 1.65f), margin = 4, height = dev.koth.hud.pill.PillToast.HEIGHT * size;
+        float y = margin + Math.clamp(place.y, 0, 1) * Math.max(0, canvasHeight - height - margin * 2);
+        boolean up = y + height / 2 > canvasHeight / 2f;
+        var notices = queue.descendingIterator();
+        while (notices.hasNext()) {
+            Notice notice = notices.next();
+            if (holding && notice.module() == null) continue;
+            if (y < -height || y > canvasHeight) break;
+            float old = positions.getOrDefault(notice.key(), y);
+            float shown = old + (y - old) * follow;
+            positions.put(notice.key(), shown);
+            String title = notice.module() != null ? notice.module() : "Notification";
+            String body = notice.module() != null ? notice.enabled() ? "Enabled" : "Disabled" : notice.message();
+            int width = dev.koth.hud.pill.PillToast.width(type, title, body, notice.time());
+            graphics.createNewRootLayer();
+            var pose = graphics.getMatrices();
+            pose.pushMatrix();
+            float visible = settings.preferences.motion ? dev.koth.hud.pill.PillToast.progress(now - notice.started(), DURATION) : 1;
+            pose.translate(margin + Math.clamp(place.x, 0, 1) * Math.max(0, canvasWidth - width * size - margin * 2), shown);
+            pose.scale(size, size);
+            if (up) pose.translate(0, dev.koth.hud.pill.PillToast.SLIDE * 2 * (1 - visible)); // comes in from below
+            dev.koth.hud.pill.PillToast.draw(graphics, paint, type, dev.koth.hud.pill.PillHud.VIOLET, title, body, notice.time(),
+                visible);
+            pose.popMatrix();
+            y += (height + 4 * size) * (up ? -1 : 1);
+        }
     }
 
     private void drawNotice(DrawContext graphics, Notice notice, int accent, int y, long now) {

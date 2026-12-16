@@ -245,6 +245,8 @@ final class BotCards {
     clock += dt;
     if (client.world == null || client.options.hudHidden) return;
     if (client.currentScreen != null && !(client.currentScreen instanceof ChatScreen)) return;
+    // In the pill style the bots are a HUD card (PillModules); only the pins in the world are drawn here.
+    boolean pinsOnly = dev.koth.hud.pill.PillHud.enabled();
     if (type == null) {
       type = new KothTypography(client.getTextureManager(), 3);
       paint = new KothPaint(client.getTextureManager(), 2);
@@ -271,7 +273,7 @@ final class BotCards {
       m[1] += (y - m[1]) * Math.min(1, dt * 10);
       float appear = ease(m[0]);
       int slide = Math.round((1 - appear) * -26);
-      drawCard(g, card, x + slide, Math.round(m[1]), height, appear, t);
+      if (!pinsOnly) drawCard(g, card, x + slide, Math.round(m[1]), height, appear, t);
       y += Math.round((height + 6) * appear);
       if (card.marker() != null && on) marker(g, card, tickDelta, appear, t);
     }

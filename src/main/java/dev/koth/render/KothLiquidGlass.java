@@ -66,12 +66,18 @@ public final class KothLiquidGlass {
             pass.setPipeline(BLUR_Y);pass.bindTexture("Sampler0",horizontal.getGlTextureView(),sampler);pass.draw(0,3);
         }
     }
-    private static boolean available,failed;
+    /** open: between begin() and end(); the scene is only copied and blurred once a panel really uses it. */
+    private static boolean open,available,failed;
     public static long copies;
     public static void begin() {
-        available=false;preview=false;
-        if(failed)return;
-        if(RenderCompat.limited()){failed=true;return;} // macOS / mobile: translucent material instead of live scene
+        available=false;preview=false;open=!failed;
+        if(RenderCompat.limited()){failed=true;open=false;}
+    }
+    /** Copies and blurs the scene on the first panel of the frame. Nothing of the HUD is on it yet: GUI elements are drawn later. */
+    private static void capture() {
+        if(!open||available)return;
+        open=false;
+        // macOS / mobile: translucent material instead of live scene
         try {
             var client=MinecraftClient.getInstance();
             var source=client.getFramebuffer().getColorAttachment();
@@ -90,6 +96,7 @@ public final class KothLiquidGlass {
         }
     }
     public static boolean draw(DrawContext g,int x,int y,int w,int h,int radius,int fill,int border,int opacity) {
+        if(!preview)capture();
         if(!available && !preview)return false;
         int alpha=Math.round((fill>>>24)*opacity/255f);
         int curve=physicalRadius(g,radius),padding=2;
@@ -106,9 +113,9 @@ public final class KothLiquidGlass {
     public static void artwork(DrawContext g,Identifier image,int x,int y,int w,int h,int radius){
         g.drawTexture(ARTWORK_PIPELINE,image,x,y,physicalRadius(g,radius)*2f,0,w,h,1,1,1,1,0xFFFFFFFF);
     }
-    public static void end() { available=false;preview=false; }
+    public static void end() { open=false;available=false;preview=false; }
     /** True while panels drawn now sample the live scene (between begin() and end()). */
-    public static boolean active() { return available && !preview; }
+    public static boolean active() { if(!preview)capture(); return available && !preview; }
     /** Back to the live scene after a static preview ended inside the same frame (dashboard HUD editor). */
     public static void resume() { preview=false; available=scene!=null && !failed; }
     public static void usePreview() { preview=previewKey!=null; }
@@ -143,7 +150,7 @@ public final class KothLiquidGlass {
         previewKey=key;
     }
     public static void close() {
-        available=false;
+        available=false;open=false;
         if(scene!=null)MinecraftClient.getInstance().getTextureManager().destroyTexture(IMAGE);
         if(scene!=null)scene.close();if(blurX!=null)blurX.close();
         scene=null;blurX=null;filtered=null;failed=false;preview=false;

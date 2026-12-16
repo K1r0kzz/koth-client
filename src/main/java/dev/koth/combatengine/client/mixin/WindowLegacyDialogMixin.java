@@ -1,0 +1,27 @@
+package dev.koth.combatengine.client.mixin;
+
+import dev.koth.combatengine.client.platform.Platform;
+import net.minecraft.client.util.Window;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+@Mixin({Window.class})
+public abstract class WindowLegacyDialogMixin {
+   @Redirect(
+      method = {"throwGlError"},
+      at = @At(
+         value = "INVOKE",
+         target = "Lorg/lwjgl/util/tinyfd/TinyFileDialogs;tinyfd_messageBox(Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Z)Z",
+         remap = false
+      ),
+      require = 1,
+      expect = 1,
+      allow = 1
+   )
+   private static boolean kothc$legacyMessageBox(
+      CharSequence title, CharSequence message, CharSequence dialogType, CharSequence iconType, boolean defaultButton
+   ) {
+      return Platform.DialogBridge.messageBox(title, message, dialogType, iconType, defaultButton);
+   }
+}

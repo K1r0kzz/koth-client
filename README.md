@@ -5,7 +5,7 @@ A Fabric PvP and visuals client for **Minecraft 1.21.11**.
 - **Discord:** https://discord.gg/hvVKFmf2f
 - **Releases:** https://github.com/K1r0kzz/koth-client/releases
 
-KOTH is in alpha (`0.3.0-alpha.3`). Expect frequent releases and changes between them.
+KOTH is in beta (Beta v2, `0.3.0-beta.2`). Expect frequent releases and changes between them.
 
 ## Features
 

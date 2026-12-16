@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, asLauncherError, type HistoryEntry, type LauncherError } from "./api";
 import { ExternalIcon } from "./Icons";
-import { date } from "./format";
+import { date, versionName } from "./format";
 
 /** Release history from GitHub, newest first. Bodies are plain markdown lists; render lines, not HTML. */
 export function NotesPage({ current }: { current: string | null }) {
@@ -43,7 +43,7 @@ export function NotesPage({ current }: { current: string | null }) {
             return (
               <li key={r.tag} className={`entry${isCurrent ? " is-current" : ""}`}>
                 <header>
-                  <h2>{r.name || r.tag}</h2>
+                  <h2>{versionName(r.tag.replace(/^v/, ""))}</h2>
                   {isCurrent ? <span className="tag">Installed</span> : null}
                   <time dateTime={r.published}>{date(r.published)}</time>
                 </header>

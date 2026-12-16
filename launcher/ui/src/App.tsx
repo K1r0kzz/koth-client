@@ -14,16 +14,16 @@ import {
   type Target,
   type TargetId,
 } from "./api";
-import { Action, type ActionMode } from "./Action";
-import { AlertIcon, CloseIcon, GearIcon, HomeIcon, LauncherIcon, Mark, MemoryIcon, MinimizeIcon, NotesIcon } from "./Icons";
+import { Action, overall, type ActionMode } from "./Action";
+import type { HillState } from "./hillRenderer";
+import { AlertIcon, ChevronIcon, CloseIcon, GearIcon, HomeIcon, LauncherIcon, Mark, MemoryIcon, MinimizeIcon, NotesIcon } from "./Icons";
 import { NotesPage } from "./NotesPage";
 import { PillSelect, type PillOption } from "./PillSelect";
 import { ReleasePanel } from "./ReleasePanel";
 import { SettingsPage } from "./SettingsPage";
 import { Backdrop } from "./Backdrop";
-import { isCompatibleProfile, loaderName, played } from "./format";
-import { THEMES, accentDust, accentVars, loadAccent, loadTheme, saveAccent, saveTheme, themeById, type AccentId, type ThemeId } from "./themes";
-import { useTilt } from "./tilt";
+import { isCompatibleProfile, loaderName, played, versionName } from "./format";
+import { THEMES, accentDust, accentRgb, accentVars, loadAccent, loadTheme, saveAccent, saveTheme, themeById, type AccentId, type ThemeId } from "./themes";
 
 type Page = "home" | "notes" | "settings";
 
@@ -69,6 +69,10 @@ export function App() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [starting, setStarting] = useState(false);
   const [shown, setShown] = useState<ShownError | null>(null);
+  const [playHint, setPlayHint] = useState<string | null>(null);
+  // The release card: shut until the player opens it, except that a new update opens it once.
+  const [cardOpen, setCardOpen] = useState(false);
+  const announced = useRef<string | null>(null);
   const [selfUpdate, setSelfUpdate] = useState<{ version: string; install: (onChunk: (pct: number | null) => void) => Promise<void> } | null>(null);
   const [selfUpdating, setSelfUpdating] = useState<{ pct: number | null; error: string | null } | null>(null);
   const [selfUpdateNote, setSelfUpdateNote] = useState<string | null>(null);
@@ -207,6 +211,7 @@ export function App() {
       }
       if (prev && (prev.target !== next.target || prev.modrinthProfile !== next.modrinthProfile)) {
         setShown(null);
+        setPlayHint(null);
         refreshTargets();
       }
     },
@@ -216,9 +221,10 @@ export function App() {
   const play = useCallback(async () => {
     if (!target || starting) return;
     setShown(null);
+    setPlayHint(null);
     setStarting(true);
     try {
-      await api.play(target.id, profile);
+      setPlayHint(await api.play(target.id, profile));
     } catch (e) {
       setShown({ error: asLauncherError(e), where, action: "play" });
     } finally {
@@ -260,7 +266,6 @@ export function App() {
   };
 
   const actions = useRef<HTMLDivElement>(null);
-  useTilt(actions, 2.5);
   const onAct = () => {
     if (mode === "install" || mode === "update") install();
     else if (mode === "play") play();
@@ -283,7 +288,7 @@ export function App() {
     value: t.id,
     label: t.name,
     disabled: !t.found,
-    hint: !t.found ? "Not installed" : t.experimental ? "Experimental" : t.installed ? `KOTH ${t.installed.version}` : "No KOTH yet",
+    hint: !t.found ? "Not installed" : t.experimental ? "Experimental" : t.installed ? `KOTH ${versionName(t.installed.version)}` : "No KOTH yet",
     dot: !t.found ? "none" : t.installed ? (release && t.installed.version !== release.version ? "update" : "current") : "none",
   }));
   const found = allTargets.filter((t) => t.found).length;
@@ -315,6 +320,8 @@ export function App() {
     if (baseError && (!settings || targets === null))
       return { dot: "none", title: "Launchers not found", text: "Couldn't read your launchers." };
     if (!settings || targets === null) return { dot: "none", title: "Getting ready", text: "Looking for your launchers…" };
+    if (progress && release && progress.stage !== "done")
+      return { dot: "none", title: installed ? "Updating KOTH" : "Installing KOTH", text: `KOTH ${versionName(release.version)} for ${where}` };
     if (!target)
       return { dot: "none", title: "Pick your launcher", text: `${found} launcher${found === 1 ? "" : "s"} found on this PC.` };
     if (target.id === "modrinth" && !profile)
@@ -329,21 +336,38 @@ export function App() {
       return {
         dot: "none",
         title: "Ready to install",
-        text: release ? `KOTH ${release.version} for ${where}.` : releaseChecking ? "Checking GitHub for the latest release…" : `KOTH isn't in ${where} yet.`,
+        text: release ? `KOTH ${versionName(release.version)} for ${where}.` : releaseChecking ? "Checking GitHub for the latest release…" : `KOTH isn't in ${where} yet.`,
       };
     if (release && installed !== release.version)
-      return { dot: "update", title: "Update ready", text: `${installed} → ${release.version} for ${where}` };
+      return { dot: "update", title: "Update ready", text: `${versionName(installed)} to ${versionName(release.version)} for ${where}` };
     if (releaseChecking && !release)
-      return { dot: "current", title: "Ready to play", text: `KOTH ${installed} in ${where}. Checking for updates…` };
-    if (offline) return { dot: "current", title: "Ready to play", text: `KOTH ${installed} in ${where}. Offline, so updates can't be checked.` };
-    return { dot: "current", title: "Ready to play", text: `KOTH ${installed} in ${where}, up to date.` };
+      return { dot: "current", title: "Ready to play", text: `KOTH ${versionName(installed)} in ${where}. Checking for updates…` };
+    if (offline) return { dot: "current", title: "Ready to play", text: `KOTH ${versionName(installed)} in ${where}. Offline, so updates can't be checked.` };
+    return { dot: "current", title: "Ready to play", text: `KOTH ${versionName(installed)} in ${where}, up to date.` };
   })();
+
+  const updateTo = mode === "update" && release ? release.version : null;
+  useEffect(() => {
+    if (!updateTo || announced.current === updateTo) return;
+    announced.current = updateTo;
+    setCardOpen(true);
+  }, [updateTo]);
+
+  // The hill tells the same story as the button: lanterns climb with the install, the beam
+  // stands when KOTH can be played, and Play flies into the crown.
+  const climbed = progress ? overall(progress) : mode === "play" || mode === "starting" || mode === "update" ? 1 : 0.1;
+  const beam = progress ? (progress.stage === "done" ? 1 : 0) : mode === "starting" ? 1.5 : mode === "play" ? 1 : mode === "update" ? 0.3 : 0;
+  const shot: HillState["shot"] = page !== "home" ? "side" : mode === "starting" ? "launch" : "home";
+  const hill = useMemo<HillState>(
+    () => ({ lit: climbed, beam, shot, theme, accent: accentRgb(accent, themeById(theme)) }),
+    [climbed, beam, shot, theme, accent],
+  );
 
   const win = inTauri ? getCurrentWindow() : null;
 
   return (
-    <div className={`app page-${page}`} data-theme={theme} style={accentVars(accent)}>
-      <Backdrop theme={themeById(theme)} dust={accentDust(accent, themeById(theme))}>
+    <div className={`app page-${page}${mode === "starting" ? " is-launching" : ""}`} data-theme={theme} style={accentVars(accent)}>
+      <Backdrop theme={themeById(theme)} dust={accentDust(accent, themeById(theme))} hill={hill}>
         {page === "home" ? (
           <p className="masthead">
             {"KOTH".split("").map((c, i) => (
@@ -433,45 +457,6 @@ export function App() {
                 {status.dot !== "none" ? <i className={`dot dot-${status.dot}`} aria-hidden="true" /> : null}
                 {status.text}
               </p>
-
-              <div className="actions dock tilt" ref={actions}>
-                <Action mode={mode} version={release?.version ?? null} where={where} progress={progress} onAct={onAct} />
-                <div className="pills">
-                  <span className="dock-rule" aria-hidden="true" />
-                  <PillSelect
-                    label="Launcher"
-                    icon={<LauncherIcon size={18} />}
-                    value={settings?.target ?? null}
-                    options={targetOptions}
-                    placeholder="Choose"
-                    badge={target ? undefined : `${found} found`}
-                    onChange={(v) => settings && saveSettings({ ...settings, target: v })}
-                    disabled={!settings || targets === null || busy}
-                  />
-                  {target?.id === "modrinth" ? (
-                    <PillSelect
-                      label="Profile"
-                      icon={<LauncherIcon size={18} />}
-                      value={profile}
-                      options={profileOptions}
-                      placeholder="Choose"
-                      onChange={(v) => settings && saveSettings({ ...settings, modrinthProfile: v })}
-                      disabled={busy}
-                    />
-                  ) : target && (target.id === "official" || target.id === "prism") ? (
-                    <PillSelect
-                      label="Memory"
-                      icon={<MemoryIcon size={18} />}
-                      value={String(settings?.memoryMb ?? 4096)}
-                      options={MEMORY.map((m) => ({ value: String(m), label: `${m / 1024} GB` }))}
-                      placeholder="4 GB"
-                      onChange={(v) => settings && saveSettings({ ...settings, memoryMb: Number(v) })}
-                      disabled={busy}
-                    />
-                  ) : null}
-                </div>
-              </div>
-
               {baseError && (!settings || targets === null) ? (
                 <p className="inline-error" role="alert">
                   <AlertIcon size={16} />
@@ -485,12 +470,74 @@ export function App() {
                   <AlertIcon size={16} />
                   {errorCopy(shown)}
                 </p>
+              ) : playHint ? (
+                <p className="inline-note" role="status">
+                  {playHint}
+                </p>
+              ) : target?.id === "official" && mode === "play" ? (
+                <p className="inline-note">Minecraft Launcher opens on the KOTH Client profile; press Play there to start the game.</p>
               ) : target?.experimental ? (
                 <p className="inline-note">Lunar support is experimental: Lunar&rsquo;s own Fabric loader decides whether KOTH loads.</p>
               ) : null}
             </div>
 
-            <ReleasePanel release={release} offline={offline} onRetry={() => loadRelease(true)} onAllNotes={() => setPage("notes")} />
+            <div className="actions dock" ref={actions}>
+              <div className="pills">
+              <PillSelect
+                label="Launcher"
+                icon={<LauncherIcon size={18} />}
+                value={settings?.target ?? null}
+                options={targetOptions}
+                placeholder="Choose"
+                badge={target ? undefined : `${found} found`}
+                onChange={(v) => settings && saveSettings({ ...settings, target: v })}
+                disabled={!settings || targets === null || busy}
+              />
+              {target?.id === "modrinth" ? (
+                <PillSelect
+                  label="Profile"
+                  icon={<LauncherIcon size={18} />}
+                  value={profile}
+                  options={profileOptions}
+                  placeholder="Choose"
+                  onChange={(v) => settings && saveSettings({ ...settings, modrinthProfile: v })}
+                  disabled={busy}
+                />
+              ) : target && (target.id === "official" || target.id === "prism") ? (
+                <PillSelect
+                  label="Memory"
+                  icon={<MemoryIcon size={18} />}
+                  value={String(settings?.memoryMb ?? 4096)}
+                  options={MEMORY.map((m) => ({ value: String(m), label: `${m / 1024} GB` }))}
+                  placeholder="4 GB"
+                  onChange={(v) => settings && saveSettings({ ...settings, memoryMb: Number(v) })}
+                  disabled={busy}
+                />
+              ) : null}
+              </div>
+              <Action mode={mode} version={release?.version ?? null} where={where} progress={progress} onAct={onAct} />
+              <button
+                type="button"
+                className="release-toggle"
+                aria-expanded={cardOpen}
+                aria-controls="release-card"
+                onClick={() => setCardOpen((o) => !o)}
+              >
+                <span className="release-toggle-label">{mode === "update" ? "New version" : "What\u2019s new"}</span>
+                <span className="release-toggle-ver">{release ? versionName(release.version) : releaseChecking ? "Checking\u2026" : "Offline"}</span>
+                <ChevronIcon size={16} />
+              </button>
+            </div>
+
+            {cardOpen ? (
+              <ReleasePanel
+                release={release}
+                offline={offline}
+                onRetry={() => loadRelease(true)}
+                onAllNotes={() => setPage("notes")}
+                onClose={() => setCardOpen(false)}
+              />
+            ) : null}
           </div>
         ) : page === "notes" ? (
           <NotesPage current={installed} />

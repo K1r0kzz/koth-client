@@ -60,6 +60,8 @@ import org.lwjgl.glfw.GLFW;
  * counterpart, so no synthetic attack source is excluded for them. Reach module off in KOTH: 3.0.
  */
 public final class AutoMace extends PortModule {
+   /** Stun Slam diagnostics in latest.log, tag [StunSlam]: one line per attack on a player while Stun Slam is on. */
+   private static final org.slf4j.Logger STUN_LOG = org.slf4j.LoggerFactory.getLogger("KOTH");
    public static final String NAME = "Auto Mace";
    private static final String SELECTION_MANUAL = "Manual";
    private static final String SELECTION_AUTO = "Auto";
@@ -88,6 +90,24 @@ public final class AutoMace extends PortModule {
    private int Oj;
    private int e;
    private final Random random = new Random();
+   /** Vape stunSlamFollowupPending target: entity id the axe hit went to; the mace follow-up only lands on it. */
+   private int stunTargetId = -1;
+   /** System.nanoTime() of the Stun Slam axe hit while the mace hit waits for "Stun Slam Delay"; 0 when none waits. */
+   private long stunAxeHitAt;
+   /** True while stunMaceSlot picks the mace: "Smash Only" is then not applied (mid-air stun slam). */
+   private boolean stunSelecting;
+   /** The slot Auto Mace itself selected (axe or mace); a slot restore only runs while that slot is still selected. */
+   private int ownSlot = -1;
+   /** The axe hit of the pending stun slam really went out (onPostAttackEntity saw it on the stun target). */
+   private boolean axeHitSent;
+   /** "Chance" is rolled once per shielded target (until its shield goes down), not on every click or tick. */
+   private int chanceRolledFor = -1;
+   private boolean chanceResult;
+   /** The player entity the state belongs to: a new one (respawn, world change) resets everything. */
+   private ClientPlayerEntity statePlayer;
+   private static final String TIMING_VANILLA = "Vanilla";
+   private static final String TIMING_SAME_TICK = "Same Tick";
+   private static final String TIMING_DELAY = "Delay";
 
    public AutoMace() {
       super(NAME);
@@ -112,8 +132,68 @@ public final class AutoMace extends PortModule {
    public static boolean willSmash(double fallDistance) {
       if (instance == null || !instance.isEnabled() || !inGame()) return false;
       if (!instance.X$src$Z$15meugg()) return false;
-      if (instance.bool("Smash Only")) return fallDistance > 1.5;
+      if (instance.bool("Smash Only") && !(fallDistance > instance.minimumFallDistance())) return false;
+      // The caller then skips its own hit, so only say yes when Auto Mace really attacks this target by itself.
+      if (!instance.bool("Attack") || !instance.canUseHeldItem()) return false;
+      LivingEntity target = instance.S$src$La_BJ_$ugqo7s();
+      return instance.takesTarget(target) && (instance.j(target) >= 0 || instance.D$src$Z$bfhv2e(mc.player));
+   }
+
+   /**
+    * Whether Auto Mace takes this hit, so Hit Swap passes on it (Vape: AutoMace and HitSwap never swap on the same
+    * attack). True while Auto Mace is in the middle of its own swap, or when it would swap on the crosshair target now.
+    */
+   public static boolean handlesHit() {
+      if (instance == null || !instance.isEnabled() || !inGame() || !instance.X$src$Z$15meugg()) return false;
+      if (instance.P) return true;
+      if (!instance.canUseHeldItem()) return false;
+      LivingEntity target = instance.S$src$La_BJ_$ugqo7s();
+      if (!instance.takesTarget(target)) return false;
+      return instance.j(target) >= 0 || instance.D$src$Z$bfhv2e(mc.player) || instance.stunSlamWouldFire(target);
+   }
+
+   /**
+    * Whether Auto Mace owns shield breaking now, so Auto Shield Disabler stays out: while it is mid-swap, and in the air
+    * with Stun Slam on when Auto Mace can do the stun slam (axe and mace in the hotbar, Chance roll passed for the
+    * shielded target under the crosshair). Otherwise Shield Disabler may break the shield itself.
+    */
+   public static boolean ownsShieldHits() {
+      if (instance == null || !instance.isEnabled() || !inGame() || !instance.X$src$Z$15meugg()) return false;
+      if (instance.P) return true;
+      if (!instance.bool("Stun Slam") || !instance.canUseHeldItem()) return false;
+      if (!instance.isFallingForSmash(mc.player) && !airborne(mc.player)) return false;
+      if (!instance.hasAxeReady(mc.player)) return false;
+      LivingEntity aimed = instance.S$src$La_BJ_$ugqo7s();
+      if (aimed != null && instance.stunSlamTarget(aimed) != null) {
+         return instance.stunMaceSlot(aimed) >= 0 && instance.stunChance(aimed.getId());
+      }
+
       return true;
+   }
+
+   /** The target settings, plus no armor stands (chat-v4 s() rule): the only entities Auto Mace swaps or attacks for. */
+   private boolean takesTarget(LivingEntity target) {
+      return target != null && !(target instanceof ArmorStandEntity) && this.isValidFilterTarget(target);
+   }
+
+   /** Stun Slam would start on this target if it were hit now. */
+   private boolean stunSlamWouldFire(LivingEntity target) {
+      return this.bool("Stun Slam")
+         && mc.player != null
+         && this.stunSlamTarget(target) != null
+         && this.stunMaceSlot(target) >= 0
+         && this.hasAxeReady(mc.player)
+         && this.stunChance(target.getId());
+   }
+
+   /** "Chance", rolled once per shielded target: the same answer until the shield goes down or the target changes. */
+   private boolean stunChance(int targetId) {
+      if (this.chanceRolledFor != targetId) {
+         this.chanceRolledFor = targetId;
+         this.chanceResult = this.P$src$Z$15i0hpk();
+      }
+
+      return this.chanceResult;
    }
 
    /** chat-v4 dependent values. */
@@ -124,12 +204,17 @@ public final class AutoMace extends PortModule {
       String selection = KothRuntimeModules.choice(NAME, "Mace Selection", SELECTION_MANUAL);
       boolean stunSlam = KothRuntimeModules.flag(NAME, "Stun Slam", false);
       boolean limitItems = KothRuntimeModules.flag(NAME, "Limit to Items", false);
+      boolean smashOnly = KothRuntimeModules.flag(NAME, "Smash Only", true);
+      String timing = KothRuntimeModules.choice(NAME, "Stun Slam Timing", TIMING_VANILLA);
       return switch (label) {
+         // Only "Smash Only" reads it: with Smash Only off the mace swap happens at any fall.
+         case "Minimum Fall Distance" -> smashOnly;
          case "Silent Aim", "Aim Range" -> aim;
          case "Extra Delay" -> attack;
          case "Re-Equip Elytra" -> autoUnequip;
          case "Mace Type" -> SELECTION_MANUAL.equals(selection);
-         case "Chance" -> stunSlam;
+         case "Chance", "Stun Slam Timing" -> stunSlam;
+         case "Stun Slam Delay" -> stunSlam && TIMING_DELAY.equals(timing);
          case "Allowed Items" -> limitItems;
          default -> true;
       };
@@ -176,11 +261,16 @@ public final class AutoMace extends PortModule {
                return false;
             } else {
                boolean isPlayer = entity instanceof OtherClientPlayerEntity;
+               // 1.21.9+ mannequins (training dummies, NPC plugins) look and fight like players: "Players" covers them.
+               boolean isMannequin = entity.getType() == net.minecraft.entity.EntityType.MANNEQUIN;
                boolean isMobEntity = entity instanceof HostileEntity
                   || entity instanceof SlimeEntity
                   || entity instanceof GhastEntity
                   || entity instanceof EnderDragonEntity;
-               boolean isPeacefulEntity = entity instanceof AnimalEntity || entity instanceof VillagerEntity || entity instanceof SnowGolemEntity;
+               // Neutral: mobs that only turn hostile when provoked (wolves, bees, iron golems, llamas...).
+               boolean isNeutralEntity = !isMobEntity && entity instanceof net.minecraft.entity.mob.Angerable;
+               boolean isPeacefulEntity = !isNeutralEntity
+                  && (entity instanceof AnimalEntity || entity instanceof VillagerEntity || entity instanceof SnowGolemEntity);
                if (isPlayer) {
                   if (!this.bool("Players")) {
                      return false;
@@ -189,12 +279,15 @@ public final class AutoMace extends PortModule {
                   } else {
                      return Targets.valid(entityLivingBase);
                   }
-               } else if (isMobEntity && !this.bool("Mobs")) {
-                  return false;
+               } else if (isMannequin) {
+                  return this.bool("Players");
+               } else if (isMobEntity) {
+                  return this.bool("Mobs");
+               } else if (isNeutralEntity) {
+                  return this.bool("Neutral");
                } else {
-                  return isPeacefulEntity && !this.bool("Peaceful")
-                     ? false
-                     : isMobEntity || isPeacefulEntity || this.bool("Peaceful");
+                  // Peaceful mobs, and every other living entity (as before).
+                  return this.bool("Peaceful");
                }
             }
          }
@@ -313,7 +406,7 @@ public final class AutoMace extends PortModule {
    }
 
    private double o(ItemStack pk_02, boolean bl, LivingEntity bj_12) {
-      if (this.bool("Smash Only") && !this.isFallingForSmash(mc.player)) {
+      if (this.bool("Smash Only") && !this.stunSelecting && !this.isFallingForSmash(mc.player)) {
          return -1.0;
       } else if (!pk_02.isEmpty()) {
          Item pd_12 = pk_02.getItem();
@@ -327,9 +420,9 @@ public final class AutoMace extends PortModule {
             if (this.N$src$Z$15gwwiu()) {
                return this.d(n3, n4, bj_12);
             } else if (this.x$src$Z$16409g0() && n3 > 0) {
-               return 0.0;
+               return n3; // Manual: the higher level wins (Density V over Density I)
             } else {
-               return this.m$src$Z$15xyix1() && n4 > 0 ? 0.0 : -1.0;
+               return this.m$src$Z$15xyix1() && n4 > 0 ? n4 : -1.0;
             }
          }
       } else {
@@ -351,7 +444,8 @@ public final class AutoMace extends PortModule {
    @Override
    public void onKey(int key, int action) {
       InputUtil.Key bound = InputUtil.fromTranslationKey(mc.options.attackKey.getBoundKeyTranslationKey());
-      if (bound.getCategory() == InputUtil.Type.KEYSYM && bound.getCode() == key && action != GLFW.GLFW_RELEASE) {
+      // Only the press: holding the key sends GLFW_REPEAT, which is not a new attack.
+      if (bound.getCategory() == InputUtil.Type.KEYSYM && bound.getCode() == key && action == GLFW.GLFW_PRESS) {
          this.O6.reset();
          this.K(false);
       }
@@ -374,9 +468,24 @@ public final class AutoMace extends PortModule {
 
    @Override
    public void onDisable() {
-      ClientPlayerEntity bm_12 = mc.player;
-      if (bm_12 != null) {
-         this.J(inventory(bm_12));
+      this.resetState(mc.player);
+   }
+
+   /** New world or server: the old player's slots and pending swaps mean nothing for the new one. */
+   @Override
+   public void onJoin() {
+      this.resetState(null);
+      this.statePlayer = null;
+   }
+
+   /**
+    * Forgets every swap, stun slam and elytra step. With {@code player} (module turned off) the slot Auto Mace selected
+    * is put back first; without one (respawn, world change) nothing is touched in the new inventory.
+    */
+   private void resetState(ClientPlayerEntity player) {
+      if (player != null) {
+         this.J(inventory(player));
+         this.restoreOwnSlot(player);
       }
 
       this.x$src$V$16409ck();
@@ -388,11 +497,36 @@ public final class AutoMace extends PortModule {
       this.a = false;
       this.P = false;
       this.Ok = -1;
+      this.ownSlot = -1;
       this.Oj = 0;
       this.Oz = false;
       this.OP = -1;
       this.A = -1;
+      this.stunTargetId = -1;
+      this.stunAxeHitAt = 0L;
+      this.axeHitSent = false;
+      this.chanceRolledFor = -1;
+      this.d$src$V$15t0dhc();
       this.a(true);
+   }
+
+   /** Selects a slot for Auto Mace's own swap and remembers it, so the restore knows whether it is still in charge. */
+   private void selectOwn(ClientPlayerEntity player, int slot) {
+      inventory(player).setSelectedSlot(slot);
+      this.ownSlot = slot;
+   }
+
+   /**
+    * Puts the slot from before the swap back, but only while the slot Auto Mace selected is still selected: a scroll by
+    * the player or another module's swap in the meantime wins.
+    */
+   private void restoreOwnSlot(ClientPlayerEntity player) {
+      if (player != null && this.Ok != -1 && this.ownSlot != -1 && inventory(player).getSelectedSlot() == this.ownSlot) {
+         inventory(player).setSelectedSlot(this.Ok);
+      }
+
+      this.Ok = -1;
+      this.ownSlot = -1;
    }
 
    private boolean t() {
@@ -446,14 +580,11 @@ public final class AutoMace extends PortModule {
          this.Y = false;
       } else {
          int n3 = this.l + 1;
-         if (n3 != 2) {
-            this.l = n3;
-            if (this.l >= 4) {
-               this.J(ph_12);
-               this.r = false;
-               this.Y = false;
+         if (n3 == 2) {
+            if (bm_12.isRemoved() || SharedModuleControlClaims.rightClickUse.isClaimed()) {
+               return; // right click taken this tick: try again next tick
             }
-         } else if (!bm_12.isRemoved() && !SharedModuleControlClaims.rightClickUse.isClaimed()) {
+
             SharedModuleControlClaims.rightClickUse.blockUse();
 
             try {
@@ -461,6 +592,15 @@ public final class AutoMace extends PortModule {
             } finally {
                SharedModuleControlClaims.rightClickUse.setClaimed(false);
             }
+         }
+
+         // The step counter has to move past 2 also after the right click (as in X()): before, it stayed at 1, so every
+         // tick right-clicked again and the elytra and the chestplate kept swapping places.
+         this.l = n3;
+         if (this.l >= 4) {
+            this.J(ph_12);
+            this.r = false;
+            this.Y = false;
          }
       }
    }
@@ -551,22 +691,19 @@ public final class AutoMace extends PortModule {
          : true;
    }
 
+   /**
+    * Auto selection: the expected damage of a mace with these Density / Breach levels on this target. On the ground
+    * (or gliding) there is no smash, so both are scored on the base hit: Breach still wins on armored targets, and a
+    * Density mace is no longer rejected outright.
+    */
    private double d(int n3, int n4, LivingEntity bj_12) {
       ClientPlayerEntity bm_12 = mc.player;
-      if (bm_12.isOnGround()) {
-         return n4 > 0 ? 0.0 : -1.0;
-      } else {
-         double d = -1.0;
-         if (n3 > 0) {
-            d = this.n((float)bm_12.fallDistance, bj_12, n3, 0);
-         }
-
-         if (n4 > 0) {
-            d = Math.max(d, this.n((float)bm_12.fallDistance, bj_12, 0, n4));
-         }
-
-         return d;
+      if (n3 <= 0 && n4 <= 0) {
+         return -1.0;
       }
+
+      float fall = bm_12.isOnGround() || bm_12.isGliding() ? 0.0F : (float)bm_12.fallDistance;
+      return this.n(fall, bj_12, n3, n4);
    }
 
    private boolean m$src$Z$15xyix1() {
@@ -578,10 +715,25 @@ public final class AutoMace extends PortModule {
    public void onTickHead() {
       ClientPlayerEntity thePlayer = mc.player;
       ClientWorld world = mc.world;
+      if (thePlayer != this.statePlayer) {
+         // Respawn or world change: a stun slam or elytra step of the old player would otherwise stay stuck (the new
+         // player's age starts near 0, so "age > A" never came) and keep Hit Swap / Shield Disabler locked out.
+         if (this.statePlayer != null) {
+            this.resetState(null);
+         }
+
+         this.statePlayer = thePlayer;
+      }
+
       if (thePlayer == null) {
          this.x$src$V$16409ck();
       } else {
          this.x = new BlockPlacementGraph(thePlayer);
+         LivingEntity aimedNow = this.S$src$La_BJ_$ugqo7s();
+         if (aimedNow == null || aimedNow.getId() != this.chanceRolledFor || this.stunSlamTarget(aimedNow) == null) {
+            this.chanceRolledFor = -1; // shield down or another target: the next shield gets a new Chance roll
+         }
+
          if (this.e(thePlayer, world)) {
             this.x$src$V$16409ck();
             boolean bl = false;
@@ -592,23 +744,10 @@ public final class AutoMace extends PortModule {
             }
 
             if (this.Oz && this.P) {
-               if (thePlayer.age > this.A) {
-                  if (this.S(thePlayer, this.OP)) {
-                     inventory(thePlayer).setSelectedSlot(this.OP);
-                     AttackKeyController.releaseAttackKey();
-                     this.a = AttackKeyController.requestSyntheticAttack(this);
-                  }
-
-                  this.Oz = false;
-                  this.OP = -1;
-                  this.A = -1;
-               }
+               this.tickStunSlamFollowup(thePlayer);
             } else {
                if (this.P && this.Oj++ > 1) {
-                  if (this.Ok != -1) {
-                     inventory(thePlayer).setSelectedSlot(this.Ok);
-                     this.Ok = -1;
-                  }
+                  this.restoreOwnSlot(thePlayer);
 
                   this.P = false;
                   this.Oj = 0;
@@ -626,23 +765,10 @@ public final class AutoMace extends PortModule {
             }
 
             if (this.Oz && this.P) {
-               if (thePlayer.age > this.A) {
-                  if (this.S(thePlayer, this.OP)) {
-                     inventory(thePlayer).setSelectedSlot(this.OP);
-                     AttackKeyController.releaseAttackKey();
-                     this.a = AttackKeyController.requestSyntheticAttack(this);
-                  }
-
-                  this.Oz = false;
-                  this.OP = -1;
-                  this.A = -1;
-               }
+               this.tickStunSlamFollowup(thePlayer);
             } else {
                if (this.P && this.Oj++ > 1) {
-                  if (this.Ok != -1) {
-                     inventory(thePlayer).setSelectedSlot(this.Ok);
-                     this.Ok = -1;
-                  }
+                  this.restoreOwnSlot(thePlayer);
 
                   this.P = false;
                   this.Oj = 0;
@@ -707,7 +833,8 @@ public final class AutoMace extends PortModule {
    }
 
    private double n(float f2, LivingEntity bj_12, int n3, int n4) {
-      double d = 6.0 + this.P(f2) + 0.5 * n3 * f2;
+      // Vanilla MaceItem: no smash bonus (and no Density bonus) unless the fall is over 1.5 blocks.
+      double d = 6.0 + (f2 > 1.5F ? this.P(f2) + 0.5 * n3 * f2 : 0.0);
       if (bj_12 != null) {
          double d3 = bj_12.getAttributeValue(EntityAttributes.ARMOR);
          double d4 = bj_12.getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS);
@@ -742,7 +869,7 @@ public final class AutoMace extends PortModule {
 
       for (int k = 0; k < 9; k++) {
          ItemStack pk_02;
-         if (k != n3 && !(pk_02 = ph_12.getStack(k)).isEmpty() && pk_02.getItem() instanceof AxeItem) {
+         if (k != n3 && !(pk_02 = ph_12.getStack(k)).isEmpty() && isShieldBreaker(pk_02)) {
             return k;
          }
       }
@@ -763,16 +890,35 @@ public final class AutoMace extends PortModule {
 
       for (int k = 0; k < 9; k++) {
          double d3;
-         if ((!bl || k != n3) && (d3 = this.o(ph_12.getStack(k), bl2, bj_12)) >= 0.0 && (!this.N$src$Z$15gwwiu() || d3 > d)) {
+         // Best score in both modes (Manual used to take the first match, not the highest level).
+         if ((!bl || k != n3) && (d3 = this.o(ph_12.getStack(k), bl2, bj_12)) >= 0.0 && d3 > d) {
             n4 = k;
             d = d3;
-            if (!this.N$src$Z$15gwwiu()) {
-               return k;
-            }
          }
       }
 
       return n4;
+   }
+
+   /**
+    * The mace slot for a stun slam. In the air (not gliding) "Smash Only" is skipped, so the stun slam also fires
+    * while rising or at the start of a fall, not only once the fall passes the smash distance. On the ground: as C().
+    */
+   private int stunMaceSlot(LivingEntity target) {
+      if (!airborne(mc.player)) {
+         return this.C(target);
+      }
+
+      this.stunSelecting = true;
+      try {
+         return this.C(target);
+      } finally {
+         this.stunSelecting = false;
+      }
+   }
+
+   private static boolean airborne(PlayerEntity player) {
+      return player != null && !player.isOnGround() && !player.isGliding();
    }
 
    private int C(LivingEntity bj_12) {
@@ -798,7 +944,10 @@ public final class AutoMace extends PortModule {
    private void x$src$V$16409ck() {
       if (this.t != null) {
          this.t.clearTarget();
-         RotationManager.INSTANCE.releaseController(this.t);
+         if (RotationManager.INSTANCE.getActiveController() == this.t) {
+            RotationManager.INSTANCE.releaseController(this.t);
+         }
+
          this.t = null;
       }
 
@@ -816,16 +965,15 @@ public final class AutoMace extends PortModule {
                            if (this.canOperate()) {
                               HitResult np = RotationManager.INSTANCE.getExtendedReachRayTrace();
                               if (np != null && np.getType() == HitResult.Type.ENTITY) {
-                                 Entity bz_12 = ((EntityHitResult)np).getEntity();
-                                 if (this.isValidFilterTarget(bz_12)) {
+                                 LivingEntity bj_12 = this.t(np);
+                                 if (this.takesTarget(bj_12)) {
                                     if (this.k((float)(-this.extraDelay()))) {
-                                       LivingEntity bj_12 = this.t(np);
                                        boolean bl2 = this.D$src$Z$bfhv2e(bm_12);
                                        boolean bl3 = this.j(bj_12) >= 0;
-                                       boolean bl = this.bool("Stun Slam") && this.C(bj_12) >= 0 && this.p() >= 0;
+                                       boolean bl = this.stunSlamWouldFire(bj_12);
                                        if (bl2 || bl3 || bl) {
                                           SyntheticAttackRequestEvent mw_02 = new SyntheticAttackRequestEvent(null);
-                                          this.K(mw_02.isCanceled());
+                                          this.K(mw_02.isCanceled(), true);
                                           if (!mw_02.isCanceled() && (this.D$src$Z$bfhv2e(bm_12) || this.Oz)) {
                                              AttackKeyController.releaseAttackKey();
                                              this.a = AttackKeyController.requestSyntheticAttack(this);
@@ -924,7 +1072,7 @@ public final class AutoMace extends PortModule {
    }
 
    public boolean Z$src$Z$15nifn6() {
-      return this.bool("Stun Slam") && this.p() >= 0;
+      return this.bool("Stun Slam") && mc.player != null && this.hasAxeReady(mc.player);
    }
 
    private void g(ClientPlayerEntity bm_12) {
@@ -1101,7 +1249,7 @@ public final class AutoMace extends PortModule {
          double d10 = d5 * d8;
          double d11 = bl ? 0.0 : d4 * Math.min(uf_02.tick, 3);
          double d12 = j(uf_02.x, uf_02.y, uf_02.z, bj_12, d9, d11, d10);
-         if (!uf_02.elytraFlying && d12 <= d * 0.9 && uf_02.fallDistance > 1.5F) {
+         if (!uf_02.elytraFlying && d12 <= d * 0.9 && uf_02.fallDistance > this.minimumFallDistance()) {
             ue_22.valid = true;
             ue_22.tick = uf_02.tick;
             ue_22.sourceX = uf_02.x;
@@ -1126,7 +1274,16 @@ public final class AutoMace extends PortModule {
 
    /** chat-v4 K(AttackCancellationAdapter): the adapter only says whether the attack was already canceled. */
    private void K(boolean cancelled) {
-      if (!cancelled) {
+      this.K(cancelled, false);
+   }
+
+   /** {@code auto}: called by "Attack" every tick, so the [StunSlam] check line is only written for real clicks. */
+   private void K(boolean cancelled, boolean auto) {
+      if (!auto) {
+         this.logStunSlamCheck(cancelled);
+      }
+
+      if (!cancelled && !EngineModule.engineSwapping()) {
          if (!this.P) {
             if (this.canUseHeldItem()) {
                ClientPlayerEntity bm_12 = mc.player;
@@ -1136,42 +1293,42 @@ public final class AutoMace extends PortModule {
                         HitResult np = RotationManager.INSTANCE.getExtendedReachRayTrace();
                         if (np instanceof EntityHitResult entityHit && entityHit.getEntity() != null) {
                            int n4;
-                           PlayerEntity bt;
+                           LivingEntity bt;
                            ItemStack ux_12;
+                           // Vape shouldStunSlam: the shielded player is the one under the crosshair (chat-v4 took the
+                           // first player within 5 blocks / 90 degrees, which could be someone else).
                            if (this.bool("Stun Slam")
-                              && this.P$src$Z$15i0hpk()
                               && !(ux_12 = bm_12.getMainHandStack()).isEmpty()
-                              && (bt = this.e()) != null
-                              && this.I(bt)
-                              && (n4 = this.C(bt)) >= 0) {
-                              if (ux_12.getItem() instanceof AxeItem) {
-                                 this.Ok = inventory(bm_12).getSelectedSlot();
-                                 this.OP = n4;
-                                 this.A = bm_12.age;
-                                 this.Oz = true;
-                                 this.P = true;
-                                 this.Oj = 0;
+                              && (bt = this.stunSlamTarget(entityHit.getEntity())) != null
+                              && (n4 = this.stunMaceSlot(bt)) >= 0
+                              && this.stunChance(bt.getId())) {
+                              if (isShieldBreaker(ux_12)) {
+                                 this.beginStunSlam(bm_12, -1, n4, bt.getId());
                                  return;
                               }
 
                               int n6 = this.p();
                               if (n6 >= 0) {
-                                 this.Ok = inventory(bm_12).getSelectedSlot();
-                                 inventory(bm_12).setSelectedSlot(n6);
-                                 this.OP = n4;
-                                 this.A = bm_12.age;
-                                 this.Oz = true;
-                                 this.P = true;
-                                 this.Oj = 0;
+                                 // The swap happens before vanilla sends this attack (attackEntity syncs the slot first),
+                                 // so this very click is the axe hit that disables the shield.
+                                 this.beginStunSlam(bm_12, n6, n4, bt.getId());
                                  return;
                               }
                            }
 
                            LivingEntity target = this.t(np);
                            int n3;
-                           if (target != null && (n3 = this.j(target)) >= 0) {
+                           // Only targets from the target settings (no friends, armor stands, filtered mobs).
+                           if (this.takesTarget(target) && (n3 = this.j(target)) >= 0) {
+                              // Already holding a mace that is as good: keep it (a swap would also reset the cooldown).
+                              double heldScore = this.o(bm_12.getMainHandStack(), this.D(), target);
+                              double bestScore = this.o(inventory(bm_12).getStack(n3), this.D(), target);
+                              if (heldScore >= 0.0 && heldScore >= bestScore) {
+                                 return;
+                              }
+
                               this.Ok = inventory(bm_12).getSelectedSlot();
-                              inventory(bm_12).setSelectedSlot(n3);
+                              this.selectOwn(bm_12, n3);
                               this.P = true;
                               this.Oj = 0;
                            }
@@ -1228,13 +1385,297 @@ public final class AutoMace extends PortModule {
       return RotationUtil.m(bm_12, 5.0, 90.0, true);
    }
 
+   // ---- Stun Slam (Vape V4 flow on KOTH) ----------------------------------------------------------
+   /**
+    * The crosshair entity when it is a non-friend living entity holding up a shield; otherwise null. Not only players:
+    * training dummies (1.21.9+ mannequins, NPC plugins) are often not player entities but block all the same.
+    */
+   private LivingEntity stunSlamTarget(Entity crosshair) {
+      if (!(crosshair instanceof LivingEntity living) || living == mc.player || !living.isAlive() || !this.takesTarget(living)) {
+         return null;
+      }
+
+      return living.isBlocking() || this.shieldBlocksOnServer(living) ? living : null;
+   }
+
+   /** The entity is using an item that blocks attacks (a shield, or anything with the 1.21.5+ blocks_attacks component). */
+   private static boolean shieldRaised(LivingEntity living) {
+      return living.isUsingItem() && !living.getActiveItem().isEmpty()
+         && living.getActiveItem().get(net.minecraft.component.DataComponentTypes.BLOCKS_ATTACKS) != null;
+   }
+
+   /**
+    * Whether the raised shield is past its block delay (shield: 0.25 s = 5 ticks) on the server by the time our axe hit
+    * arrives there. The axe only disables a shield that really blocks: hit earlier and it just deals damage, the shield
+    * stays up and the mace hit is blocked. The client learns the shield went up half a ping late and the axe hit takes
+    * another half ping to arrive, so the client's own use ticks plus one round trip are what the server will count.
+    */
+   private boolean shieldBlocksOnServer(LivingEntity living) {
+      if (!shieldRaised(living)) {
+         return false;
+      }
+
+      var blocks = living.getActiveItem().get(net.minecraft.component.DataComponentTypes.BLOCKS_ATTACKS);
+      int delayTicks = blocks == null ? 5 : Math.round(blocks.blockDelaySeconds() * 20.0F);
+      return living.getItemUseTime() + this.pingTicks() >= delayTicks;
+   }
+
+   /** Our round trip to the server in whole ticks (rounded down, so the estimate never runs ahead of the server). */
+   private int pingTicks() {
+      if (mc.getNetworkHandler() == null || mc.player == null) {
+         return 0;
+      }
+
+      var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+      return entry == null ? 0 : Math.max(0, entry.getLatency()) / 50;
+   }
+
+   /**
+    * An item whose hit disables a raised shield: any axe, plus whatever the server gave the 1.21.5+ weapon component's
+    * disable_blocking_for_seconds (that component is what the game itself checks).
+    */
+   private static boolean isShieldBreaker(ItemStack stack) {
+      if (stack == null || stack.isEmpty()) return false;
+      if (stack.getItem() instanceof AxeItem || stack.isIn(net.minecraft.registry.tag.ItemTags.AXES)) return true;
+      var weapon = stack.get(net.minecraft.component.DataComponentTypes.WEAPON);
+      return weapon != null && weapon.disableBlockingForSeconds() > 0.0F;
+   }
+
+   private boolean hasAxeReady(ClientPlayerEntity player) {
+      return isShieldBreaker(player.getMainHandStack()) || this.p() >= 0;
+   }
+
+   /** Writes why Stun Slam will or will not fire on this attack (only while Stun Slam is on and a player is aimed at). */
+   private void logStunSlamCheck(boolean cancelled) {
+      try {
+         ClientPlayerEntity player = mc.player;
+         if (player == null || !this.bool("Stun Slam")) return;
+         HitResult hit = RotationManager.INSTANCE.getExtendedReachRayTrace();
+         Entity aimed = hit instanceof EntityHitResult entityHit ? entityHit.getEntity() : null;
+         if (!(aimed instanceof LivingEntity target)) {
+            STUN_LOG.info("[StunSlam] nothing living under crosshair (hit={}, entity={})", hit == null ? "null" : hit.getType(),
+               aimed == null ? "none" : net.minecraft.registry.Registries.ENTITY_TYPE.getId(aimed.getType()));
+            return;
+         }
+         STUN_LOG.info("[StunSlam] target={} type={} screen={} canceled={} engineSwap={} busy={} canUseItem={} gliding={} held={} blocking={} useTimeCheck={} friend={}"
+               + " using={} activeItem={} useTicks={} shieldReady={} maceSlot={} axeSlot={} fall={} fallingForSmash={} minFall={} onGround={}",
+            target.getName().getString(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()),
+            mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getName(), cancelled, EngineModule.engineSwapping(), this.P, this.canUseHeldItem(), player.isGliding(),
+            player.getMainHandStack().getItem(), target.isBlocking(), target instanceof PlayerEntity targetPlayer && this.I(targetPlayer),
+            Targets.friend(target), target.isUsingItem(), target.getActiveItem().getItem(), target.getItemUseTime() + "+ping" + this.pingTicks(),
+            this.shieldBlocksOnServer(target),
+            this.stunMaceSlot(target), this.p(),
+            String.format(java.util.Locale.ROOT, "%.2f", player.fallDistance), this.isFallingForSmash(player), this.minimumFallDistance(),
+            player.isOnGround());
+      } catch (RuntimeException error) {
+         STUN_LOG.info("[StunSlam] check failed: {}", error.toString());
+      }
+   }
+
+   /** Vape beginStunSlam: remembers the mace and the target; swaps to the axe first when {@code axeSlot} is set. */
+   private void beginStunSlam(ClientPlayerEntity player, int axeSlot, int maceSlot, int targetId) {
+      PlayerInventory inventory = inventory(player);
+      this.Ok = inventory.getSelectedSlot();
+      if (axeSlot >= 0) {
+         this.selectOwn(player, axeSlot);
+      } else {
+         this.ownSlot = this.Ok; // the axe was already in hand
+      }
+
+      this.OP = maceSlot;
+      this.A = player.age;
+      this.stunTargetId = targetId;
+      this.axeHitSent = false;
+      STUN_LOG.info("[StunSlam] start: axe {} (held={}), mace slot {}", axeSlot >= 0 ? "slot " + axeSlot : "already held",
+         player.getMainHandStack().getItem(), maceSlot);
+      this.Oz = true;
+      this.P = true;
+      this.Oj = 0;
+   }
+
+   /**
+    * Right after the axe hit on the stun target. "Stun Slam Timing":
+    * Vanilla (default): nothing more this tick; the mace hit goes out next tick through the attack key, like a player
+    * clicking again. A blocked axe hit leaves lastDamageTaken at 0, so the mace still deals its full damage.
+    * Same Tick (Vape): swap to the mace and hit again now. Grim flags a slot change after an attack in one tick
+    * (PacketOrderE). Delay: the mace hit waits "Stun Slam Delay" ms and is sent from a render frame (Grim: Post).
+    */
+   @Override
+   public void onPostAttackEntity(Entity target) {
+      if (!this.isEnabled() || !this.Oz || !this.P || target == null || target.getId() != this.stunTargetId) {
+         return;
+      }
+
+      ClientPlayerEntity player = mc.player;
+      if (player == null || mc.interactionManager == null) {
+         return;
+      }
+
+      if (!isShieldBreaker(player.getMainHandStack())) {
+         STUN_LOG.info("[StunSlam] abort: attack went out with {} instead of an axe", player.getMainHandStack().getItem());
+         this.abortStunSlam(player);
+         return;
+      }
+
+      this.axeHitSent = true;
+      boolean sameTick = this.is("Stun Slam Timing", TIMING_SAME_TICK);
+      boolean delayed = this.is("Stun Slam Timing", TIMING_DELAY);
+      if (!sameTick && !delayed) {
+         STUN_LOG.info("[StunSlam] axe hit sent, mace hit next tick");
+         return;
+      }
+
+      if (delayed && this.stunSlamDelayMs() > 0) {
+         // The mace hit waits for "Stun Slam Delay"; onFrame / onTickHead send it once the time is up.
+         this.stunAxeHitAt = System.nanoTime();
+         STUN_LOG.info("[StunSlam] axe hit sent, mace hit in {} ms", this.stunSlamDelayMs());
+         return;
+      }
+
+      this.Oz = false;
+      this.finishStunSlam(player, target);
+      this.OP = -1;
+   }
+
+   private long stunSlamDelayMs() {
+      return Math.max(0L, Math.round(this.num("Stun Slam Delay")));
+   }
+
+   /** Checked every frame (millisecond precision) and every tick: sends the delayed mace hit when its time is up. */
+   @Override
+   public void onFrame() {
+      if (this.isEnabled() && inGame()) this.runDelayedStunSlam(mc.player);
+   }
+
+   /** True while a delayed mace hit is pending (also when it was just sent or dropped this call). */
+   private boolean runDelayedStunSlam(ClientPlayerEntity player) {
+      if (this.stunAxeHitAt == 0L || !this.Oz || !this.P) {
+         this.stunAxeHitAt = 0L;
+         return false;
+      }
+
+      long waited = (System.nanoTime() - this.stunAxeHitAt) / 1_000_000L;
+      long delay = this.stunSlamDelayMs();
+      if (waited < delay) {
+         return true;
+      }
+
+      HitResult hit = RotationManager.INSTANCE.getExtendedReachRayTrace();
+      Entity target = hit instanceof EntityHitResult entityHit ? entityHit.getEntity() : null;
+      if (target == null || target.getId() != this.stunTargetId || waited > delay + 500L || mc.currentScreen != null) {
+         STUN_LOG.info("[StunSlam] abort after {} ms: target left the crosshair (or a screen opened)", waited);
+         this.stunAxeHitAt = 0L;
+         this.abortStunSlam(player);
+         return true;
+      }
+
+      this.stunAxeHitAt = 0L;
+      this.Oz = false;
+      STUN_LOG.info("[StunSlam] delayed mace hit after {} ms", waited);
+      this.finishStunSlam(player, target);
+      this.OP = -1;
+      return true;
+   }
+
+   /**
+    * The tick after the axe hit: the Vanilla timing's mace hit (also the fallback when a same-tick one did not run).
+    * Pressed through the attack key, so vanilla doAttack sends it with its swing in this tick's input handling.
+    */
+   private void tickStunSlamFollowup(ClientPlayerEntity player) {
+      if (this.stunAxeHitAt != 0L) {
+         this.runDelayedStunSlam(player);
+         return;
+      }
+
+      if (player.age < this.A) {
+         this.abortStunSlam(player); // another player entity (respawn): nothing to follow up
+         return;
+      }
+
+      if (player.age <= this.A) {
+         return;
+      }
+
+      if (!this.axeHitSent) {
+         // The axe attack never went out (canceled, no attack that tick): a mace hit now would go into the raised shield.
+         STUN_LOG.info("[StunSlam] abort: the axe hit never went out");
+         this.abortStunSlam(player);
+         return;
+      }
+
+      HitResult hit = RotationManager.INSTANCE.getExtendedReachRayTrace();
+      Entity target = hit instanceof EntityHitResult entityHit ? entityHit.getEntity() : null;
+      if (target == null || target.getId() != this.stunTargetId || mc.currentScreen != null) {
+         STUN_LOG.info("[StunSlam] abort next tick: target left the crosshair (or a screen opened)");
+         this.abortStunSlam(player);
+         return;
+      }
+
+      if (this.bool("Smash Only") && !airborne(player) && !this.isFallingForSmash(player)) {
+         STUN_LOG.info("[StunSlam] abort next tick: landed before the mace hit");
+         this.abortStunSlam(player);
+         return;
+      }
+
+      STUN_LOG.info("[StunSlam] next-tick mace hit (fall={})", String.format(java.util.Locale.ROOT, "%.2f", player.fallDistance));
+      this.Oz = false;
+      this.axeHitSent = false;
+      if (this.S(player, this.OP)) {
+         this.selectOwn(player, this.OP);
+         AttackKeyController.releaseAttackKey();
+         this.a = AttackKeyController.requestSyntheticAttack(this);
+      }
+
+      this.OP = -1;
+      this.A = -1;
+      this.stunTargetId = -1;
+   }
+
+   /** Swaps to the remembered mace and attacks {@code target} now; false when the mace slot is no longer a mace. */
+   private boolean finishStunSlam(ClientPlayerEntity player, Entity target) {
+      boolean landed = false;
+      this.axeHitSent = false;
+      if (this.S(player, this.OP)) {
+         this.selectOwn(player, this.OP);
+         // attackEntity syncs the selected slot before the attack packet, so the server sees the mace.
+         mc.interactionManager.attackEntity(player, target);
+         player.swingHand(Hand.MAIN_HAND);
+         landed = true;
+      }
+
+      STUN_LOG.info("[StunSlam] same-tick mace hit {} (fall={})", landed ? "sent" : "skipped: mace slot is no longer a mace",
+         String.format(java.util.Locale.ROOT, "%.2f", player.fallDistance));
+
+      this.A = -1;
+      this.stunTargetId = -1;
+      return landed;
+   }
+
+   /** Vape abortWeaponSwap: put the original slot back and forget the stun slam. */
+   private void abortStunSlam(ClientPlayerEntity player) {
+      this.restoreOwnSlot(player);
+      this.axeHitSent = false;
+      this.stunAxeHitAt = 0L;
+      this.Oz = false;
+      this.P = false;
+      this.Oj = 0;
+      this.OP = -1;
+      this.A = -1;
+      this.stunTargetId = -1;
+   }
+
+   /** "Minimum Fall Distance": never under vanilla's 1.5 blocks, below which the mace does not smash. */
+   private double minimumFallDistance() {
+      return Math.max(1.5, this.num("Minimum Fall Distance"));
+   }
+
    private boolean isFallingForSmash(PlayerEntity player) {
       if (player == null) {
          return false;
       } else {
          double deltaY = player.getY() - player.lastRenderY;
          boolean falling = deltaY < 0.0;
-         boolean hasFallDistance = player.fallDistance > 1.5F;
+         boolean hasFallDistance = player.fallDistance > this.minimumFallDistance();
          boolean isGliding = player.isGliding();
          return falling && hasFallDistance && !isGliding;
       }

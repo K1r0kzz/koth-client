@@ -72,7 +72,8 @@ export const api = {
   fetchManifest: (force = false) => call<Release>("fetch_manifest", { force }),
   releaseHistory: () => call<HistoryEntry[]>("release_history"),
   install: (target: TargetId, profile: string | null) => call<InstallReport>("install", { target, profile }),
-  play: (target: TargetId, profile: string | null) => call<void>("play", { target, profile }),
+  /** Starts the game. A string means only the launcher opened, and says what is left to do there. */
+  play: (target: TargetId, profile: string | null) => call<string | null>("play", { target, profile }),
   openPath: (path: string) => call<void>("open_path", { path }),
   uninstall: (target: TargetId, profile: string | null) => call<void>("uninstall", { target, profile }),
   appInfo: () => call<{ version: string; dataDir: string; startHidden?: boolean }>("app_info"),
@@ -107,22 +108,22 @@ export function onTrayPlay(cb: () => void): Promise<UnlistenFn> {
 
 const previewListeners = new Set<(p: Progress) => void>();
 const PREVIEW_RELEASE: Release = {
-  version: "0.3.0-alpha.3",
-  channel: "alpha",
-  published: "2026-12-12T19:02:43Z",
+  version: "0.3.0-beta.2",
+  channel: "beta",
+  published: "2026-12-16T19:00:00Z",
   minecraft: "1.21.11",
   fabricLoader: "0.19.5",
   notes: [
-    "Silent Aim aims at the eyes again instead of drifting upward",
-    "Rotations follow server position corrections without snapping",
-    "Render compatibility mode for macOS and mobile launchers",
-    "Block-in placement reads raw key state, so it works with the GUI open",
+    "New PvP GUI: one window with a sidebar, module cards, a settings panel, online configs, friends, themes and client settings",
+    "Every category in the PvP GUI: Combat, Movement, Visuals, Player, DonutSMP, Bots and Network",
+    "Auto Hit Crystal V2 is much faster, and the hotbar still shows each swap. It works with Auto Crystal's Head Bob and with Crystal set to None",
+    "New HUD: compact island, info and stats pills, and a music card with synced lyrics",
   ],
   files: [
     {
       id: "koth",
-      name: "koth-client-fabric-0.3.0-alpha.3.jar",
-      url: "https://github.com/K1r0kzz/koth-client/releases/download/v0.3.0-alpha.3/koth-client-fabric-0.3.0-alpha.3.jar",
+      name: "koth-client-fabric-0.3.0-beta.2.jar",
+      url: "https://github.com/K1r0kzz/koth-client/releases/download/v0.3.0-beta.2/koth-client-fabric-0.3.0-beta.2.jar",
       size: 56428845,
       sha256: "9b1d9b42aab0f20e70863370ce6ea45ea6bc6ba958a4d6a92cd2478584e84b7d",
     },
@@ -145,7 +146,7 @@ let previewSettings: Settings = {
   checkIntervalMin: 30,
   autostart: false,
 };
-let previewInstalled: string | null = "0.3.0-alpha.2";
+let previewInstalled: string | null = "0.3.0-alpha.3";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -190,8 +191,8 @@ async function preview(cmd: string, args?: Record<string, unknown>): Promise<unk
       return { ...PREVIEW_RELEASE, fetchedAt: new Date().toISOString() };
     case "release_history":
       return [
-        { tag: "v0.3.0-alpha.3", name: "KOTH Client 0.3.0-alpha.3", published: "2026-12-12T19:02:43Z", body: PREVIEW_RELEASE.notes.map((n) => `- ${n}`).join("\n"), url: "https://github.com/K1r0kzz/koth-client/releases/tag/v0.3.0-alpha.3" },
-        { tag: "v0.3.0-alpha.2", name: "KOTH Client 0.3.0-alpha.2", published: "2026-12-10T21:14:00Z", body: "- SilentAura trigger mode and AutoMace\n- Rotation manager with adaptive controllers\n- Liquid-glass module browser", url: "https://github.com/K1r0kzz/koth-client/releases/tag/v0.3.0-alpha.2" },
+        { tag: "v0.3.0-beta.2", name: "KOTH Client Beta v2", published: "2026-12-16T19:00:00Z", body: PREVIEW_RELEASE.notes.map((n) => `- ${n}`).join("\n"), url: "https://github.com/K1r0kzz/koth-client/releases/tag/v0.3.0-beta.2" },
+        { tag: "v0.3.0-alpha.3", name: "KOTH Client 0.3.0-alpha.3", published: "2026-12-13T17:24:44Z", body: "- Silent Aim aims at the eyes again instead of drifting upward\n- Rotations follow server position corrections without snapping\n- Render compatibility mode for macOS and mobile launchers", url: "https://github.com/K1r0kzz/koth-client/releases/tag/v0.3.0-alpha.3" },
       ];
     case "install": {
       const total = PREVIEW_RELEASE.files[0].size;
@@ -211,14 +212,14 @@ async function preview(cmd: string, args?: Record<string, unknown>): Promise<unk
       return { version: PREVIEW_RELEASE.version, changed: [PREVIEW_RELEASE.files[0].name], skipped: [] };
     }
     case "play":
-      return undefined;
+      return null;
     case "open_path":
       return undefined;
     case "uninstall":
       previewInstalled = null;
       return undefined;
     case "app_info":
-      return { version: "0.1.0", dataDir: "C:\\Users\\you\\AppData\\Roaming\\koth-launcher" };
+      return { version: "0.2.0", dataDir: "C:\\Users\\you\\AppData\\Roaming\\koth-launcher" };
   }
   throw { kind: "Unsupported", message: `Unknown command ${cmd}` } satisfies LauncherError;
 }

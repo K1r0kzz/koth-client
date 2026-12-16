@@ -4170,7 +4170,7 @@ public final class KothDropdownGui extends DropdownSettings {
             return true;
         }
 
-        boolean control = (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0;
+        boolean control = (event.modifiers() & dev.koth.render.KothPlatform.SHORTCUT) != 0;
         boolean shift = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
         boolean alt = (event.modifiers() & GLFW.GLFW_MOD_ALT) != 0;
 

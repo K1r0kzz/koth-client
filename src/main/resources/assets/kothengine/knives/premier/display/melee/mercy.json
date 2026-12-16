@@ -1,0 +1,25 @@
+{
+  "model": "kothknives:melee/mercy_geo",
+  "animation": "kothknives:melee/mercy",
+  "state_machine": "kothknives:mercy_state_machine",
+  "texture": "kothknives:melee/mercy_uv",
+  "slot_texture": "kothknives:melee/slot/mercy",
+  "sounds": {
+    "attack_left_hit": "kothknives:entity.player.flash.hit",
+    "attack_right_hit": "kothknives:entity.player.flash.hit",
+    "crit": "kothknives:entity.player.flash.hit"
+  },
+  "transforms": {
+    "thirdperson_righthand": {
+      "rotation": [90, 0, 0]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [90, 0, 0]
+    },
+    "fixed": {
+      "rotation": [90, 0, 90],
+      "translation": [1, -1.25, 0],
+      "scale": [1.5, 1.5, 1.5]
+    }
+  }
+}

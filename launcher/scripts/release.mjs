@@ -16,6 +16,7 @@ const HELP = `Usage: node scripts/release.mjs [options]
 
   --dry-run            Build, download and sign everything into the staging dir; print the gh commands only.
   --build              Run "gradlew.bat build --offline --console=plain" in the client root first.
+  --pvp                Publish the PvP edition (koth-client-fabric-<version>-pvp.jar); with --build it runs buildPvp too.
   --jar <path>         Publish this jar instead of build/libs/koth-client-fabric-<version>-koth-gui.jar
                        (used for roll-backs; the version is read from the jar's fabric.mod.json).
   --notes "a|b|c"      Release notes, one entry per "|". Default: top section of ../CHANGELOG.md.
@@ -27,7 +28,7 @@ const JAVA_HOME = 'C:\\Program Files\\Java\\jdk-25.0.5.1';
 const MAX_SIZE = 256 * 1024 * 1024;
 
 const opts = parseArgs(process.argv.slice(2), {
-  booleans: ['dry-run', 'build', 'help'],
+  booleans: ['dry-run', 'build', 'pvp', 'help'],
   strings: ['jar', 'notes', 'website', 'out'],
 });
 if (opts.help) {
@@ -59,10 +60,11 @@ function fabricModJson() {
 }
 
 function runGradleBuild() {
-  step('Building the client (gradlew.bat build --offline --console=plain)');
+  const tasks = opts.pvp ? 'build buildPvp' : 'build';
+  step(`Building the client (gradlew.bat ${tasks} --offline --console=plain)`);
   if (!fs.existsSync(JAVA_HOME)) die(`JAVA_HOME ${JAVA_HOME} does not exist`);
   const env = { ...process.env, JAVA_HOME, PATH: `${path.join(JAVA_HOME, 'bin')}${path.delimiter}${process.env.PATH}` };
-  const r = spawnSync('cmd.exe', ['/d', '/s', '/c', '.\\gradlew.bat build --offline --console=plain'], {
+  const r = spawnSync('cmd.exe', ['/d', '/s', '/c', `.\\gradlew.bat ${tasks} --offline --console=plain`], {
     cwd: CLIENT_DIR, env, stdio: 'inherit', windowsVerbatimArguments: true,
   });
   if (r.status !== 0) die(`Gradle build failed (exit ${r.status})`);
@@ -77,8 +79,9 @@ function jarModVersion(jar) {
   }
   if (!entry) die(`${jar} has no fabric.mod.json; is it a KOTH client jar?`);
   const meta = JSON.parse(entry.toString('utf8'));
-  // The released *-koth-gui.jar carries the module engine's metadata (id kothengine); the plain remapped jar is kothclient.
-  if (!['kothengine', 'kothclient'].includes(meta.id)) die(`${jar} is mod "${meta.id}", not a KOTH client jar`);
+  // The released *-koth-gui.jar carries the module engine's metadata (id kothengine); the plain remapped jar is kothclient;
+  // the PvP edition is kothpvp.
+  if (!['kothengine', 'kothclient', 'kothpvp'].includes(meta.id)) die(`${jar} is mod "${meta.id}", not a KOTH client jar`);
   const mc = String(meta.depends?.minecraft ?? '');
   if (!mc.includes(MINECRAFT)) die(`${jar} targets Minecraft "${mc}", not ${MINECRAFT}`);
   return meta.version;
@@ -89,13 +92,13 @@ let sourceJar;
 if (opts.jar) {
   sourceJar = path.resolve(opts.jar);
   if (!fs.existsSync(sourceJar)) die(`--jar ${sourceJar} does not exist`);
-  if (opts.build) die('--build and --jar cannot be combined');
+  if (opts.build || opts.pvp) die('--jar cannot be combined with --build or --pvp');
   version = jarModVersion(sourceJar);
 } else {
   version = gradleVersion();
   if (opts.build) runGradleBuild();
   const libs = path.join(CLIENT_DIR, 'build', 'libs');
-  const preferred = path.join(libs, `koth-client-fabric-${version}-koth-gui.jar`);
+  const preferred = path.join(libs, `koth-client-fabric-${version}-${opts.pvp ? 'pvp' : 'koth-gui'}.jar`);
   if (!fs.existsSync(preferred)) {
     die(`Built jar not found: ${preferred}\nRun with --build, or build the client first (gradlew.bat build).`);
   }
@@ -245,7 +248,7 @@ step(dryRun ? 'gh commands (dry run, not executed)' : `Publishing to ${REPO}`);
 ghPreflight({ dryRun });
 const createArgs = [
   'release', 'create', tag, kothPath, '--repo', REPO,
-  '--title', `KOTH Client ${version}`, '--notes-file', notesPath,
+  '--title', `KOTH Client ${version.replace(/^.*-beta\.(\d+)$/, 'Beta v$1')}`, '--notes-file', notesPath,
   ...(isPrerelease(version) ? ['--prerelease'] : []),
 ];
 if (dryRun) {

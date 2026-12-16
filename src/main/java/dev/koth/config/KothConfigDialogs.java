@@ -21,7 +21,7 @@ import org.lwjgl.util.tinyfd.TinyFileDialogs;
 /** Native JSON picker provided by Minecraft's existing LWJGL dependency. */
 public final class KothConfigDialogs {
     public static Path choose(boolean exporting, String name) throws java.io.IOException {
-        Path folder = FabricLoader.getInstance().getConfigDir().resolve("koth/profiles").toAbsolutePath();
+        Path folder = dev.koth.KothEdition.configDir().resolve("koth/profiles").toAbsolutePath();
         Files.createDirectories(folder);
         try (var stack = MemoryStack.stackPush()) {
             var filter = stack.mallocPointer(1).put(stack.UTF8("*.json")).flip();

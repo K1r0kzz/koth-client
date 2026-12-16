@@ -27,6 +27,8 @@ Both only work from this PC, because the signing keys live only here.
    node scripts/release.mjs --build --notes "Silent Aim fix|New HUD editor"
    ```
 
+   Add `--pvp` to publish the PvP edition instead of the normal jar.
+
    Add `--website <path to koth-website>` to also update the site's `public/version.json` (then deploy the site).
 
 What it does: builds the jar (`--build`), copies it as `koth-client-fabric-<version>.jar`, fetches the newest fabric-api for 1.21.11 from Modrinth and the newest stable Fabric loader (never below the `fabricloader` requirement in `fabric.mod.json`), writes and signs `manifest.json`, checks the signature, creates the GitHub release `v<version>` (marked pre-release for alpha/beta/rc), then replaces `manifest.json` + `manifest.json.sig` on the `update-feed` release.

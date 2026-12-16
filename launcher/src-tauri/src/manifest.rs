@@ -287,6 +287,19 @@ impl ManifestService {
     }
 }
 
+/// The name players know a release by: "0.3.0-beta.2" is "Beta v2", "0.3.0-alpha.3" is "Alpha 3", "1.0.0" stays.
+/// Same rule in the UI's format.ts.
+pub fn version_name(version: &str) -> String {
+    for (tag, name) in [("-beta.", "Beta v"), ("-alpha.", "Alpha ")] {
+        if let Some((_, n)) = version.rsplit_once(tag) {
+            if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) {
+                return format!("{name}{n}");
+            }
+        }
+    }
+    version.to_string()
+}
+
 /// Semver-style precedence: `0.3.0-alpha.3 < 0.3.0-alpha.10 < 0.3.0 < 0.3.1`. Build metadata ignored.
 pub fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
     use std::cmp::Ordering;
@@ -473,11 +486,21 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn version_names() {
+        assert_eq!(version_name("0.3.0-beta.2"), "Beta v2");
+        assert_eq!(version_name("0.3.0-alpha.3"), "Alpha 3");
+        assert_eq!(version_name("1.0.0"), "1.0.0");
+        assert_eq!(version_name("1.0.0-rc.1"), "1.0.0-rc.1");
+        assert_eq!(version_name("1.0.0-beta.x"), "1.0.0-beta.x");
+    }
+
+    #[test]
     fn version_order() {
         use std::cmp::Ordering::*;
         assert_eq!(compare_versions("0.3.0-alpha.3", "0.3.0-alpha.10"), Less);
         assert_eq!(compare_versions("0.3.0-alpha.3", "0.3.0"), Less);
         assert_eq!(compare_versions("0.3.1", "0.3.0"), Greater);
+        assert_eq!(compare_versions("0.3.0-beta.2", "0.3.0-alpha.3"), Greater);
         assert_eq!(compare_versions("0.3.0-beta.1", "0.3.0-alpha.9"), Greater);
         assert_eq!(compare_versions("v1.0.0", "1.0.0"), Equal);
         assert_eq!(compare_versions("1.0.0-alpha", "1.0.0-alpha.1"), Less);

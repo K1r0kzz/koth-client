@@ -142,5 +142,104 @@
     "preload": true
    }
   ]
+ },
+ "pvp.hover": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/hover",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "pvp.click": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/click",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "pvp.tab": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/tab",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "pvp.toggle_on": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/toggle_on",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "pvp.toggle_off": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/toggle_off",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "pvp.slider": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/slider",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "pvp.key_latch": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/key_latch",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "pvp.reject": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/reject",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "pvp.panel_open": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/panel_open",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "pvp.panel_close": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/panel_close",
+    "stream": false,
+    "preload": true
+   }
+  ]
+ },
+ "pvp.whoosh": {
+  "sounds": [
+   {
+    "name": "kothclient:pvp/whoosh",
+    "stream": false,
+    "preload": true
+   }
+  ]
  }
 }

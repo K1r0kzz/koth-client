@@ -81,10 +81,22 @@ public final class KothPvpCrystalCycle<T> {
     public Hit<T> poll(boolean controllerBlocked) { return controllerBlocked ? null : deferred.poll(); }
     public int queued() { return deferred.size(); }
 
+    /**
+     * The clock counts client ticks. A delay in ms becomes whole ticks, rounded up (an action can only happen in a tick):
+     * 0 = the next action may come in the next tick, 50 = one more tick, 51-100 = two... Comparing milliseconds against
+     * ticks that do not arrive exactly every 50 ms added a random extra tick.
+     */
     public boolean delayReady(float currentValue, float rolledValue) {
-        float elapsed = (float)(clock.getAsLong() - lastAction);
-        return elapsed > currentValue && elapsed > rolledValue;
+        long elapsed = clock.getAsLong() - lastAction;
+        return elapsed >= ticks(currentValue) && elapsed >= ticks(rolledValue);
     }
+
+    private static long ticks(float millis) {
+        return millis > 0 && Float.isFinite(millis) ? (long)Math.ceil(millis / 50.0) : 0;
+    }
+
+    /** The next action does not wait: it is the first one of a new crystal, not the next one of the last. */
+    public void skipDelay() { lastAction = clock.getAsLong() - 1000; }
 
     public void resetDelay() { lastAction = clock.getAsLong(); }
 }

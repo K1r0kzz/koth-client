@@ -27,6 +27,10 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import dev.koth.hud.pill.PillHotbar;
+import dev.koth.hud.pill.PillHud;
+import dev.koth.hud.pill.PillMusic;
+import dev.koth.hud.pill.PillStats;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.Item;
@@ -55,7 +59,15 @@ public final class KothHud implements AutoCloseable {
         LYRICS("Lyrics",160,44,.5f,.34f),
         BLOODHOUND("Stalker",DonutHud.STALKER_W,DonutHud.STALKER_H,0f,.70f),
         STAFF("Staff online",DonutHud.LIST_W,DonutHud.listHeight(2),1f,.30f),
-        VANISH("Anti Vanish",DonutHud.LIST_W,DonutHud.listHeight(1),1f,.52f);
+        VANISH("Anti Vanish",DonutHud.LIST_W,DonutHud.listHeight(1),1f,.52f),
+        ISLAND("Island",106,15,.5f,0f),
+        RADAR("Radar",120,120,.9f,.15f),
+        KEYSTROKES("Keystrokes",61,72,.8f,.65f),
+        COOLDOWNS("Cooldowns",93,38,.3f,.4f),
+        NOTIFICATIONS("Notifications",175,26,.5f,.012f),
+        BOTS("Bots",144,57,0f,.6f),
+        PACKETS("Blink & Fake Lag",104,56,.35f,.5f),
+        TASKS("Tasks",132,47,.8f,.8f);
 
         public final String title;
         public final int width, height;
@@ -70,6 +82,7 @@ public final class KothHud implements AutoCloseable {
         }
 
         public Placement defaultPlacement() {
+            if (PillHud.enabled()) return PillHud.defaultPlacement(this);
             var placement = new Placement(startX, startY);
             placement.hidden = this == FPS || this == KEYS || this == TOTEMS || this == RESOURCES || this == NETWORK;
             placement.scale=this==INVENTORY?.65f:this==ARMOR?.9f:this==STATUS?1.35f:this==COORDINATES?1.25f:1f;
@@ -155,6 +168,9 @@ public final class KothHud implements AutoCloseable {
             HudElementRegistry.replaceElement(layer,original->(g,t)->{if(!settings.preferences.showHud||placement(Widget.VITALS).hidden)original.render(g,t);});
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            PillHotbar.enabled = PillHud.enabled() && settings.preferences.showHud
+                && KothRuntimeModules.flag(KothRuntimeModules.SHOW_HUD, "Hotbar", true);
+            PillStats.tick(client);
             reference.tick(client);
             updateCards(client);
             updateResources(client);
@@ -164,6 +180,7 @@ public final class KothHud implements AutoCloseable {
         });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
             Identifier.of("kothclient", "widgets"), (graphics, tick) -> {
+                if (!dev.koth.render.KothAwt.images()) return;
                 if (KothCapture.separatingHud()) {
                     KothCapture.deferHud(() -> render(graphics));
                 } else {
@@ -196,7 +213,8 @@ public final class KothHud implements AutoCloseable {
                 grabbed = at(click.x(), click.y());
                 if (grabbed == null) return true;
                 Bounds box = bounds.get(grabbed);
-                if(grabbed==Widget.MEDIA && reference.mediaClick((click.x()-box.x)/(box.w/Widget.MEDIA.width),(click.y()-box.y)/(box.w/Widget.MEDIA.width))){grabbed=null;return false;}
+                if (grabbed == Widget.MEDIA && PillHud.enabled() && musicClick((click.x() - box.x) / (box.w / PillMusic.width()), (click.y() - box.y) / (box.h / PillMusic.height()))) { grabbed = null; return false; }
+                if(grabbed==Widget.MEDIA && !PillHud.enabled() && reference.mediaClick((click.x()-box.x)/(box.w/Widget.MEDIA.width),(click.y()-box.y)/(box.w/Widget.MEDIA.width))){grabbed=null;return false;}
                 if (lyricsAttached(grabbed)) {
                     // Dragging the lyrics unhooks them from the Spotify card; they stay where they are.
                     settings.preferences.lyricsAttached = false;
@@ -228,7 +246,7 @@ public final class KothHud implements AutoCloseable {
                 Widget widget = settings.preferences.showHud ? at(x, y) : null;
                 if (widget == null || vertical == 0) return true;
                 Bounds box = bounds.get(widget);
-                if (widget == Widget.MEDIA && reference.mediaScroll((x - box.x) / (box.w / Widget.MEDIA.width),
+                if (widget == Widget.MEDIA && !PillHud.enabled() && reference.mediaScroll((x - box.x) / (box.w / Widget.MEDIA.width),
                     (y - box.y) / (box.h / Widget.MEDIA.height), vertical)) return false;
                 float requested = placement(widget).scale + (float)Math.copySign(.08, vertical);
                 float ratio = scale(widget, requested) * contentWidth(widget) / box.w;
@@ -291,11 +309,11 @@ public final class KothHud implements AutoCloseable {
         Bounds next = new Bounds(left, top, w, h);
         dragOverlap = false;
         for (var entry : bounds.entrySet()) {
-            if (entry.getKey() != widget && next.intersects(entry.getValue())) { dragOverlap = true; break; }
+            if (entry.getKey() != widget && !mayOverlap(widget, entry.getKey()) && next.intersects(entry.getValue())) { dragOverlap = true; break; }
         }
         Placement p = placement(widget);
         p.x = travelX(w) == 0 ? 0 : (left - edge()) / travelX(w);
-        p.y = travelY(h) == 0 ? 0 : (top - edge()) / travelY(h);
+        p.y = storedY(widget, size, h, top);
         bounds.put(widget, next);
     }
 
@@ -326,6 +344,7 @@ public final class KothHud implements AutoCloseable {
     }
 
     private int contentWidth(Widget widget) {
+        if (type != null && PillHud.handles(widget)) return PillHud.width(widget, type, PillHud.live());
         return switch (widget) {
             case STATUS -> type == null ? widget.width : status.width(type);
             case COORDINATES -> {
@@ -338,6 +357,7 @@ public final class KothHud implements AutoCloseable {
     }
 
     private int contentHeight(Widget widget) {
+        if (type != null && PillHud.handles(widget)) return PillHud.height(widget, PillHud.live());
         return switch (widget) {
             case LYRICS -> KothReferenceHud.lyricsHeight();
             case MEDIA -> reference.mediaHeight(false);
@@ -362,10 +382,20 @@ public final class KothHud implements AutoCloseable {
                 Math.clamp(y, edge(), edge() + travelY(h)), w, h);
         }
         return new Bounds(edge() + Math.clamp(p.x, 0f, 1f) * travelX(w),
-            edge() + Math.clamp(p.y, 0f, 1f) * travelY(h), w, h);
+            edge() + Math.min(Math.clamp(p.y, 0f, 1f) * travelY(restingHeight(widget, size, h)), travelY(h)), w, h);
     }
 
     private float edge(){return 8f*Math.max(1,width)/MinecraftClient.getInstance().getWindow().getFramebufferWidth()*dev.koth.ui.KothUiScale.resolution();}
+    /** Notices come and go over everything else (the island by default), so they never block a widget or are blocked. */
+    private static boolean mayOverlap(Widget a, Widget b) { return a == Widget.NOTIFICATIONS || b == Widget.NOTIFICATIONS; }
+    /** The height a place is stored for: without its lyrics for the music card, so it grows downwards from a fixed top. */
+    private static float restingHeight(Widget widget, float size, float h) {
+        return widget == Widget.MEDIA && PillHud.enabled() ? PillMusic.HEIGHT * size : h;
+    }
+    private float storedY(Widget widget, float size, float h, float top) {
+        float travel = travelY(restingHeight(widget, size, h));
+        return travel == 0 ? 0 : Math.clamp((top - edge()) / travel, 0, 1);
+    }
     private float travelX(float w) { return Math.max(0, width - w - edge()*2); }
     private float travelY(float h) { return Math.max(0, height - h - edge()*2); }
 
@@ -387,11 +417,11 @@ public final class KothHud implements AutoCloseable {
         for (var entry : bounds.entrySet()) {
             // Attached lyrics move with the Spotify card, so they never block it.
             if (widget == Widget.MEDIA && entry.getKey() == Widget.LYRICS && lyricsAttached(Widget.LYRICS)) continue;
-            if (entry.getKey() != widget && next.intersects(entry.getValue())) return false;
+            if (entry.getKey() != widget && !mayOverlap(widget, entry.getKey()) && next.intersects(entry.getValue())) return false;
         }
         Placement p = placement(widget);
         p.x = travelX(w) == 0 ? 0 : (left - edge()) / travelX(w);
-        p.y = travelY(h) == 0 ? 0 : (top - edge()) / travelY(h);
+        p.y = storedY(widget, size, h, top);
         p.scale = requested;
         bounds.put(widget, next);
         return true;
@@ -410,19 +440,22 @@ public final class KothHud implements AutoCloseable {
         boolean editing = chat && KothRuntimeModules.flag(KothRuntimeModules.SHOW_HUD, "Drag Editor", true);
         if (!chat && client.currentScreen != null) { bounds.clear(); return; }
         if (paint == null) {
-            paint = new KothPaint(client.getTextureManager(), 3);
-            type = new KothTypography(client.getTextureManager(), 3);
+            paint = new KothPaint(client.getTextureManager(), 3).atlased();
+            type = new KothTypography(client.getTextureManager(), 3).atlased();
         }
         paint.beginFrame();
         type.family(settings.preferences.uiFont);
         type.beginFrame();
         if(settings.preferences.showHud||settings.notices.pending())KothLiquidGlass.begin();
+        if (PillHud.enabled() && settings.preferences.showHud) PillHud.live(client, settings.preferences.motion, !placement(Widget.MEDIA).hidden);
         float notificationFloor=Float.POSITIVE_INFINITY;
         if(settings.preferences.showHud&&!placement(Widget.INVENTORY).hidden){
             Bounds inventory=box(Widget.INVENTORY);
             if(inventory.x+inventory.w>width*.8f&&inventory.y>height*.5f)notificationFloor=inventory.y*client.getWindow().getFramebufferWidth()/width-8;
         }
-        if (client.currentScreen == null || client.currentScreen instanceof ChatScreen) settings.notices.draw(graphics,notificationFloor);
+        // The pill toast sits over the top island, so it is drawn after the widgets.
+        boolean toastLast = PillHud.enabled();
+        if (!toastLast || !settings.preferences.showHud) settings.notices.draw(graphics,notificationFloor);
         if (!settings.preferences.showHud) {
             bounds.clear();
             appeared.clear();
@@ -471,6 +504,7 @@ public final class KothHud implements AutoCloseable {
                 pose.popMatrix();
             }
         }
+        if (toastLast) settings.notices.draw(graphics, notificationFloor);
         if (editing) {
             drawOutlines(graphics);
             drawEditor(graphics, client);
@@ -525,6 +559,7 @@ public final class KothHud implements AutoCloseable {
     }
 
     private boolean emptyInGame(Widget widget) {
+        if (PillHud.handles(widget)) return PillHud.empty(widget);
         if(KothReferenceHud.handles(widget))return reference.empty(widget);
         if(DonutHud.handles(widget))return DonutHud.empty(widget);
         return switch (widget) {
@@ -546,7 +581,7 @@ public final class KothHud implements AutoCloseable {
         List<Widget> listed = new ArrayList<>();
         for (Widget widget : WIDGETS) if (available(widget)) listed.add(widget);
         int rows = (listed.size() + 1) / 2;
-        int panelW = 176, panelH = 112 + rows * 17;
+        int panelW = 176, panelH = 132 + rows * 17;
         long now = System.nanoTime();
         float shownFor = (now - editorChanged) / 1e9f;
         float appear = settings.preferences.motion ? Math.clamp(shownFor / .22f, 0, 1) : 1;
@@ -596,6 +631,13 @@ public final class KothHud implements AutoCloseable {
             settings.resetHudPositions();
             shown.clear();
         });
+        y += 20;
+        chip(g, left + 8, y, panelW - 16, 15, "Style: " + (PillHud.enabled() ? PillHud.PILL : PillHud.CLASSIC), PillHud.enabled(), false, () -> {
+            PillHud.style(settings.preferences, PillHud.enabled() ? PillHud.CLASSIC : PillHud.PILL);
+            bounds.clear();
+            shown.clear();
+            appeared.clear();
+        });
     }
 
     private static int fade(int color, float amount) {
@@ -643,7 +685,25 @@ public final class KothHud implements AutoCloseable {
         }
     }
 
+    /** A click on the pill music card (card units): the buttons, or the progress bar to jump in the song. */
+    private boolean musicClick(double x, double y) {
+        var song = PillMusic.sample();
+        if (song == null) return false;
+        switch (PillMusic.hitTest(x, y)) {
+            case PREVIOUS -> dev.koth.module.KothSpotifyBridge.control(dev.koth.module.KothSpotifyBridge.Control.PREVIOUS);
+            case TOGGLE -> dev.koth.module.KothSpotifyBridge.control(dev.koth.module.KothSpotifyBridge.Control.TOGGLE);
+            case NEXT -> dev.koth.module.KothSpotifyBridge.control(dev.koth.module.KothSpotifyBridge.Control.NEXT);
+            case SEEK -> dev.koth.module.KothSpotifyBridge.seek(PillMusic.seekPosition(song, x));
+            default -> { return false; }
+        }
+        return true;
+    }
+
     private void draw(DrawContext g, MinecraftClient client, Widget widget, boolean selected) {
+        if (PillHud.handles(widget)) {
+            PillHud.draw(g, paint, type, client, widget, PillHud.live(), settings.preferences.motion);
+            return;
+        }
         int accent = settings.accent();
         int opacity = settings.preferences.hudOpacity;
         if(KothReferenceHud.handles(widget)){reference.draw(g,paint,type,widget,accent,opacity,selected,false);return;}
@@ -662,7 +722,7 @@ public final class KothHud implements AutoCloseable {
             DonutHud.draw(g, paint, type, widget, accent, opacity, selected, false);
             return;
         }
-        int surface = KothHudCards.surface(accent, opacity);
+        int surface = PillHud.enabled() && widget == Widget.TOTEMS ? dev.koth.hud.pill.PillKit.FILL : KothHudCards.surface(accent, opacity);
         int radius = widget==Widget.COORDINATES?8:widget==Widget.TOTEMS&&pillTotems() ? widget.height/2 : widget==Widget.INVENTORY?12:8;
         int border = selected ? accent : 0x1FFFFFFF;
         boolean punched = false;
@@ -834,6 +894,7 @@ public final class KothHud implements AutoCloseable {
 
     private boolean available(Widget widget) {
         if (widget == Widget.LYRICS) return false; // drawn inside the Spotify card
+        if (PillHud.pillOnly(widget) && !PillHud.enabled()) return false;
         return widget != Widget.TOTEMS || KothRuntimeModules.nativeEnabled(KothRuntimeModules.TOTEM_COUNTER);
     }
 
@@ -914,7 +975,7 @@ public final class KothHud implements AutoCloseable {
         String address = server == null ? "Singleplayer" : dev.koth.module.KothStreamer.address(server.address);
         String name = dev.koth.module.KothStreamer.hideName() ? dev.koth.module.KothStreamer.alias() : client.getSession().getUsername();
         status = new KothHudCards.Status(name,
-            KothRuntimeModules.flag(module, "Server Info", true) ? address : "",
+            KothRuntimeModules.flag(module, "Show Address", true) ? address : "",
             KothRuntimeModules.flag(module, "Clock", true) ? localTime : "",
             KothRuntimeModules.flag(module, "Brand", false),statusPerformance);
     }

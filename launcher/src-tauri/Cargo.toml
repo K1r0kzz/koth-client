@@ -1,6 +1,6 @@
 [package]
 name = "koth-launcher"
-version = "0.1.0"
+version = "0.2.0"
 description = "KOTH Launcher: installs and updates KOTH Client in the player's Minecraft launcher"
 authors = ["K1r0kzz"]
 edition = "2021"

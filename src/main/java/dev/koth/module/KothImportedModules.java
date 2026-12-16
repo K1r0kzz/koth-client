@@ -38,8 +38,12 @@ public final class KothImportedModules {
     public static void discover() {
         if (!FabricLoader.getInstance().isModLoaded("kothcombat")) return;
         try {
-            var parent = FabricLoader.getInstance().getModContainer("kothcombat").flatMap(ModContainer::getContainingMod);
-            if (parent.isPresent() && parent.get().getMetadata().getId().equals("kothengine")) {
+            var combat = FabricLoader.getInstance().getModContainer("kothcombat");
+            var parent = combat.flatMap(ModContainer::getContainingMod);
+            // Bundled: nested in the engine (old release jar) or compiled into KOTH itself (one-src build, "provides").
+            boolean bundled = parent.isPresent() && parent.get().getMetadata().getId().equals("kothengine")
+                || combat.isPresent() && !combat.get().getMetadata().getId().equals("kothcombat");
+            if (bundled) {
                 externalRendererActive = Class.forName("dev.koth.combatengine.client.KothCombatClient")
                     .getField("externalRendererActive");
             }

@@ -14,7 +14,7 @@ float pdf(float x, float sigma) {
 }
 
 void main() {
-    vec2 oneTexel = 1.0 / textureSize(texSampler, 0);
+    vec2 oneTexel = 1.0 / vec2(textureSize(texSampler, 0));
     // Clamp sample UVs to the innermost texel centers so edge samples never wrap,
     // regardless of the source texture's wrap mode (we sample Minecraft's color
     // attachment directly and must not mutate its texture parameters).

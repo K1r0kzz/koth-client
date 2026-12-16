@@ -81,6 +81,15 @@ public final class KothPvpCrystalBinding implements KothPvpCrystalEngine.Binding
             client.player.getEyePos(), yaw, client.player.getPitch(),
             crystal -> options.get().pauseOnKill() && deadBodyAt(crystal));
     }
+    public float headBobPitch(BlockPos base, float yaw) {
+        return KothPvpCrystalGeometry.headBobPitch(HitCrystalBind.crystalBox(base), client.player.getEyePos(), yaw, client.player.getPitch());
+    }
+    public Entity crystalAt(BlockPos base, float yaw, float pitch) {
+        var crystal = HitCrystalBind.crystalOn(base);
+        return crystal != null && KothPvpCrystalGeometry.deferredRayHits(crystal, client.player.getEyePos(), yaw, pitch) ? crystal : null;
+    }
+    public int patienceTicks() { return (int)Math.ceil(HitCrystalBind.patience() / 50.0); }
+    public void mark(String step) { HitCrystalBind.mark(step); }
     public KothPvpCrystalEngine.Damage damageGate(float remembered, boolean enabled) {
         return target.evaluate(client, remembered, enabled, policies::friend, policies::validTarget);
     }

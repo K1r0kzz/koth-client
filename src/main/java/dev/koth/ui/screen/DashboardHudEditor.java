@@ -43,7 +43,8 @@ public abstract class DashboardHudEditor extends DashboardPages {
         int width = Math.min(1140, area.w - 2);
         boolean columns = screenWidth > 1050;
         int layoutHeight = 450 + 49 * (KothHud.Widget.values().length - 6) + INSPECTOR_HEIGHT + 84;
-        int stageHeight = Math.clamp((int)Math.round(screenHeight * .58), 355, 530);
+        // Leave room under the stage for its hint line and Expand button, so they are never cut by the page edge.
+        int stageHeight = Math.max(260, Math.min(Math.clamp((int)Math.round(screenHeight * .58), 355, 530), area.h - 38));
         int totalHeight = columns ? Math.max(stageHeight + 36, layoutHeight) : stageHeight + 49 + layoutHeight;
         int maxScroll = Math.max(0, totalHeight - area.h);
         scroll = Math.clamp(scroll, 0, maxScroll);
@@ -146,6 +147,7 @@ public abstract class DashboardHudEditor extends DashboardPages {
         int y = box.y + 44 + INSPECTOR_HEIGHT;
         for (var widget : KothHud.Widget.values()) {
             if (widget == KothHud.Widget.LYRICS) continue; // part of the Spotify card
+            if (dev.koth.hud.pill.PillHud.pillOnly(widget) && !dev.koth.hud.pill.PillHud.enabled()) continue;
             var placement = settings.preferences.hud.get(widget);
             fill(x, y, right - x, 1, HAIRLINE);
             checkbox(new Box(x + 3, y + 18, 13, 13), !placement.hidden, () -> toggleHudVisibility(widget));
@@ -240,9 +242,9 @@ public abstract class DashboardHudEditor extends DashboardPages {
         var placement = widget == null ? null : settings.preferences.hud.get(widget);
         if (placement == null || placement.hidden) {
             text("Inspector", card.x + 11, card.y + 10, 12, INK, true);
-            text(fit("Click a widget on the preview to align it.", card.w - 22, 10, false), card.x + 11, card.y + 30, 10, MUTED, false);
-            text(fit("Arrows nudge 1 px · Shift + arrows move a grid cell", card.w - 22, 10, false), card.x + 11, card.y + 46, 10, MUTED, false);
-            text(fit("Hold Shift while dragging to skip snapping", card.w - 22, 10, false), card.x + 11, card.y + 62, 10, MUTED, false);
+            text(fit("Click a widget to align it.", card.w - 22, 10, false), card.x + 11, card.y + 30, 10, MUTED, false);
+            text(fit("Arrows: 1 px · Shift: one cell", card.w - 22, 10, false), card.x + 11, card.y + 46, 10, MUTED, false);
+            text(fit("Hold Shift to drag freely", card.w - 22, 10, false), card.x + 11, card.y + 62, 10, MUTED, false);
             return;
         }
         text(fit(widget.title, card.w - 110, 12, true), card.x + 11, card.y + 10, 12, INK, true);
@@ -362,6 +364,10 @@ public abstract class DashboardHudEditor extends DashboardPages {
             int width = previewWidth(widget);
             pose.translate(box.x, box.y);
             pose.scale((float)box.w / width, (float)box.h / previewHeight(widget));
+            if (dev.koth.hud.pill.PillHud.handles(widget)) {
+                dev.koth.hud.pill.PillHud.draw(graphics, previewPaint, previewTypography, client, widget, dev.koth.hud.pill.PillHud.preview(client), false);
+                return;
+            }
             if(KothReferenceHud.handles(widget)){
                 if(referencePreview==null)referencePreview=new KothReferenceHud(settings);
                 referencePreview.draw(graphics,previewPaint,previewTypography,widget,accent,settings.preferences.hudOpacity,selectedHud==widget,true);return;
@@ -429,18 +435,20 @@ public abstract class DashboardHudEditor extends DashboardPages {
     }
 
     protected int previewWidth(KothHud.Widget widget) {
+        if (dev.koth.hud.pill.PillHud.handles(widget)) return dev.koth.hud.pill.PillHud.width(widget, previewTypography, dev.koth.hud.pill.PillHud.preview(client));
         if(widget==KothHud.Widget.COORDINATES)return KothHud.coordinateWidth(previewTypography,138,74,-206);
         return widget == KothHud.Widget.STATUS ? KothHudCards.previewStatus().width(previewTypography) : widget.width;
     }
 
     protected int previewHeight(KothHud.Widget widget) {
+        if (dev.koth.hud.pill.PillHud.handles(widget)) return dev.koth.hud.pill.PillHud.height(widget, dev.koth.hud.pill.PillHud.preview(client));
         if (widget == KothHud.Widget.MEDIA) return KothReferenceHud.previewMediaHeight(settings);
         return widget == KothHud.Widget.LYRICS ? KothReferenceHud.lyricsHeight() : widget.height;
     }
 
     /** Drawn on the preview: not hidden, and for the lyrics card, lyrics on and the Spotify card shown. */
     protected boolean previewShown(KothHud.Widget widget, KothHud.Placement position) {
-        return !position.hidden && widget != KothHud.Widget.LYRICS; // lyrics are drawn inside the Spotify card
+        return !position.hidden && (dev.koth.hud.pill.PillHud.enabled() || !dev.koth.hud.pill.PillHud.pillOnly(widget)) && widget != KothHud.Widget.LYRICS; // lyrics are drawn inside the Spotify card
     }
 
     private boolean lyricsAttached() {
@@ -698,6 +706,7 @@ public abstract class DashboardHudEditor extends DashboardPages {
         Box padded = new Box(next.x - 3, next.y - 3, next.w + 6, next.h + 6);
         for (var other : settings.preferences.hud.entrySet()) {
             if (widget == KothHud.Widget.MEDIA && other.getKey() == KothHud.Widget.LYRICS && lyricsAttached()) continue;
+            if (other.getKey() == KothHud.Widget.NOTIFICATIONS || widget == KothHud.Widget.NOTIFICATIONS) continue; // notices may lie over anything
             if (other.getKey() != widget && previewShown(other.getKey(), other.getValue())
                 && padded.overlaps(widgetBox(stage, other.getKey(), other.getValue()))) return false;
         }

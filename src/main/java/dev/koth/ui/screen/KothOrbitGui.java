@@ -2329,7 +2329,7 @@ public final class KothOrbitGui extends DropdownSettings {
             }
             return true;
         }
-        boolean control = (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0;
+        boolean control = (event.modifiers() & dev.koth.render.KothPlatform.SHORTCUT) != 0;
         boolean shift = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
 
         if (key == GLFW.GLFW_KEY_ESCAPE) { stepBack(); return true; }

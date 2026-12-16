@@ -13,7 +13,8 @@ const STAGES = [
 
 const order = { resolve: 0, download: 1, verify: 2, install: 3, done: 4 } as const;
 
-function overall(p: Progress) {
+/** The whole install as one number: the button's track and the hill's lanterns both follow it. */
+export function overall(p: Progress) {
   switch (p.stage) {
     case "resolve":
       return 0.03;
