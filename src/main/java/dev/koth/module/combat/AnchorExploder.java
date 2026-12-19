@@ -122,7 +122,7 @@ public final class AnchorExploder extends PortModule implements Rotation.Source 
             Vec3d point = Anchors.topPoint(pos);
             if (point == null) point = pos.toCenterPos();
             Rotation rotation = Aim.jitter(Rotations.limitedTowards(point), point);
-            float yaw = rotation.yaw - mc.player.getYaw();
+            float yaw = Aim.wrap(rotation.yaw - mc.player.getYaw());
             if (yaw > num("Silent Aim FOV") || yaw < -num("Silent Aim FOV")) continue;
             if (!(Aim.raycast(rotation) instanceof BlockHitResult hit) || !hit.getBlockPos().equals(pos)) continue;
             double distance = mc.player.getEntityPos().distanceTo(pos.toCenterPos());

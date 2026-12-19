@@ -181,7 +181,7 @@ implements ClientModInitializer {
                 GamblingRigger gamblingRigger = (GamblingRigger)ModuleRegistry.getModule(GamblingRigger.class);
                 if (gamblingRigger != null) {
                     FillDraw fillDraw = new FillDraw((HandledScreen<?>)generic3x3ContainerScreen, gamblingRigger);
-                    ScreenEvents.afterRender((Screen)client).register((screen2, context2, ctx, initializeClientValue, panel) -> fillDraw.renderGamblingRigger(context2, ctx, initializeClientValue));
+                    ScreenEvents.afterRender((Screen)client).register((screen2, context2, ctx, initializeClientValue, panel) -> { if (!dev.koth.hud.KothCapture.publicPass()) fillDraw.renderGamblingRigger(context2, ctx, initializeClientValue); });
                     ScreenMouseEvents.allowMouseClick((Screen)client).register((screen3, panel) -> !fillDraw.canGamblingRigger(panel.x(), panel.y(), panel.button()));
                 }
             }
@@ -247,6 +247,7 @@ implements ClientModInitializer {
             }
         });
         HudRenderCallback.EVENT.register((tick, ctx) -> {
+            if (dev.koth.hud.KothCapture.publicPass()) return;
             if (!DirExtractionUtils.isFlag()) {
                 Utils170.update();
                 if (MatrixEspUtils.isFlag()) {

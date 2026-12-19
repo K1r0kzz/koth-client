@@ -5,7 +5,7 @@ A Fabric PvP and visuals client for **Minecraft 1.21.11**.
 - **Discord:** https://discord.gg/hvVKFmf2f
 - **Releases:** https://github.com/K1r0kzz/koth-client/releases
 
-KOTH is in beta (Beta v2, `0.3.0-beta.2`). Expect frequent releases and changes between them.
+KOTH is in beta (Beta v3, `0.3.0-beta.3`). Expect frequent releases and changes between them.
 
 ## Features
 
@@ -29,7 +29,7 @@ The KOTH Launcher is a Windows app that sets up Fabric 1.21.11 and a KOTH profil
 
 1. Install the [Fabric Loader](https://fabricmc.net/use/) 0.19.5 or newer for Minecraft 1.21.11.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 in your `mods` folder.
-3. Download `koth-client-fabric-<version>.jar` from the releases page and put it in the same `mods` folder.
+3. Download `koth-client-fabric-<version>.jar` (the PvP edition) from the releases page and put it in the same `mods` folder. The `-dashboard` jar next to it is the edition with the Dashboard and the World GUI.
 4. Start the game with Java 21 or newer.
 
 Keep only one KOTH jar in `mods`. Two copies load as the same mod, and the older one can win.
@@ -84,6 +84,7 @@ The jar to use is `build/libs/koth-client-fabric-<version>-koth-gui.jar`. It con
 | --- | --- |
 | `src/main/java/dev/koth` | The client: `client` (entry point), `ui` (Dashboard, Dropdown, Orbit, World GUI), `hud`, `module`, `combat`, `config` and `mixin`. |
 | `src/main/resources` | `fabric.mod.json`, mixin configs and assets. Module settings live in `assets/kothclient/pvp-port-settings.json`. |
+| `website/` | The KOTH website (Next.js and three.js). `npm install`, then `npm run dev`. |
 | `libs/` | `koth-module-engine.jar` and `koth-combat-engine.jar`, merged into the release jar at build time. |
 | `launcher/` | The KOTH Launcher (Tauri 2). See `launcher/ARCHITECTURE.md`. |
 

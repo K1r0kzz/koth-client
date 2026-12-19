@@ -10,8 +10,13 @@ import dev.koth.addon.fx.module.setting.ColorSetting;
 import dev.koth.addon.fx.module.setting.ModeSetting;
 import dev.koth.addon.fx.module.setting.NumberSetting;
 import dev.koth.addon.fx.util.MobilePerformance;
+import dev.koth.render.Colorway;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
@@ -22,34 +27,35 @@ import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Environment(EnvType.CLIENT)
 public final class HitParticlesModule extends ClientModule {
-   private static final String TYPE_CRIT = "Crit";
-   private static final String TYPE_MAGIC_CRIT = "Magic Crit";
-   private static final String TYPE_SPARK = "Spark";
-   private static final String TYPE_FLAME = "Flame";
-   private static final String TYPE_SOUL_FLAME = "Soul Flame";
-   private static final String TYPE_END_ROD = "End Rod";
-   private static final String TYPE_TOTEM = "Totem";
-   private static final String TYPE_HEART = "Heart";
-   private static final String TYPE_DUST = "Dust";
-   private static final String ORIGIN_IMPACT = "Impact";
-   private static final String ORIGIN_BODY = "Body";
-   private static final String TARGETS_LIVING = "Living";
-   private static final String TARGETS_PLAYERS = "Players";
-   private static final String TARGETS_ALL = "All";
-   private static final String COLOR_CUSTOM = "Custom";
-   private static final String COLOR_ACCENT = "Accent";
-   private static final double LIFT = 0.25;
+   private static final Logger LOGGER = LoggerFactory.getLogger("KothVisuals");
+   /** The module's own particles; the other types are Minecraft's. */
+   private static final Set<String> OWN = Set.of("Points", "Stars", "Orbit", "Shards");
    private final ModeSetting type = this.addSetting(
-      "type", new ModeSetting("Type", "Crit", "Crit", "Magic Crit", "Spark", "Flame", "Soul Flame", "End Rod", "Totem", "Heart", "Dust")
+      "type", new ModeSetting("Type", "Points", "Points", "Stars", "Orbit", "Shards", "Crit", "Magic Crit", "Spark", "Flame", "Soul Flame", "End Rod", "Totem", "Heart", "Dust")
    );
-   private final NumberSetting amount = this.addSetting("amount", new NumberSetting("Amount", 10.0F, 1.0F, 40.0F).step(1.0F));
+   private final NumberSetting amount = this.addSetting("amount", new NumberSetting("Amount", 110.0F, 1.0F, 300.0F).step(1.0F));
+   private final ModeSetting colorway = this.addSetting("colorway", new ModeSetting("Colorway", Colorway.DEFAULT, Colorway.NAMES.toArray(String[]::new)));
+   private final ColorSetting firstColor = this.addSetting("color-1", new ColorSetting("Colour 1", 0xFF8E45F7));
+   private final ColorSetting secondColor = this.addSetting("color-2", new ColorSetting("Colour 2", 0xFF5A2BD8));
+   private final ColorSetting lightColor = this.addSetting("color-3", new ColorSetting("Colour 3", 0xFFDCC9FF));
+   private final NumberSetting size = this.addSetting("size", new NumberSetting("Size", 100.0F, 40.0F, 250.0F).step(5.0F));
+   private final NumberSetting glow = this.addSetting("glow", new NumberSetting("Glow", 50.0F, 0.0F, 100.0F).step(5.0F));
+   private final NumberSetting lifetime = this.addSetting("lifetime", new NumberSetting("Lifetime", 0.8F, 0.3F, 3.0F).step(0.1F));
+   private final NumberSetting speed = this.addSetting("speed", new NumberSetting("Speed", 100.0F, 25.0F, 250.0F).step(5.0F));
+   private final NumberSetting gravity = this.addSetting("gravity", new NumberSetting("Gravity", 2.0F, -4.0F, 12.0F).step(0.5F));
+   private final NumberSetting critBoost = this.addSetting("crit-boost", new NumberSetting("Crit Boost", 60.0F, 0.0F, 150.0F).step(10.0F));
+   private final BooleanSetting collide = this.addSetting("collide", new BooleanSetting("Collide With Blocks", true));
+   private final BooleanSetting throughWalls = this.addSetting("through-walls", new BooleanSetting("Through Walls", false));
    private final NumberSetting spread = this.addSetting("spread", new NumberSetting("Spread", 1.0F, 0.25F, 3.0F).step(0.25F));
    private final ModeSetting origin = this.addSetting("origin", new ModeSetting("Origin", "Impact", "Impact", "Body"));
    private final BooleanSetting onlyCrits = this.addSetting("only-crits", new BooleanSetting("Only Crits", false));
@@ -58,9 +64,28 @@ public final class HitParticlesModule extends ClientModule {
    private final ColorSetting dustColor = this.addSetting("dust-color", new ColorSetting("Custom Color", -657929));
    private final NumberSetting dustSize = this.addSetting("dust-size", new NumberSetting("Dust Size", 1.0F, 0.5F, 2.0F).step(0.1F));
    private final Random random = Random.create();
+   private final HitParticleField field = new HitParticleField();
+   private final HitParticleField.Burst burst = new HitParticleField.Burst();
+   private final HitParticleRenderer renderer = new HitParticleRenderer();
+   private final BlockPos.Mutable block = new BlockPos.Mutable();
+   /** Who the Orbit bursts turn around, by burst. */
+   private final Map<Integer, Entity> followed = new HashMap<>();
+   private ClientWorld world;
+   private long lastFrame;
+   private boolean broken;
 
    public HitParticlesModule() {
-      super("hit-particles", "Hit Particles", "Spawns particles where your hits land.", ModuleCategory.VISUALS);
+      super("hit-particles", "Hit Particles", "Bursts of glowing points where your hits land, in the colours you pick.", ModuleCategory.VISUALS);
+      WorldRenderEvents.END_MAIN.register(context -> this.onRender());
+      for (ColorSetting colour : new ColorSetting[]{this.firstColor, this.secondColor, this.lightColor}) {
+         colour.visibleWhen(() -> this.own() && this.colorway.is(Colorway.CUSTOM));
+      }
+      for (var setting : new dev.koth.addon.fx.module.setting.Setting[]{this.colorway, this.size, this.glow, this.lifetime, this.speed, this.critBoost, this.throughWalls}) {
+         setting.visibleWhen(this::own);
+      }
+      this.gravity.visibleWhen(() -> this.own() && !this.type.is("Orbit"));
+      this.collide.visibleWhen(() -> this.own() && !this.type.is("Orbit"));
+      this.origin.visibleWhen(() -> !this.type.is("Orbit"));
       this.dustColorMode.visibleWhen(() -> this.type.is("Dust"));
       this.dustColor.visibleWhen(() -> this.type.is("Dust") && this.dustColorMode.is("Custom"));
       this.dustSize.visibleWhen(() -> this.type.is("Dust"));
@@ -69,6 +94,119 @@ public final class HitParticlesModule extends ClientModule {
    @Override
    protected void onEnable() {
       this.on(PlayerAttackEntityEvent.TYPE, Stage.PRE, EventPriority.LOWEST, this::onAttack);
+      this.broken = false;
+      this.lastFrame = 0L;
+      this.field.seed(System.nanoTime());
+   }
+
+   @Override
+   protected void onDisable() {
+      MinecraftClient.getInstance().execute(() -> {
+         this.clear();
+         this.renderer.close();
+      });
+   }
+
+   private boolean own() {
+      return OWN.contains(this.type.get());
+   }
+
+   private void clear() {
+      this.field.clear();
+      this.followed.clear();
+   }
+
+   /** After the world's solid things are drawn. The visuals' own Render3DEvent comes before the game clears the screen. */
+   private void onRender() {
+      if (!this.isEnabled()) {
+         return;
+      }
+      MinecraftClient mc = MinecraftClient.getInstance();
+      long now = System.nanoTime();
+      float seconds = this.lastFrame == 0L ? 0.0F : (now - this.lastFrame) / 1.0E9F;
+      this.lastFrame = now;
+      if (mc.world != this.world) {
+         this.world = mc.world;
+         this.clear();
+      }
+      if (this.broken || this.world == null || this.field.count() == 0) {
+         return;
+      }
+      float partialTick = mc.getRenderTickCounter().getTickProgress(false);
+      try {
+         this.followed.entrySet().removeIf(entry -> {
+            Entity target = entry.getValue();
+            if (target.isRemoved()) {
+               return true;
+            }
+            Vec3d at = target.getLerpedPos(partialTick);
+            this.field.follow(entry.getKey(), at.x, at.y + target.getHeight() * 0.5, at.z);
+            return false;
+         });
+         if (!mc.isPaused()) {
+            this.field.advance(seconds, this.collide.get() ? this::solid : null);
+         }
+         if (this.field.count() == 0) {
+            this.followed.clear();
+         }
+         this.renderer.draw(this.field, this.throughWalls.get());
+      } catch (Throwable error) {
+         this.broken = true;
+         this.clear();
+         LOGGER.warn("Hit Particles could not be drawn and stay off until the module is switched on again", error);
+      }
+   }
+
+   private boolean solid(double x, double y, double z) {
+      return this.world.getBlockState(this.block.set(x, y, z)).isSolidBlock(this.world, this.block);
+   }
+
+   private void spawnOwn(MinecraftClient mc, ClientPlayerEntity player, Entity target) {
+      boolean critical = isCritical(player, target), body = this.origin.is("Body"), orbit = this.type.is("Orbit");
+      Box box = target.getBoundingBox();
+      Vec3d centre = box.getCenter(), impact = impactPoint(mc, player, target, box);
+      Vec3d away = centre.subtract(player.getEyePos()).normalize();
+      Vec3d from = orbit || body ? centre : impact.subtract(away.multiply(0.08));
+      Colorway way = Colorway.of(this.colorway.get(), () -> new Colorway(this.firstColor.argb(), this.secondColor.argb(), this.lightColor.argb()));
+      HitParticleField.Burst b = this.burst;
+      b.type = this.type.get();
+      b.amount = MobilePerformance.particles(Math.round(this.amount.get() * (critical ? 1 + this.critBoost.get() / 100.0F : 1)), 3);
+      b.size = this.size.get() / 100.0F;
+      b.spread = this.spread.get();
+      b.lifetime = this.lifetime.get();
+      b.speed = this.speed.get() / 100.0F;
+      b.gravity = this.gravity.get();
+      b.glow = this.glow.get() / 100.0F;
+      b.crit = critical;
+      b.light = way.light();
+      b.ramp = ramp(way);
+      b.x = from.x;
+      b.y = from.y;
+      b.z = from.z;
+      b.awayX = (float)away.x;
+      b.awayY = (float)away.y;
+      b.awayZ = (float)away.z;
+      b.boxX = body && !orbit ? (float)box.getLengthX() * 0.4F : 0;
+      b.boxY = body && !orbit ? (float)box.getLengthY() * 0.4F : 0;
+      b.boxZ = body && !orbit ? (float)box.getLengthZ() * 0.4F : 0;
+      b.targetRadius = (float)box.getLengthX() * 0.5F;
+      b.targetHeight = (float)box.getLengthY();
+      b.impactAngle = (float)Math.atan2(impact.z - centre.z, impact.x - centre.x);
+      int id = this.field.burst(b);
+      this.followed.remove(id);
+      if (orbit) {
+         this.followed.put(id, target);
+      }
+   }
+
+   /** Colours over a point's life: born in the light colour, most of its life in the main one, gone in the second. */
+   private static int[] ramp(Colorway way) {
+      int[] ramp = new int[HitParticleField.RAMP];
+      for (int i = 0; i < ramp.length; i++) {
+         float t = i / (ramp.length - 1.0F);
+         ramp[i] = t < 0.16F ? Colorway.mix(Colorway.mix(way.light(), way.main(), 0.35F), way.main(), t / 0.16F) : Colorway.mix(way.main(), way.second(), Math.max(0.0F, (t - 0.38F) / 0.62F));
+      }
+      return ramp;
    }
 
    private void onAttack(PlayerAttackEntityEvent event) {
@@ -80,7 +218,11 @@ public final class HitParticlesModule extends ClientModule {
          if (player != null && level != null && target != null && target != player) {
             if (target.isAttackable() && this.accepts(target)) {
                if (!this.onlyCrits.get() || isCritical(player, target)) {
-                  this.spawnBurst(mc, level, player, target);
+                  if (this.own()) {
+                     this.spawnOwn(mc, player, target);
+                  } else {
+                     this.spawnBurst(mc, level, player, target);
+                  }
                }
             }
          }
@@ -95,7 +237,7 @@ public final class HitParticlesModule extends ClientModule {
       };
    }
 
-   private static boolean isCritical(ClientPlayerEntity player, Entity target) {
+   static boolean isCritical(ClientPlayerEntity player, Entity target) {
       return player.getAttackCooldownProgress(0.5F) > 0.9F
          && player.fallDistance > 0.0
          && !player.isOnGround()
@@ -116,7 +258,7 @@ public final class HitParticlesModule extends ClientModule {
       Vec3d fallbackOut = player.getRotationVector().negate();
       double spreadScale = this.spread.get();
       double jitter = burst.jitter() * spreadScale;
-      int count = MobilePerformance.particles(this.amount.getInt(), 3);
+      int count = MobilePerformance.particles(Math.min(this.amount.getInt(), 60), 3);
 
       for (int i = 0; i < count; i++) {
          Vec3d from = body ? this.randomPointIn(box) : impact;

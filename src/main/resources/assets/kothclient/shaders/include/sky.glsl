@@ -29,8 +29,13 @@ layout(std140) uniform SkyParams {
     vec4 SkyMisc;        // xy = 1 / screen size (px), z = soft layers drawn, w = opacity
     vec4 SkyLife;        // x = vanilla sky fog (under water), y = aurora surge
     vec4 SkyStyles;      // eased weights: Aether, Nocturne, Amethyst, Opaline
-    vec4 SkyWeatherStyles; // xyz = Rain, Snow, Fire; w unused; remainder of all style weights = Galaxy
+    vec4 SkyWeatherStyles; // Rain, Snow, Fire, Black Holes; with SkyPremium, the remainder of all style weights = Galaxy
     vec4 SkyStyleParams; // x = pattern intensity, y = brightness
+    vec4 SkyPremium;       // eased weights: Colorway, Totality, Supernova, Saturnrise
+    vec4 SkyPremiumParams; // x = number of black holes (3..9), y = how hard they pull (0..1), z = glass (0..1), w = softness (0..1)
+    vec4 SkyWayA;          // the colorway picked (Colorway style): main,
+    vec4 SkyWayB;          // second
+    vec4 SkyWayC;          // and light colour (sRGB, like every colour here)
     vec4 ColZenith;
     vec4 ColMid;
     vec4 ColHorizon;
@@ -48,7 +53,7 @@ layout(std140) uniform SkyParams {
     vec4 ColStar;
     vec4 ColSun;
     vec4 ColMoon;
-    vec4 SkyTint[14];    // the colours of Aether .. Fire, two per style (see skyTint in sky_styles.glsl); Galaxy's are above
+    vec4 SkyTint[24];    // the colours of Aether .. Saturnrise, two per style (see skyTint in sky_styles.glsl); Galaxy's are above
 };
 
 const float TAU = 6.28318531;

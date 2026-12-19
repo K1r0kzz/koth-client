@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class FreecamCrosshairMixin {
     @ModifyExpressionValue(method = "renderCrosshair", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/option/Perspective;isFirstPerson()Z"))
     private boolean koth$freecamCrosshair(boolean firstPerson) {
+      if (dev.koth.hud.KothCapture.publicPass()) return firstPerson;
         KothFreecam freecam = KothFreecam.get();
         return freecam != null && freecam.isActive() && freecam.showOwnBody() || firstPerson;
     }

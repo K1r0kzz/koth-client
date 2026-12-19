@@ -28,6 +28,8 @@ public final class KothUiSounds {
     private static final String MODULE = "Client Sounds";
     private static long lastPlayed, lastHover;
     private static int played;
+    /** No sounds while true: a GUI is being drawn for a picture, not opened (GuiShot). */
+    public static boolean muted;
 
     private KothUiSounds() {}
 
@@ -125,6 +127,7 @@ public final class KothUiSounds {
 
     /** Like {@link #play} without the same-instant guard, for cues that may land together with a click. */
     private static void playAlways(String sound, float pitch, float volume) {
+        if (muted) return;
         played++;
         float jitter = 1 + (float)ThreadLocalRandom.current().nextDouble(-.02, .02);
         var event = SoundEvent.of(Identifier.of("kothclient", styled(sound)));
@@ -165,6 +168,7 @@ public final class KothUiSounds {
     }
 
     private static void play(String sound, float pitch, float volume) {
+        if (muted) return;
         long now = System.nanoTime();
         // Two cues in the same instant would stack into a muddy click; keep the first.
         if (now - lastPlayed < 12_000_000L) return;

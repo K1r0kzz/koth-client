@@ -3093,7 +3093,7 @@
         "Stun Slam",
         "check",
         false,
-        "When holding an axe and attacking a shielded player: hits with axe first (breaks shield), then swaps to mace for a follow-up slam."
+        "Hits a raised shield with an axe from your hotbar first, then slams with the mace. Works in mid air."
       ],
       [
         "Chance",
@@ -3107,22 +3107,21 @@
       [
         "Stun Slam Timing",
         "select",
-        "Vanilla",
-        "When the mace hit follows the axe hit. Vanilla: next tick, like a second click (full damage, no anticheat flags). Same Tick: in the axe's tick (Grim flags it). Delay: after Stun Slam Delay ms.",
+        "Ticks",
+        "When the mace hit follows the axe hit. Ticks: after Stun Slam Ticks. Same Tick: together with the axe hit.",
         [
-          "Vanilla",
-          "Same Tick",
-          "Delay"
+          "Ticks",
+          "Same Tick"
         ]
       ],
       [
-        "Stun Slam Delay",
+        "Stun Slam Ticks",
         "number",
-        0.0,
-        "Delay timing only: time between the axe hit and the mace hit, in milliseconds. 0 hits with the mace in the same tick as the axe.",
-        0.0,
-        500.0,
-        5.0
+        1.0,
+        "Ticks between the axe hit and the mace hit. Hits sooner if you are about to land.",
+        1.0,
+        4.0,
+        1.0
       ],
       [
         "Limit to Items",

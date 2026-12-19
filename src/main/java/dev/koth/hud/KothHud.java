@@ -165,7 +165,7 @@ public final class KothHud implements AutoCloseable {
 
     public void register() {
         for(var layer:List.of(VanillaHudElements.ARMOR_BAR,VanillaHudElements.HEALTH_BAR,VanillaHudElements.FOOD_BAR,VanillaHudElements.INFO_BAR,VanillaHudElements.EXPERIENCE_LEVEL))
-            HudElementRegistry.replaceElement(layer,original->(g,t)->{if(!settings.preferences.showHud||placement(Widget.VITALS).hidden)original.render(g,t);});
+            HudElementRegistry.replaceElement(layer,original->(g,t)->{if(KothCapture.publicPass()||!settings.preferences.showHud||placement(Widget.VITALS).hidden)original.render(g,t);});
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             PillHotbar.enabled = PillHud.enabled() && settings.preferences.showHud
@@ -180,12 +180,8 @@ public final class KothHud implements AutoCloseable {
         });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
             Identifier.of("kothclient", "widgets"), (graphics, tick) -> {
-                if (!dev.koth.render.KothAwt.images()) return;
-                if (KothCapture.separatingHud()) {
-                    KothCapture.deferHud(() -> render(graphics));
-                } else {
-                    render(graphics);
-                }
+                if (!dev.koth.render.KothAwt.images() || KothCapture.publicPass()) return;
+                render(graphics);
             });
 
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {

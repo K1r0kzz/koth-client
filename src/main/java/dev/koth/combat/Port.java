@@ -148,6 +148,7 @@ public final class Port {
         if (silent) motion.set(managed[0], managed[1]);
         each(module -> module.onMotion(motion));
         Rotations.motion(motion);
+        silentAim.onMotionSent(mc.player, motion.yaw, motion.pitch);
         return motion;
     }
     public static void motionPost(float yaw, float pitch) {

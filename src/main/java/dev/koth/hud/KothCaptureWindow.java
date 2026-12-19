@@ -28,7 +28,7 @@ import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.SharedLibrary;
 
 /** A Windows-owned surface which shares Minecraft's GL textures but has a separate swapchain. */
-public final class KothCaptureWindow implements AutoCloseable {
+public final class KothCaptureWindow implements KothCaptureSurface {
     private static final int EXCLUDE_FROM_CAPTURE = 0x11;
     private static final int OWNER_WINDOW_INDEX = -8;
 
@@ -116,6 +116,7 @@ public final class KothCaptureWindow implements AutoCloseable {
         }
     }
 
+    @Override
     public void present(int sourceTexture, int sourceWidth, int sourceHeight) {
         if (GLFW.glfwGetWindowAttrib(owner, GLFW.GLFW_FOCUSED) == GLFW.GLFW_FALSE
             || GLFW.glfwGetWindowAttrib(owner, GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE) {
@@ -186,6 +187,13 @@ public final class KothCaptureWindow implements AutoCloseable {
         }
     }
 
+    /** This window presents with SwapBuffers, which OBS Game Capture and Discord can hook. */
+    @Override
+    public boolean safeFromGameCapture() {
+        return false;
+    }
+
+    @Override
     public void hide() {
         if (visible) {
             GLFW.glfwHideWindow(window);

@@ -75,8 +75,7 @@ public final class KothArrayList implements AutoCloseable {
             if (ticks++ % 4 == 0) rows = KothRuntimeModules.nativeEnabled(NAME) ? collect() : List.of();
         });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.of("kothclient", "arraylist"), (graphics, tick) -> {
-            if (KothCapture.separatingHud()) KothCapture.deferHud(() -> render(graphics));
-            else render(graphics);
+            if (!KothCapture.publicPass()) render(graphics);
         });
         // In chat the list can be dragged anywhere, like the other HUD widgets. It sticks to the side and the
         // top or bottom it is closest to, so it keeps growing away from that corner as modules turn on.

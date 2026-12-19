@@ -4,6 +4,11 @@
 #moj_import <kothclient:sky.glsl>
 #moj_import <kothclient:sky_styles.glsl>
 #moj_import <kothclient:sky_weather.glsl>
+#moj_import <kothclient:sky_black_holes.glsl>
+#moj_import <kothclient:sky_colorway.glsl>
+#moj_import <kothclient:sky_totality.glsl>
+#moj_import <kothclient:sky_supernova.glsl>
+#moj_import <kothclient:sky_saturnrise.glsl>
 
 // The KOTH sky (see dev.koth.sky.SkyParams): a living sky from another dimension, painted per pixel from the
 // view direction, so it is sharp at any resolution and field of view.
@@ -447,7 +452,7 @@ void main() {
     float px = max(length(dFdx(d)), length(dFdy(d))); // angular size of a pixel
     vec3 horizon = FogColor.a > 0.0 ? FogColor.rgb : ColHorizon.rgb;
     vec3 col = vec3(0.0);
-    float galaxyWeight = max(0.0, 1.0 - dot(SkyStyles, vec4(1.0)) - dot(SkyWeatherStyles.xyz, vec3(1.0)));
+    float galaxyWeight = max(0.0, 1.0 - dot(SkyStyles + SkyWeatherStyles + SkyPremium, vec4(1.0)));
 
     // These branches are uniform over the entire draw. A settled preset evaluates only its own material, and avoids
     // all Galaxy stars, lensing, celestial bodies, atmosphere and the half-resolution sampler. During a transition,
@@ -475,6 +480,21 @@ void main() {
     }
     if (SkyWeatherStyles.z > 0.002) {
         col += fireSky(d, horizon) * SkyWeatherStyles.z;
+    }
+    if (SkyWeatherStyles.w > 0.002) {
+        col += blackHolesSky(d, horizon) * SkyWeatherStyles.w;
+    }
+    if (SkyPremium.x > 0.002) {
+        col += colorwaySky(d, horizon) * SkyPremium.x;
+    }
+    if (SkyPremium.y > 0.002) {
+        col += totalitySky(d, horizon) * SkyPremium.y;
+    }
+    if (SkyPremium.z > 0.002) {
+        col += supernovaSky(d, horizon) * SkyPremium.z;
+    }
+    if (SkyPremium.w > 0.002) {
+        col += saturnriseSky(d, horizon) * SkyPremium.w;
     }
 
     // under water the sky fades into the water, as vanilla's does

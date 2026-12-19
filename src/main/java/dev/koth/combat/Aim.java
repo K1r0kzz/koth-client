@@ -61,14 +61,14 @@ public final class Aim {
 
     /** Angular distance between the player's look and a rotation (WorldUtil.a). */
     public static float distance(Rotation rotation) {
-        float yaw = Math.abs(Math.abs(rotation.yaw) - Math.abs(mc.player.getYaw()));
-        float pitch = Math.abs(rotation.pitch - Math.abs(mc.player.getPitch()));
+        float yaw = wrap(rotation.yaw - mc.player.getYaw());
+        float pitch = rotation.pitch - mc.player.getPitch();
         return (float)Math.sqrt(yaw * yaw + pitch * pitch);
     }
     /** WorldUtil.f: whether two rotations are within an angle. */
     public static boolean within(Rotation a, Rotation b, float angle) {
-        float yaw = Math.abs(Math.abs(b.yaw) - Math.abs(a.yaw));
-        float pitch = Math.abs(b.pitch - Math.abs(a.pitch));
+        float yaw = wrap(b.yaw - a.yaw);
+        float pitch = b.pitch - a.pitch;
         return (float)Math.sqrt(yaw * yaw + pitch * pitch) <= angle;
     }
 

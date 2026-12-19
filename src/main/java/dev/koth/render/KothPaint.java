@@ -184,6 +184,13 @@ public final class KothPaint implements AutoCloseable {
         drawFadingTile(g, x, y, box, 255);
     }
 
+    /** {@link #panel} with a top-to-bottom gradient that can fade out like {@link #fadingPanel}. */
+    public void fadingGradient(DrawContext g, int x, int y, int w, int h, int radius, int top, int bottom, int border, int opacity) {
+        if (w < 2 || h < 2) return;
+        int r = Math.min(radius, Math.min(w, h) / 2);
+        drawFadingTile(g, x, y, new Tile(w, h, r, top, bottom, border, 180, Finish.PLAIN), opacity);
+    }
+
     public void fadingPanel(DrawContext g, int x, int y, int w, int h, int radius, int fill, int border, int opacity) {
         if (w < 1 || h < 1) return;
         solid(g, x, y, w, h, Math.min(radius, Math.min(w, h) / 2), fill, border, opacity);

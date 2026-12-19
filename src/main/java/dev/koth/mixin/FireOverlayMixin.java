@@ -25,6 +25,7 @@ abstract class FireOverlayMixin {
     @Inject(method = "renderFireOverlay(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;Lnet/minecraft/client/texture/Sprite;)V",
         at = @At("HEAD"), cancellable = true)
     private static void koth$hideFireOverlay(CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
         if (KothRuntimeModules.hideFlame()) callback.cancel();
     }
 }

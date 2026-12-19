@@ -21,6 +21,7 @@ public class InGameOverlayRendererMixin {
       cancellable = true
    )
    private static void onRenderFireOverlayHead(MatrixStack matrices, VertexConsumerProvider vertices, Sprite fireSprite, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled) {
          FireOverlayEvent event = new FireOverlayEvent();
          event.post();
@@ -36,6 +37,7 @@ public class InGameOverlayRendererMixin {
       cancellable = true
    )
    public void onRenderFloatingItemHead(MatrixStack matrices, float tickProgress, OrderedRenderCommandQueue queue, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled) {
          FloatingItemOverlayEvent event = new FloatingItemOverlayEvent();
          event.post();

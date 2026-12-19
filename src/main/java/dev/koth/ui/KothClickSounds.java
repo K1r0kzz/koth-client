@@ -113,6 +113,7 @@ public final class KothClickSounds {
     }
 
     private static boolean playCustom(float pitch, float volume) {
+        if (dev.koth.hud.KothCapture.muteClientSounds()) return true;
         File file = customFile();
         if (file == null) {
             MODULE.notice("Put a .ogg file in config/kothclient/sounds (Open Sound Folder)");

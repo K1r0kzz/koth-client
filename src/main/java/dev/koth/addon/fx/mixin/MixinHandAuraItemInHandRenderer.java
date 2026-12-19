@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class MixinHandAuraItemInHandRenderer {
    @WrapOperation(method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/network/ClientPlayerEntity;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/command/RenderDispatcher;render()V"))
    private void kothfx$handAura(RenderDispatcher features, Operation<Void> original) {
+      if (dev.koth.hud.KothCapture.publicPass()) { original.call(features); return; }
       boolean captured = false;
       try {
          captured = HandAuraModule.active != null && HandAuraModule.beginCapture();

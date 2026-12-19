@@ -5,21 +5,39 @@ import static dev.koth.ui.menu.KothMenuStyle.*;
 import com.google.gson.JsonElement;
 import dev.koth.client.KothClient;
 import dev.koth.config.KothSettings;
+import dev.koth.hud.KothHud;
+import dev.koth.hud.KothHud.Widget;
+import dev.koth.hud.pill.PillHud;
+import dev.koth.hud.pill.PillKit;
+import dev.koth.hud.pill.PillMusic;
+import dev.koth.module.KothRuntimeModules;
 import dev.koth.render.KothTypography;
 import dev.koth.ui.KothUiScale;
 import dev.koth.ui.KothUiSounds;
+import dev.koth.ui.screen.KothDashboard;
+import dev.koth.ui.screen.KothDropdownGui;
+import dev.koth.ui.screen.KothOrbitGui;
+import dev.koth.ui.screen.KothPvpGui;
+import dev.koth.ui.world.GuiShot;
 import java.awt.BasicStroke;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.FlatteningPathIterator;
+import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
-import java.util.function.DoubleConsumer;
+import java.util.function.IntConsumer;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
@@ -27,54 +45,153 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Setup wizard: five short steps (look, interface, quality, keys and sound, summary) in a window over the menu.
- * Every choice applies at once, so the wizard itself takes on the theme and typeface as you pick them. Esc skips it
- * at any time; Settings › Run setup again opens it later. Laid out in 1080p units and scaled with the window.
+ * Setup wizard, laid out like a phone's setup assistant in light mode: a handwritten "hello" first, then one question
+ * per page, each with a light grey picture band on top (the answer, live), a bold title and a grey line under it, the
+ * controls, and one Continue button at the bottom. Pages push in from the side. The pages: the look (theme and
+ * typeface), the layout, the HUD and the menu key; the last ends when you press that key, with a short welcome before
+ * KOTH opens. The GUIs in the pictures are the real ones, drawn off screen (GuiShot) in the theme being picked. Reduce Motion sits behind the accessibility button at the top right. On a first run the effects are set
+ * for this PC's graphics. Every choice applies at once; Esc or Set Up Later leaves at any time. Laid out on a 1920x1080
+ * canvas scaled to fit the window.
  */
 public final class KothSetupWizard extends Screen {
-    private static final Identifier LOGO = Identifier.of("kothclient", "textures/gui/summit.png");
-    private static final String[] RAIL = {"Look", "Interface", "Quality", "Keys and sound", "Ready"};
-    private static final String[] RAIL_TEXT = {"Theme and typeface", "Dashboard, Dropdown or Orbit", "Glass, blur and motion",
-        "Menu key and volume", "Check and open"};
-    private static final String[] STYLES = {"Dashboard", "Dropdown", "Orbit"};
-    private static final String[] STYLE_TEXT = {
-        "A sidebar of categories and module cards, with search and a live preview.",
-        "Category columns you can drag anywhere on the screen.",
-        "Categories on a ring. Scroll or drag to turn it, Enter to open."};
+    private static final String NIGHT = "setup/night.jpg", SILK = "setup/silk.jpg", WORLD = "hud/world.png";
+    private static final int P_HELLO = 0, P_LOOK = 1, P_LAYOUT = 2, P_HUD = 3, P_KEY = 4;
+    /** Pages, the greeting included. */
+    public static final int STEP_COUNT = 5;
+
+    private static final String[] STYLES = dev.koth.KothEdition.PVP
+        ? new String[]{"PvP", "Dashboard", "Dropdown", "Orbit"} : new String[]{"Dashboard", "Dropdown", "Orbit", "PvP"};
+    private static final Map<String, String> STYLE_TEXT = Map.of(
+        "Dashboard", "A window with your categories on the left and a card for each module.",
+        "Dropdown", "A column for each category. Drag them anywhere on the screen.",
+        "Orbit", "Categories on a ring you turn with the scroll wheel.",
+        "PvP", "A compact window with large cards and an icon sidebar.");
     private static final String[] QUALITY = {"Performance", "Balanced", "Ultra"};
-    private static final String[] QUALITY_TEXT = {"For lower-end PCs", "Smooth on most PCs", "Every effect on"};
-    private static final String[] FEATURES = {"Background blur", "Glass panels", "Ambient light", "Animations"};
-    private static final boolean[][] QUALITY_FEATURES = {
-        {false, false, false, false}, {false, true, false, true}, {true, true, true, true}};
-    private static final int STEPS = RAIL.length;
-    private static final long STEP_NS = 420_000_000L, OPEN_NS = 480_000_000L, CLOSE_NS = 240_000_000L;
-    private static final int WHITE = 0xFFFFFFFF;
+
+    private static final Widget[] HUD_PICKS = {Widget.ISLAND, Widget.STATUS, Widget.NETWORK, Widget.FPS, Widget.COORDINATES,
+        Widget.MEDIA, Widget.RADAR, Widget.KEYSTROKES, Widget.KEYS, Widget.INVENTORY, Widget.TARGET, Widget.ARMOR,
+        Widget.EFFECTS, Widget.TOTEMS, Widget.COOLDOWNS, Widget.NOTIFICATIONS};
+    private static final String[] HUD_PRESETS = {"Minimal", "PvP", "Everything"};
+    private static final List<Set<Widget>> PRESET_SETS = List.of(
+        EnumSet.of(Widget.ISLAND, Widget.FPS, Widget.COORDINATES, Widget.NOTIFICATIONS),
+        EnumSet.of(Widget.ISLAND, Widget.FPS, Widget.COORDINATES, Widget.TARGET, Widget.ARMOR, Widget.EFFECTS, Widget.TOTEMS,
+            Widget.COOLDOWNS, Widget.KEYSTROKES, Widget.NOTIFICATIONS),
+        EnumSet.copyOf(Arrays.asList(HUD_PICKS)));
+
+    /** What sits in the hotbar of the HUD page's game screen. */
+    private static final net.minecraft.item.Item[] KIT = {Items.NETHERITE_SWORD, Items.ENDER_PEARL, Items.OBSIDIAN, Items.END_CRYSTAL,
+        Items.GOLDEN_APPLE, Items.NETHERITE_PICKAXE, Items.RESPAWN_ANCHOR, Items.GLOWSTONE, Items.TOTEM_OF_UNDYING};
+
+    private static final float CW = 1920, CH = 1080;
+    private static final int CX = 960;
+    /** The grey picture band on top of each page, and the text column under it. */
+    private static final int BAND_H = 520, COL_X = 580, COL_W = 760, TITLE_Y = 566, BODY_Y = 624, CONTROLS_Y = 702;
+    private static final int BUTTON_Y = 912, BUTTON_H = 68, LATER_Y = 1004;
+    /** The HUD page's game screen, in the HUD's own units. */
+    private static final int HUD_W = 800, HUD_H = 450;
+    private static final long STEP_NS = 520_000_000L, CLOSE_NS = 320_000_000L, FINALE_NS = 1_750_000_000L;
+    private static final long HELLO_DELAY_NS = 350_000_000L, HELLO_NS = 3_100_000_000L;
+
+    private static final int WHITE = 0xFFFFFFFF, BLACK = 0xFF000000;
+    private static final int LABEL = 0xFF1D1D1F, SECONDARY = 0xFF8A8A8E, BLUE = 0xFF007AFF, BLUE_HOVER = 0xFF0068DB;
+    private static final int BAND = 0xFFF2F2F7, TRACK = 0xFFEEEEF0, RING = 0xFFC7C7CC, GREEN = 0xFF34C759, OFF = 0xFFE9E9EB;
+    private static final int CREAM = 0xFFFFF8EC, BEZEL = 0xFF0A0A0C;
+
+    /** The handwritten "hello", as one continuous monoline stroke in a 410x210 box. */
+    private static final float HELLO_STROKE = 7.4f, HELLO_W = 410, HELLO_H = 210, HELLO_CX = 201, HELLO_CY = 104;
+    /** Its curves, in writing order: two control points and an end point each. */
+    private static final float[] HELLO = {
+        25.5f, 180.2f, 34.2f, 174.4f, 42.8f, 166,  55, 154.1f, 67.2f, 137, 78, 120,  89.3f, 102.2f, 99.3f, 84.6f, 106.8f, 66,
+        112.9f, 51, 117.5f, 35.3f, 112.8f, 26,  110, 20.5f, 104.1f, 17.3f, 99.2f, 19,  92.7f, 21.3f, 88, 32.6f, 84.2f, 44,
+        78.7f, 60.5f, 74.9f, 77.2f, 71.2f, 94,  67.5f, 110.8f, 63.8f, 127.6f, 60.2f, 144,  56.8f, 159.6f, 53.4f, 174.8f, 50, 190,
+        53.7f, 179.5f, 57.4f, 169.1f, 63.4f, 158,  69.3f, 147.2f, 77.4f, 135.7f, 86.6f, 132,  93.2f, 129.3f, 100.4f, 130.7f, 104, 135,
+        108, 139.8f, 107.4f, 148.4f, 105.8f, 156,  104.3f, 163.2f, 102, 169.6f, 102.8f, 176,  103.6f, 181.9f, 107.1f, 187.9f, 112.2f, 189,
+        117.7f, 190.2f, 125, 185.9f, 131.8f, 181,  140.3f, 174.9f, 148, 167.8f, 155.8f, 161,  162.3f, 155.3f, 168.8f, 149.7f, 170.4f, 143,
+        171.8f, 137.3f, 169.6f, 130.8f, 165.2f, 129,  161, 127.3f, 154.8f, 129.8f, 150.2f, 134,  144.2f, 139.5f, 140.7f, 147.7f, 138.8f, 156,
+        136.8f, 164.6f, 136.4f, 173.3f, 140, 180,  143.3f, 186.1f, 150, 190.5f, 157, 190,  164.9f, 189.4f, 173.2f, 182.5f, 181.2f, 174,
+        193.1f, 161.3f, 204.2f, 145.2f, 214.4f, 128,  225.6f, 109.2f, 235.6f, 89, 243, 70,  248.8f, 55.2f, 252.9f, 41, 250, 30,
+        248.2f, 23.1f, 243.5f, 17.4f, 238.4f, 18,  232.7f, 18.6f, 226.4f, 27, 221.8f, 36,  214.6f, 50, 211.2f, 65.3f, 207.6f, 82,
+        203.5f, 101.1f, 199, 122, 195, 140,  192, 153.6f, 189.3f, 165.6f, 191.8f, 176,  193.5f, 183.2f, 197.7f, 189.7f, 203, 190,
+        208.6f, 190.3f, 215.4f, 183.6f, 222.8f, 176,  236, 162.5f, 251.3f, 146, 263.4f, 128,  275.9f, 109.4f, 284.9f, 89.1f, 292, 70,
+        297.5f, 55.1f, 301.9f, 41, 299, 30,  297.2f, 23.1f, 292.5f, 17.4f, 287.4f, 18,  281.7f, 18.6f, 275.4f, 27, 270.8f, 36,
+        263.6f, 50, 260.2f, 65.3f, 256.6f, 82,  252.4f, 101.1f, 247.9f, 121.9f, 244, 140,  241.1f, 153.7f, 238.5f, 165.8f, 240.8f, 176,
+        242.4f, 183.1f, 246.4f, 189.3f, 252, 190,  257.5f, 190.7f, 264.6f, 186.2f, 270.8f, 181,  278.1f, 174.9f, 284, 167.8f, 289, 160,
+        293.9f, 152.4f, 297.8f, 144.1f, 304.4f, 138,  310.5f, 132.3f, 318.9f, 128.5f, 326.2f, 129,  333.6f, 129.5f, 339.8f, 134.5f, 342.8f, 141,
+        346, 147.9f, 345.7f, 156.5f, 342, 165,  338.1f, 174.1f, 330.2f, 183.1f, 321.6f, 187,  314, 190.5f, 305.7f, 190.1f, 299.8f, 186,
+        293.1f, 181.4f, 289.3f, 172.2f, 290.4f, 163,  291.4f, 154.1f, 297, 145.3f, 304.2f, 139,  311, 133, 319.2f, 129.3f, 327.2f, 129,
+        335.7f, 128.7f, 343.9f, 132.4f, 352.6f, 132,  361.6f, 131.6f, 371.1f, 126.8f, 380.6f, 122};
+    private static final float[] HELLO_X, HELLO_Y, HELLO_AT;
+    private static final float HELLO_LENGTH;
+
+    static {
+        var points = new ArrayList<float[]>();
+        var it = new FlatteningPathIterator(helloPath().getPathIterator(null), .15);
+        float[] c = new float[6];
+        while (!it.isDone()) {
+            it.currentSegment(c);
+            points.add(new float[]{c[0], c[1]});
+            it.next();
+        }
+        HELLO_X = new float[points.size()];
+        HELLO_Y = new float[points.size()];
+        HELLO_AT = new float[points.size()];
+        float length = 0;
+        for (int i = 0; i < points.size(); i++) {
+            HELLO_X[i] = points.get(i)[0];
+            HELLO_Y[i] = points.get(i)[1];
+            if (i > 0) length += (float) Math.hypot(HELLO_X[i] - HELLO_X[i - 1], HELLO_Y[i] - HELLO_Y[i - 1]);
+            HELLO_AT[i] = length;
+        }
+        HELLO_LENGTH = length;
+    }
+
+    private static Path2D.Float helloPath() {
+        var p = new Path2D.Float();
+        p.moveTo(16.8f, 186);
+        for (int i = 0; i < HELLO.length; i += 6) p.curveTo(HELLO[i], HELLO[i + 1], HELLO[i + 2], HELLO[i + 3], HELLO[i + 4], HELLO[i + 5]);
+        return p;
+    }
 
     private record Hit(String key, int x, int y, int w, int h, Runnable action) {
         boolean has(double px, double py) { return px >= x && py >= y && px < x + w && py < y + h; }
     }
 
-    private record Slider(String key, int x, int y, int w, int h, double min, double max, double step, DoubleConsumer set) {}
-
     private final Screen parent;
     private final List<Hit> hits = new ArrayList<>();
-    private final List<Slider> sliders = new ArrayList<>();
     private final Map<String, KothTypography> specimens = new HashMap<>();
     private final Map<String, Float> eased = new HashMap<>();
-    private Slider dragging;
-    private int step, previous = -1, direction = 1, reached;
-    private boolean capturing, ghost, openAfter;
-    private long openedAt, stepAt, closingAt, lastFrame, keySetAt;
-    private float railY = Float.NaN, frameSeconds;
-    private int shownAccent, surface;
+    private int step, previous = -1, direction = 1, detectedQuality = -1;
+    private boolean capturing, ghost, openAfter, started, motion = true, accessOpen;
+    /** The time this frame started: everything in it moves by the same clock, even when drawing it takes long. */
+    private long frameNow;
+    /** Autotest: the longest frame, in ms, while a page was sliding in. */
+    public double slowestSlide;
+    /** Pages whose pictures are already painted at this window size. */
+    private final Set<String> warmed = new HashSet<>();
+    private long startedAt, stepAt, closingAt, lastFrame, pressAt;
+    private String pressKey = "";
+    private float frameSeconds;
+    private double clock;
+    /** The real GUIs, drawn off screen for the previews, by style. */
+    private final Map<String, GuiShot> shots = new HashMap<>();
+    private long themeAt;
+    private boolean othersDue;
+    private SetupKeyboard board;
+    /** Where on the keyboard the last ripple started, when, and how strong it is. */
+    private float rippleX, rippleY, rippleStrength;
+    private long rippleAt;
+    private final Set<Integer> held = new HashSet<>();
     private DrawContext g;
+    private KothTypography ui;
     private int sw = 1920, sh = 1080, mx, my;
-    private float unitX = 1, unitY = 1;
+    private float unitX = 1, unitY = 1, canvas = 1, offX, offY, leftEdge, rightEdge, topEdge, bottomEdge;
     private double ppu = 1;
 
     public KothSetupWizard(Screen parent) {
@@ -82,19 +199,17 @@ public final class KothSetupWizard extends Screen {
         this.parent = parent;
     }
 
-    @Override protected void init() { if (openedAt == 0) KothUiSounds.panelOpen(); }
     @Override public boolean shouldPause() { return false; }
     @Override public boolean shouldCloseOnEsc() { return false; }
 
-    /** Autotest: jump straight to a step without sound or animation. */
+    /** Autotest: jump straight to a page without the push. */
     public void showStep(int index) {
-        step = Math.clamp(index, 0, STEPS - 1);
-        reached = Math.max(reached, step);
+        step = Math.clamp(index, 0, STEP_COUNT - 1);
         previous = -1;
-        stepAt = System.nanoTime() - STEP_NS;
+        stepAt = System.nanoTime() - HELLO_DELAY_NS - HELLO_NS - 2_000_000_000L;
     }
 
-    /** Autotest: move to a step the way Continue and Back do, with the slide. */
+    /** Autotest: move to a page the way Continue and Back do. */
     public void goTo(int index) { go(index); }
 
     private static KothSettings settings() { return KothClient.settings(); }
@@ -106,12 +221,6 @@ public final class KothSetupWizard extends Screen {
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
         beginFrame();
-        if (client != null && client.world != null) {
-            super.renderBackground(context, mouseX, mouseY, delta);
-            context.fill(0, 0, width, height, 0x8C05030A);
-        } else {
-            background(context, width, height, mouseX, mouseY);
-        }
     }
 
     @Override
@@ -119,503 +228,746 @@ public final class KothSetupWizard extends Screen {
         var settings = settings();
         if (settings == null) { client.setScreen(parent); return; }
         g = context;
-        long now = System.nanoTime();
-        if (openedAt == 0) openedAt = stepAt = now;
+        long now = frameNow = System.nanoTime();
+        if (!started) {
+            started = true;
+            startedAt = now;
+            if (stepAt == 0) stepAt = now;
+            decideQuality(settings);
+        }
+        motion = settings.preferences.motion;
         frameSeconds = lastFrame == 0 ? 0 : (float) Math.min(.1, (now - lastFrame) / 1e9);
+        if (previous >= 0 && lastFrame != 0 && now - stepAt < STEP_NS) slowestSlide = Math.max(slowestSlide, (now - lastFrame) / 1e6);
         lastFrame = now;
-        if (closingAt != 0 && now - closingAt >= CLOSE_NS) { leave(); return; }
+        if (motion) clock += frameSeconds;
+        long closeNs = openAfter ? FINALE_NS : CLOSE_NS;
+        if (closingAt != 0 && now - closingAt >= closeNs) { leave(); return; }
 
         int fbW = Math.max(1, client.getWindow().getFramebufferWidth()), fbH = Math.max(1, client.getWindow().getFramebufferHeight());
-        float ui = KothUiScale.resolution(fbW, fbH);
-        sw = Math.max(320, Math.round(fbW / ui));
-        sh = Math.max(240, Math.round(fbH / ui));
+        float scale = KothUiScale.resolution(fbW, fbH);
+        sw = Math.max(320, Math.round(fbW / scale));
+        sh = Math.max(240, Math.round(fbH / scale));
         unitX = (float) width / sw;
         unitY = (float) height / sh;
-        ppu = fbW / (double) sw;
-        mx = (int) (mouseX / unitX);
-        my = (int) (mouseY / unitY);
+        canvas = Math.min(sw / CW, sh / CH);
+        offX = (sw - CW * canvas) / 2;
+        offY = (sh - CH * canvas) / 2;
+        leftEdge = -offX / canvas;
+        rightEdge = (sw - offX) / canvas;
+        topEdge = -offY / canvas;
+        bottomEdge = (sh - offY) / canvas;
+        ppu = fbW / (double) sw * canvas;
+        mx = (int) ((mouseX / unitX - offX) / canvas);
+        my = (int) ((mouseY / unitY - offY) / canvas);
         type().family(settings.preferences.uiFont);
         for (var specimen : specimens.values()) specimen.beginFrame();
+        ui = KothTypography.FAMILIES.contains("Inter") ? specimen("Inter") : type();
         hits.clear();
-        sliders.clear();
+        previews(settings, now);
 
-        // The accent glides to a new theme instead of snapping.
-        int target = accent();
-        shownAccent = shownAccent == 0 ? target : mix(shownAccent, target, 1 - (float) Math.exp(-frameSeconds * 11));
-        surface = mix(0xFF0B0911, shownAccent, .035f);
-
-        float open = ease((now - openedAt) / (double) OPEN_NS);
-        float close = closingAt == 0 ? 0 : ease((now - closingAt) / (double) CLOSE_NS);
+        float close = closingAt == 0 ? 0 : (float) Math.min(1, (now - closingAt) / (double) closeNs);
         var pose = g.getMatrices();
         pose.pushMatrix();
         try {
             pose.scale(unitX, unitY);
-            drawWindow(settings, open * (1 - close), open, close);
+            g.fill(0, 0, sw, sh, WHITE);
+            pose.pushMatrix();
+            pose.translate(offX, offY);
+            pose.scale(canvas, canvas);
+            pages(settings);
+            chrome(settings);
+            accessibility(settings);
+            if (openAfter && closingAt != 0) finale(close);
+            pose.popMatrix();
+            if (close > 0) {
+                float dark = openAfter ? ease((close - .8) / .2) : ease(close);
+                g.fill(0, 0, sw, sh, alpha(BLACK, dark));
+            }
         } finally {
             pose.popMatrix();
         }
     }
 
-    private void drawWindow(KothSettings settings, float fade, float open, float close) {
-        var paint = paint();
-        int ww = Math.min(1180, sw - 80), wh = Math.min(700, sh - 80);
-        int wx = (sw - ww) / 2, wy = (sh - wh) / 2;
-        int op = Math.round(255 * fade);
-        var pose = g.getMatrices();
-        pose.pushMatrix();
-        float scale = .965f + .035f * open - .015f * close;
-        pose.translate(sw / 2f, sh / 2f + 12 * (1 - open));
-        pose.scale(scale, scale);
-        pose.translate(-sw / 2f, -sh / 2f);
-
-        // Depth from a soft shadow under the window, then the window itself.
-        for (int i = 3; i >= 1; i--) {
-            paint.fadingPanel(g, wx - 8 * i, wy - 8 * i + 14, ww + 16 * i, wh + 16 * i, 22 + 8 * i, alpha(0xFF000000, .09f), 0, op);
+    /**
+     * Keeps the pictures of the GUIs up to date: the chosen one is drawn while the greeting waits for it, the others
+     * once the first page has settled, and all of them again after a theme or typeface change, the chosen one first.
+     */
+    private void previews(KothSettings settings, long now) {
+        if (closingAt != 0) return;
+        GuiShot first = shot(settings, settings.preferences.guiStyle);
+        if (step == P_HELLO && previous < 0 && !first.settled() && now - startedAt < 2_000_000_000L) stepAt = now;
+        if (step >= P_LAYOUT || step == P_LOOK && now - stepAt > 900_000_000L) {
+            for (String style : STYLES) {
+                if (shots.containsKey(style)) continue;
+                shot(settings, style);
+                break;
+            }
         }
-        paint.glassCard(g, wx, wy, ww, wh, 22, alpha(surface, .98f), alpha(surface, .95f), alpha(WHITE, .11f), op);
+        if (othersDue && (step != P_LOOK || now - themeAt > 1_300_000_000L)) {
+            othersDue = false;
+            for (GuiShot shot : shots.values()) if (shot != first) shot.refresh(1_000_000_000L);
+        }
+    }
 
-        boolean rail = ww >= 960;
-        int rw = rail ? 300 : 0;
-        if (rail) drawRail(wx, wy, rw, wh, fade);
+    private GuiShot shot(KothSettings settings, String style) {
+        return shots.computeIfAbsent(style, name -> new GuiShot(name, !name.equals("PvP"), () -> {
+            var catalog = KothRuntimeModules.catalog(KothClient.catalog());
+            return switch (name) {
+                case "Dropdown" -> new KothDropdownGui(settings, catalog, null);
+                case "Orbit" -> new KothOrbitGui(settings, catalog, null);
+                case "PvP" -> new KothPvpGui(settings, catalog, null);
+                default -> new KothDashboard(settings, catalog, null);
+            };
+        }));
+    }
 
-        int cx = wx + rw + (rail ? 56 : 40), cw = ww - rw - (rail ? 112 : 80);
-        int top = wy + 50;
-        int footerY = wy + wh - 46 - 44;
-        int bodyY = top + 104, bodyH = footerY - 30 - bodyY;
-        float t = ease((System.nanoTime() - stepAt) / (double) STEP_NS);
+    /** The look changed: the preview on this page follows live, the other GUIs catch up after it. */
+    private void lookChanged(KothSettings settings) {
+        settings.save();
+        themeAt = System.nanoTime();
+        othersDue = true;
+        shot(settings, settings.preferences.guiStyle).refresh(1_200_000_000L);
+    }
+
+    // =====================================================================================================
+    // Pages
+    // =====================================================================================================
+
+    /** The page being left slides a third of the way out under the new one, which pushes in over it with a shadow. */
+    private void pages(KothSettings settings) {
+        var pose = g.getMatrices();
+        float t = motion ? spring((frameNow - stepAt) / (double) STEP_NS) : 1;
+        float span = rightEdge - leftEdge;
         if (previous >= 0 && previous != step && t < 1) {
             ghost = true;
-            float out = (1 - t) * (1 - t);
             pose.pushMatrix();
-            pose.translate(-direction * 32 * t, 0);
-            drawStep(settings, previous, cx, top, cw, bodyY, bodyH, fade * out);
+            pose.translate(-span * .3f * t * direction, 0);
+            page(settings, previous);
+            fillRect(leftEdge, topEdge, rightEdge, bottomEdge, alpha(BLACK, .1f * t));
+            pose.popMatrix();
+            ghost = false;
+            pose.pushMatrix();
+            pose.translate(span * (1 - t) * direction, 0);
+            edgeShadow(direction > 0 ? leftEdge : rightEdge, direction > 0, 1 - t);
+            page(settings, step);
+            pose.popMatrix();
+            return;
+        }
+        page(settings, step);
+        warm(settings, span);
+    }
+
+    /**
+     * Draws the next page once, out of sight, while this one is still, so its pictures are painted before it slides in.
+     * The first page is prepared under the black the greeting starts from.
+     */
+    private void warm(KothSettings settings, float span) {
+        int next = step + 1;
+        if (next >= STEP_COUNT || closingAt != 0 || step != P_HELLO && frameNow - stepAt < 1_100_000_000L) return;
+        if (!warmed.add(next + ":" + sw + "x" + sh + ":" + ppu)) return;
+        var pose = g.getMatrices();
+        ghost = true;
+        pose.pushMatrix();
+        try {
+            pose.translate(span * 2, 0);
+            page(settings, next);
+        } finally {
             pose.popMatrix();
             ghost = false;
         }
-        pose.pushMatrix();
-        pose.translate(direction * 44 * (1 - t), 0);
-        drawStep(settings, step, cx, top, cw, bodyY, bodyH, fade * t);
-        pose.popMatrix();
-
-        drawFooter(settings, cx, cw, footerY, fade);
-        pose.popMatrix();
     }
 
-    // =====================================================================================================
-    // Rail: brand, the five steps, how to leave
-    // =====================================================================================================
-
-    private void drawRail(int wx, int wy, int rw, int wh, float fade) {
-        var paint = paint();
-        var type = type();
-        int accent = shownAccent;
-        int op = Math.round(255 * fade);
-        g.fill(wx + rw, wy + 26, wx + rw + 1, wy + wh - 26, alpha(WHITE, .07f * fade));
-
-        int bx = wx + 32, by = wy + 34;
-        g.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, bx, by, 0, 0, 32, 32, 128, 128, 128, 128, alpha(WHITE, fade));
-        type.draw(g, "KOTH", bx + 44, by + 7, 19, alpha(INK, fade), true);
-        type.draw(g, "Setup", bx + 44 + type.width("KOTH", 19, true) + 7, by + 7, 19, alpha(MUTED, fade), false);
-
-        int listY = wy + 128, rowH = Math.clamp((wh - 128 - 110) / STEPS, 52, 84);
-        float target = listY + step * rowH;
-        railY = Float.isNaN(railY) ? target : railY + (target - railY) * (1 - (float) Math.exp(-frameSeconds * 13));
-        paint.fadingPanel(g, wx + 18, Math.round(railY) - 15, rw - 36, 60, 14, alpha(WHITE, .045f), alpha(WHITE, .05f), op);
-
-        for (int i = 0; i < STEPS; i++) {
-            int y = listY + i * rowH;
-            int dot = 30, dx = wx + 34, dy = y - 1;
-            if (i < STEPS - 1) {
-                float lit = eased("rail.line." + i, i < step);
-                int line = mix(mix(surface, WHITE, .10f), accent, .8f * lit);
-                g.fill(dx + dot / 2 - 1, dy + dot + 7, dx + dot / 2 + 1, y + rowH - 9, alpha(line, fade));
-            }
-            boolean done = i < step, current = i == step;
-            float d = eased("rail.done." + i, done), c = eased("rail.current." + i, current);
-            int fill = mix(mix(surface, WHITE, .02f), accent, d);
-            fill = mix(fill, mix(surface, accent, .2f), c * (1 - d));
-            int border = mix(mix(surface, WHITE, .2f), accent, Math.max(c, d));
-            paint.fadingPanel(g, dx, dy, dot, dot, dot / 2, fill, border, op);
-            if (d > .02f) {
-                vector("check@" + dot, dx, dy, dot, dot, alpha(readable(accent), fade * d), pen -> check(pen, dot, dot, 2.6f));
-            }
-            if (d < .98f) {
-                String number = String.valueOf(i + 1);
-                int color = mix(MUTED, mix(accent, INK, .35f), c);
-                type.draw(g, number, dx + dot / 2 - type.width(number, 13, true) / 2, dy + 8, 13, alpha(color, fade * (1 - d)), true);
-            }
-            boolean clickable = i <= reached && i != step;
-            boolean hovered = clickable && !ghost && inside(wx + 18, y - 15, rw - 36, 60);
-            float hv = hover("setup.rail." + i, hovered);
-            int titleColor = current ? INK : mix(i <= reached ? mix(INK, MUTED, .3f) : MUTED, INK, hv);
-            type.draw(g, RAIL[i], dx + dot + 16, y + 1, 15, alpha(titleColor, fade), current);
-            type.draw(g, RAIL_TEXT[i], dx + dot + 16, y + 21, 12, alpha(MUTED, fade * (current ? 1 : .75f)), false);
-            int index = i;
-            if (clickable) hit("setup.rail." + i, wx + 18, y - 15, rw - 36, 60, () -> go(index));
+    private void page(KothSettings settings, int index) {
+        fillRect(leftEdge, topEdge, rightEdge, bottomEdge, WHITE);
+        switch (index) {
+            case P_HELLO -> hello();
+            case P_LOOK -> look(settings);
+            case P_LAYOUT -> layout(settings);
+            case P_HUD -> hud(settings);
+            default -> menuKey(settings);
         }
-
-        type.draw(g, "Esc skips setup.", wx + 34, wy + wh - 62, 12, alpha(MUTED, fade), false);
-        type.draw(g, "Run it again any time from Settings.", wx + 34, wy + wh - 43, 12, alpha(MUTED, .7f * fade), false);
     }
 
-    // =====================================================================================================
-    // Steps
-    // =====================================================================================================
+    /** The soft shadow along the leading edge of a page being pushed in. */
+    private void edgeShadow(float edge, boolean leftSide, float strength) {
+        if (strength <= .01f) return;
+        for (int i = 0; i < 10; i++) {
+            float a = .05f * strength * (1 - i / 10f);
+            float x0 = leftSide ? edge - (i + 1) * 4 : edge + i * 4;
+            fillRect(x0, topEdge, x0 + 4, bottomEdge, alpha(BLACK, a));
+        }
+    }
 
-    private void drawStep(KothSettings settings, int index, int x, int y, int w, int bodyY, int bodyH, float fade) {
-        if (fade <= .01f) return;
-        float body = ghost ? fade : fade * ease((System.nanoTime() - stepAt - 70_000_000L) / (double) STEP_NS);
-        float rise = ghost ? 0 : 10 * (1 - ease((System.nanoTime() - stepAt - 70_000_000L) / (double) STEP_NS));
-        var type = type();
-        var prefs = settings.preferences;
-        String title = switch (index) {
-            case 0 -> "Welcome, " + playerName();
-            case 1 -> "Choose a layout";
-            case 2 -> "Quality";
-            case 3 -> "Keys and sound";
-            default -> "You're all set";
-        };
-        String subtitle = switch (index) {
-            case 0 -> "Pick a theme and a typeface. Everything here can be changed later in Settings.";
-            case 1 -> "Three ways to reach the same modules. The menu key opens the one you pick.";
-            case 2 -> "How much glass, blur and motion the interface uses.";
-            case 3 -> "The key that opens KOTH, and how loud the interface is.";
-            default -> "Here is what you picked. Click a row to change it.";
-        };
-        int titleX = x;
-        if (index == STEPS - 1) {
-            // A check that pops in once, beside the title.
-            float pop = easeBack((System.nanoTime() - stepAt - 120_000_000L) / 380_000_000.0);
-            int size = 40;
+    private void band() {
+        fillRect(leftEdge, topEdge, rightEdge, BAND_H, BAND);
+    }
+
+    /** Draws a picture standing in the band, cut off where the band ends. */
+    private void inBand(Runnable draw) {
+        insideDisplay((int) Math.floor(leftEdge), (int) Math.floor(topEdge),
+            (int) Math.ceil(rightEdge) - (int) Math.floor(leftEdge), BAND_H - (int) Math.floor(topEdge), draw);
+    }
+
+    private void title(String text) {
+        ui.draw(g, text, COL_X, TITLE_Y, 40, LABEL, true);
+    }
+
+    /** The grey text under the title; returns where it ends. */
+    private int body(String text) {
+        int y = BODY_Y;
+        for (String line : wrap(text, COL_W, 24)) {
+            ui.draw(g, line, COL_X, y, 24, SECONDARY, false);
+            y += 33;
+        }
+        return y;
+    }
+
+    /** Where the controls start: under the body text, never above {@link #CONTROLS_Y}. */
+    private static int controls(int bodyEnd) { return Math.max(CONTROLS_Y, bodyEnd + 26); }
+
+    /** Back on the left, accessibility on the right, Continue and Set Up Later at the bottom. Hidden on the greeting. */
+    private void chrome(KothSettings settings) {
+        float arrive = motion && previous == P_HELLO ? spring((frameNow - stepAt) / (double) STEP_NS) : 1;
+        if (arrive < 1 && step != P_HELLO) {
+            eased.put("chrome", 1f);
             var pose = g.getMatrices();
             pose.pushMatrix();
-            pose.translate(x + size / 2f, y + size / 2f - 1);
-            pose.scale(Math.max(.01f, pop), Math.max(.01f, pop));
-            paint().fadingPanel(g, -size / 2, -size / 2, size, size, size / 2, shownAccent, 0, Math.round(255 * fade));
-            vector("check@" + size, -size / 2, -size / 2, size, size, alpha(readable(shownAccent), fade), pen -> check(pen, size, size, 3.4f));
+            pose.translate((rightEdge - leftEdge) * (1 - arrive), 0);
+            chrome(settings, 1);
             pose.popMatrix();
-            titleX += size + 16;
+            return;
         }
-        type.heading(g, title, titleX, y, 34, alpha(INK, fade));
-        type.draw(g, subtitle, x, y + 52, 15, alpha(MUTED, fade), false);
+        chrome(settings, rated("chrome", step != P_HELLO && closingAt == 0, 10));
+    }
+
+    private void chrome(KothSettings settings, float show) {
+        if (show < .01f) return;
+        boolean live = show > .5f;
+        float backShow = rated("chrome.back", step > P_LOOK && closingAt == 0, 10);
+        if (backShow > .01f) {
+            int bx = 48, by = 40, d = 64;
+            circleButton("nav.back", bx, by, d, backShow * show, live && backShow > .5f, () -> go(step - 1), (pen, s) -> {
+                pen.setStroke(new BasicStroke(3.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                var path = new Path2D.Float();
+                path.moveTo(s * .56f, s * .32f);
+                path.lineTo(s * .38f, s * .5f);
+                path.lineTo(s * .56f, s * .68f);
+                pen.draw(path);
+            });
+        }
+        circleButton("nav.access", Math.round(CW) - 48 - 64, 40, 64, show, live, () -> accessOpen = !accessOpen, (pen, s) -> {
+            pen.fill(new Ellipse2D.Float(s * .45f, s * .2f, s * .1f, s * .1f));
+            pen.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            pen.draw(new Line2D.Float(s * .28f, s * .38f, s * .72f, s * .38f));
+            pen.draw(new Line2D.Float(s * .5f, s * .38f, s * .5f, s * .58f));
+            pen.draw(new Line2D.Float(s * .5f, s * .58f, s * .4f, s * .8f));
+            pen.draw(new Line2D.Float(s * .5f, s * .58f, s * .6f, s * .8f));
+        });
+
+        primary("nav.next", "Continue", COL_X, BUTTON_Y, COL_W, BUTTON_H, show, live, this::next);
+        String later = "Set Up Later";
+        int lw = ui.width(later, 22, false);
+        int lx = COL_X + COL_W / 2 - lw / 2;
+        float hv = hover("nav.later", inside(lx - 16, LATER_Y - 10, lw + 32, 44));
+        ui.draw(g, later, lx, LATER_Y, 22, alpha(mix(BLUE, BLUE_HOVER, hv), show), false);
+        if (live) hit("nav.later", lx - 16, LATER_Y - 10, lw + 32, 44, () -> finish(false));
+    }
+
+    /** The popover behind the accessibility button: Reduce Motion. */
+    private void accessibility(KothSettings settings) {
+        float open = rated("access.open", accessOpen && step != P_HELLO && closingAt == 0, 16);
+        if (open < .01f) return;
+        var prefs = settings.preferences;
+        int w = 400, h = 84, x = Math.round(CW) - 48 - w, y = 120;
         var pose = g.getMatrices();
         pose.pushMatrix();
-        pose.translate(0, rise);
-        switch (index) {
-            case 0 -> look(settings, x, bodyY, w, bodyH, body);
-            case 1 -> layouts(settings, x, bodyY, w, bodyH, body);
-            case 2 -> quality(settings, x, bodyY, w, bodyH, body);
-            case 3 -> keys(settings, x, bodyY, w, bodyH, body);
-            default -> summary(settings, x, bodyY, w, bodyH, body);
-        }
+        float s = .94f + .06f * open;
+        pose.translate(x + w, y);
+        pose.scale(s, s);
+        pose.translate(-(x + w), -y);
+        int op = Math.round(255 * open);
+        shadow(x, y, w, h, 22, .05f * open);
+        panel(x, y, w, h, 22, WHITE, alpha(BLACK, .06f), op);
+        ui.draw(g, "Reduce Motion", x + 26, y + h / 2 - 12, 22, alpha(LABEL, open), false);
+        boolean reduce = !prefs.motion;
+        toggle("access.motion", x + w - 26 - 64, y + h / 2 - 19, reduce, open, () -> {
+            prefs.motion = !prefs.motion;
+            settings.save();
+        });
+        pose.popMatrix();
+        if (open > .5f) hit("access.card", x, y, w, h, () -> {});
+    }
+
+    // =====================================================================================================
+    // Hello
+    // =====================================================================================================
+
+    /** "hello" written out in one stroke over the wallpaper, then a line saying how to begin. */
+    private void hello() {
+        wallpaper();
+        double since = (frameNow - stepAt - HELLO_DELAY_NS) / (double) HELLO_NS;
+        float progress = motion && !ghost ? (float) Math.clamp(since, 0, 1) : 1;
+        progress = (float) (.5 - .5 * Math.cos(Math.PI * progress));
+        drawHello(CX, 400, 1.95f, progress, CREAM);
+        float prompt = motion && !ghost ? ease((since - 1.05) * 2.2) : 1;
+        String line = "Click anywhere or press Enter to begin";
+        ui.draw(g, line, CX - ui.width(line, 22, false) / 2, 668 + Math.round(8 * (1 - prompt)), 22, alpha(CREAM, .82f * prompt), false);
+        float dark = motion && !ghost ? 1 - ease((frameNow - startedAt) / 9e8) : 0;
+        if (dark > .01f) fillRect(leftEdge, topEdge, rightEdge, bottomEdge, alpha(BLACK, dark));
+    }
+
+    /** The night wallpaper over the whole screen, drifting very slowly. */
+    private void wallpaper() {
+        float w = Math.max(rightEdge - leftEdge, (bottomEdge - topEdge) * 16 / 9f) * 1.05f, h = w * 9 / 16f;
+        float midX = (leftEdge + rightEdge) / 2, midY = (topEdge + bottomEdge) / 2;
+        float driftX = (float) Math.sin(clock * .11) * w * .016f, driftY = (float) Math.sin(clock * .083 + 1) * h * .012f;
+        int iw = 1920, ih = 1080;
+        var pose = g.getMatrices();
+        pose.pushMatrix();
+        pose.translate(midX - w / 2 + driftX, midY - h / 2 + driftY);
+        pose.scale(w / iw, h / ih);
+        paint().bitmap(g, "setup-picture:" + NIGHT, 0, 0, iw, ih, WHITE, () -> resource(NIGHT));
         pose.popMatrix();
     }
 
-    // ---- 1. Look ------------------------------------------------------------------------------------------
+    /**
+     * The stroke up to {@code progress}, laid by stamping round dots along the path; once whole it is drawn as one
+     * antialiased bitmap.
+     */
+    private void drawHello(float cx, float cy, float scale, float progress, int color) {
+        float ox = cx - HELLO_CX * scale, oy = cy - HELLO_CY * scale;
+        var pose = g.getMatrices();
+        if (progress >= 1) {
+            int w = Math.round(HELLO_W * scale), h = Math.round(HELLO_H * scale);
+            pose.pushMatrix();
+            pose.translate(ox, oy);
+            vector("hello", 0, 0, w, h, color, ppu, pen -> {
+                pen.scale(scale, scale);
+                pen.setStroke(new BasicStroke(HELLO_STROKE, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                pen.draw(helloPath());
+            });
+            pose.popMatrix();
+            return;
+        }
+        if (progress <= 0) return;
+        float stroke = HELLO_STROKE * scale;
+        int dot = (int) Math.ceil(stroke);
+        float fit = stroke / dot;
+        float end = HELLO_LENGTH * progress, stepLength = .8f;
+        int segment = 0;
+        for (float d = 0; d <= end; d += stepLength) {
+            while (segment < HELLO_AT.length - 2 && HELLO_AT[segment + 1] < d) segment++;
+            float length = HELLO_AT[segment + 1] - HELLO_AT[segment];
+            float k = length <= 0 ? 0 : Math.clamp((d - HELLO_AT[segment]) / length, 0, 1);
+            float px = HELLO_X[segment] + (HELLO_X[segment + 1] - HELLO_X[segment]) * k;
+            float py = HELLO_Y[segment] + (HELLO_Y[segment + 1] - HELLO_Y[segment]) * k;
+            pose.pushMatrix();
+            pose.translate(ox + px * scale - stroke / 2, oy + py * scale - stroke / 2);
+            pose.scale(fit, fit);
+            vector("dot", 0, 0, dot, dot, color, ppu, pen -> pen.fill(new Ellipse2D.Float(0, 0, dot, dot)));
+            pose.popMatrix();
+        }
+    }
 
-    private void look(KothSettings settings, int x, int y, int w, int h, float fade) {
+    // =====================================================================================================
+    // Look
+    // =====================================================================================================
+
+    private void look(KothSettings settings) {
         var paint = paint();
-        var type = type();
         var prefs = settings.preferences;
-        int op = Math.round(255 * fade);
+        band();
+        boolean pvp = prefs.guiStyle.equals("PvP");
+        int pw = 1200, ph = 675, px = CX - pw / 2, py = 56;
+        inBand(() -> {
+            display(px, py, pw, ph, 14, SILK);
+            insideDisplay(px, py, pw, ph, () -> drawShot(shot(settings, prefs.guiStyle), prefs.guiStyle, px, py, pw, ph, 1.14f));
+        });
+        title("Choose Your Look");
+        int top = controls(body("Pick a theme and a typeface for KOTH. You can change them anytime in Settings."));
+
         var themes = themes();
-        int cols = 4, gap = 12;
-        int gridH = h - 84;
-        int rows = Math.max(1, (themes.size() + cols - 1) / cols);
-        int cw = (w - gap * (cols - 1)) / cols, ch = Math.clamp((gridH - gap * (rows - 1)) / rows, 52, 92);
+        int d = 36, gap = 12, y = top;
+        String shownName = null, hoveredName = null;
         for (int i = 0; i < themes.size(); i++) {
             var entry = themes.get(i);
-            var palette = entry.getValue();
             String key = entry.getKey();
-            int tAccent = hex(palette, 1, shownAccent), bg = hex(palette, 3, 0xFF0B0A0E), card = hex(palette, 4, 0xFF1A1820);
-            int px = x + (i % cols) * (cw + gap), baseY = y + (i / cols) * (ch + gap);
-            boolean selected = key.equals(prefs.dashboardTheme);
-            float hv = hover("setup.theme." + key, inside(px, baseY, cw, ch));
-            int py = baseY - Math.round(2 * hv);
-            float sel = eased("setup.theme.sel." + key, selected);
+            int color = hex(entry.getValue(), 1, accent());
+            int ox = COL_X + i * (d + gap);
+            boolean selected = isTheme(prefs, key, color);
+            boolean over = inside(ox - 6, y - 6, d + 12, d + 12);
+            float sel = eased("look.theme.sel." + key, selected);
             if (sel > .01f) {
-                paint.fadingPanel(g, px - 4, py - 4, cw + 8, ch + 8, 16, 0, alpha(tAccent, sel), op);
-                paint.fadingPanel(g, px - 3, py - 3, cw + 6, ch + 6, 15, 0, alpha(tAccent, .55f * sel), op);
+                int grow = Math.round(6 * sel);
+                panel(ox - grow, y - grow, d + grow * 2, d + grow * 2, d / 2 + grow, color, 0, 255);
+                panel(ox - grow / 2, y - grow / 2, d + grow, d + grow, d / 2 + grow / 2, WHITE, 0, 255);
             }
-            paint.fadingPanel(g, px, py, cw, ch, 12, mix(bg, card, .55f + .3f * hv), alpha(WHITE, .06f + .1f * hv), op);
-            // A switch and a slider in the theme's own colours.
-            int sx = px + 14, sy = py + 14;
-            paint.fadingPanel(g, sx, sy, 30, 16, 8, tAccent, 0, op);
-            paint.fadingPanel(g, sx + 16, sy + 2, 12, 12, 6, readable(tAccent) == WHITE ? WHITE : bg, 0, op);
-            int tx = sx + 42, tw = cw - 42 - 28;
-            if (tw > 20) {
-                paint.fadingPanel(g, tx, sy + 6, tw, 4, 2, mix(card, WHITE, .14f), 0, op);
-                int filled = Math.round(tw * .62f);
-                paint.fadingPanel(g, tx, sy + 6, filled, 4, 2, tAccent, 0, op);
-                paint.fadingPanel(g, tx + filled - 5, sy + 3, 10, 10, 5, WHITE, 0, op);
-            }
-            String name = palette.isEmpty() ? key : palette.getFirst().getAsString();
-            if (name.startsWith("KOTH ")) name = name.substring(5);
-            type.draw(g, type.fit(name, cw - 52, 13, true), px + 14, py + ch - 26, 13, alpha(INK, fade), true);
-            if (sel > .01f) {
-                int b = 18, bxp = px + cw - 14 - b, byp = py + ch - 14 - b + 2;
-                paint.fadingPanel(g, bxp, byp, b, b, b / 2, alpha(tAccent, sel), 0, op);
-                vector("check@" + b, bxp, byp, b, b, alpha(readable(tAccent), fade * sel), pen -> check(pen, b, b, 2f));
-            }
-            hit("setup.theme." + key, px, baseY, cw, ch, () -> applyTheme(settings, key, tAccent));
+            panel(ox, y, d, d, d / 2, color, alpha(BLACK, .08f), 255);
+            if (selected) shownName = name(entry);
+            if (over) hoveredName = name(entry);
+            hit("look.theme." + key, ox - 6, y - 6, d + 12, d + 12, () -> applyTheme(settings, entry));
         }
+        String label = hoveredName != null ? hoveredName : shownName;
+        if (label == null) label = "Your current color";
+        ui.draw(g, label, COL_X, y + 52, 20, SECONDARY, false);
 
-        // Typeface: each choice written in its own face.
-        int fy = y + rows * ch + (rows - 1) * gap + 26;
-        type.draw(g, "Typeface", x, fy + 15, 15, alpha(INK, fade), true);
-        int chipX = x + type.width("Typeface", 15, true) + 28, chipW = Math.min(170, (x + w - chipX - 2 * 10) / 3), chipH = 46;
-        for (int i = 0; i < KothTypography.FAMILIES.size(); i++) {
-            String family = KothTypography.FAMILIES.get(i);
-            int px = chipX + i * (chipW + 10);
-            boolean selected = family.equals(prefs.uiFont);
-            float hv = hover("setup.font." + family, inside(px, fy, chipW, chipH));
-            float sel = eased("setup.font.sel." + family, selected);
-            int fill = mix(mix(surface, WHITE, .04f + .03f * hv), shownAccent, .16f * sel);
-            int border = mix(mix(surface, WHITE, .1f + .1f * hv), shownAccent, sel);
-            paint.fadingPanel(g, px, fy, chipW, chipH, 12, fill, border, op);
-            var face = specimen(family);
-            String label = family.equals("System") ? "System" : family;
-            int lift = family.equals("System") ? 2 : 0;
-            face.draw(g, label, px + chipW / 2 - face.width(label, 16, false) / 2, fy + 14 - lift, 16, alpha(INK, fade), false);
-            hit("setup.font." + family, px, fy, chipW, chipH, () -> { prefs.uiFont = family; settings.save(); });
-        }
-    }
-
-    // ---- 2. Interface -------------------------------------------------------------------------------------
-
-    private void layouts(KothSettings settings, int x, int y, int w, int h, float fade) {
-        var paint = paint();
-        var type = type();
-        var prefs = settings.preferences;
-        int op = Math.round(255 * fade);
-        int gap = 18, cw = (w - gap * 2) / 3, ch = Math.min(h - 6, 396);
-        for (int i = 0; i < STYLES.length; i++) {
-            String style = STYLES[i];
-            int px = x + i * (cw + gap);
-            boolean selected = style.equals(prefs.guiStyle);
-            float hv = hover("setup.style." + style, inside(px, y, cw, ch));
-            float sel = eased("setup.style.sel." + style, selected);
-            card(px, y, cw, ch, hv, sel, op);
-            int vx = px + 14, vy = y + 14, vw = cw - 28, vh = Math.max(90, ch - 162);
-            paint.fadingPanel(g, vx, vy, vw, vh, 12, mix(surface, 0xFF000000, .35f), alpha(WHITE, .05f), op);
-            switch (i) {
-                case 0 -> previewDashboard(vx, vy, vw, vh, fade, sel);
-                case 1 -> previewDropdown(vx, vy, vw, vh, fade, sel);
-                default -> previewOrbit(vx, vy, vw, vh, fade, sel);
-            }
-            type.draw(g, style, px + 20, vy + vh + 22, 18, alpha(INK, fade), true);
-            int ty = vy + vh + 50;
-            for (String line : wrap(STYLE_TEXT[i], cw - 40, 13)) {
-                type.draw(g, line, px + 20, ty, 13, alpha(MUTED, fade), false);
-                ty += 20;
-            }
-            badge(px + cw - 20 - 22, vy + vh + 20, 22, sel, fade);
-            hit("setup.style." + style, px, y, cw, ch, () -> { prefs.guiStyle = style; settings.save(); });
-        }
-    }
-
-    private void previewDashboard(int x, int y, int w, int h, float fade, float sel) {
-        var paint = paint();
-        int op = Math.round(255 * fade);
-        int accent = shownAccent;
-        int side = Math.round(w * .24f);
-        paint.fadingPanel(g, x + 10, y + 10, side, h - 20, 8, mix(surface, WHITE, .05f), 0, op);
-        for (int r = 0; r < 6; r++) {
-            int color = r == 1 ? mix(mix(surface, WHITE, .2f), accent, .4f + .6f * sel) : mix(surface, WHITE, .16f);
-            paint.fadingPanel(g, x + 18, y + 22 + r * 18, side - 22 - (r % 3) * 6, 6, 3, color, 0, op);
-        }
-        int gx = x + side + 18, gw = w - side - 28, cardW = (gw - 8) / 2, cardH = (h - 20 - 16) / 3;
-        for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < 2; c++) {
-                int px = gx + c * (cardW + 8), py = y + 10 + r * (cardH + 8);
-                boolean lit = r == 0 && c == 0;
-                paint.fadingPanel(g, px, py, cardW, cardH, 7, mix(surface, WHITE, .05f),
-                    lit ? alpha(accent, .4f + .5f * sel) : alpha(WHITE, .05f), op);
-                paint.fadingPanel(g, px + 8, py + 9, 8, 8, 4, lit ? accent : mix(surface, WHITE, .2f), 0, op);
-                paint.fadingPanel(g, px + 22, py + 10, Math.max(4, cardW - 44), 5, 2, mix(surface, WHITE, .2f), 0, op);
-                paint.fadingPanel(g, px + 8, py + 24, Math.max(4, cardW - 30), 4, 2, mix(surface, WHITE, .1f), 0, op);
-            }
-        }
-    }
-
-    private void previewDropdown(int x, int y, int w, int h, float fade, float sel) {
-        var paint = paint();
-        int op = Math.round(255 * fade);
-        int accent = shownAccent;
-        int colW = (w - 20 - 16) / 3;
-        int[] rows = {Math.max(3, (h - 60) / 16), Math.max(2, (h - 60) / 16 - 2), Math.max(2, (h - 60) / 16 - 1)};
-        for (int c = 0; c < 3; c++) {
-            int px = x + 10 + c * (colW + 8), py = y + 12 + (c == 1 ? 10 : 0);
-            int colH = 22 + rows[c] * 16 + 6;
-            paint.fadingPanel(g, px, py, colW, colH, 8, mix(surface, WHITE, .05f), alpha(WHITE, .05f), op);
-            paint.fadingPanel(g, px + 8, py + 8, colW / 2, 6, 3, mix(surface, WHITE, .3f), 0, op);
-            for (int r = 0; r < rows[c]; r++) {
-                boolean on = (c == 0 && r == 1) || (c == 2 && r == 3);
-                int color = on ? mix(mix(surface, WHITE, .2f), accent, .45f + .55f * sel) : mix(surface, WHITE, .12f);
-                paint.fadingPanel(g, px + 8, py + 24 + r * 16, colW - 16 - (r % 2) * 10, 8, 4, color, 0, op);
-            }
-        }
-    }
-
-    private void previewOrbit(int x, int y, int w, int h, float fade, float sel) {
-        var paint = paint();
-        int op = Math.round(255 * fade);
-        int accent = shownAccent;
-        float cx = x + w / 2f, cy = y + h * .47f, rx = w * .38f, ry = h * .2f;
-        vector("setup-orbit@" + w + "x" + h, x, y, w, h, alpha(WHITE, .5f * fade), pen -> {
-            for (int i = 0; i < 90; i++) {
-                double a = i * 2 * Math.PI / 90, depth = (Math.sin(a) + 1) / 2;
-                double size = 1.1 + 1.1 * depth;
-                pen.setColor(new java.awt.Color(1f, 1f, 1f, (float) (.25 + .5 * depth)));
-                pen.fill(new Ellipse2D.Double(w / 2.0 + rx * Math.cos(a) - size / 2, h * .47 + ry * Math.sin(a) - size / 2, size, size));
-            }
+        var families = KothTypography.FAMILIES;
+        String[] names = families.toArray(new String[0]);
+        KothTypography[] faces = new KothTypography[names.length];
+        for (int i = 0; i < names.length; i++) faces[i] = specimen(names[i]);
+        segmented("look.font", COL_X, y + 94, COL_W, 52, names, faces, families.indexOf(pvp ? prefs.pvpFont : prefs.uiFont), index -> {
+            prefs.uiFont = names[index];
+            prefs.pvpFont = names[index];
+            lookChanged(settings);
         });
-        int nodes = 7;
-        for (int pass = 0; pass < 2; pass++) {
-            for (int i = 0; i < nodes; i++) {
-                double a = Math.PI / 2 + i * 2 * Math.PI / nodes;
-                double depth = (Math.sin(a) + 1) / 2;
-                if ((depth < .5) != (pass == 0)) continue;
-                int d = (int) Math.round(10 + 14 * depth);
-                int nx = Math.round(cx + rx * (float) Math.cos(a)) - d / 2, ny = Math.round(cy + ry * (float) Math.sin(a)) - d / 2;
-                boolean front = i == 0;
-                int fill = front ? mix(mix(surface, WHITE, .25f), accent, .5f + .5f * sel) : mix(surface, WHITE, (float) (.08 + .14 * depth));
-                paint.fadingPanel(g, nx, ny, d, d, d / 2, fill, alpha(WHITE, .08f), op);
-            }
-            if (pass == 0) {
-                int core = 42;
-                paint.fadingPanel(g, Math.round(cx) - core / 2, Math.round(cy) - core / 2 - 6, core, core, core / 2,
-                    mix(surface, WHITE, .08f), alpha(mix(WHITE, accent, .5f), .2f), op);
-                g.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, Math.round(cx) - 11, Math.round(cy) - 17, 0, 0, 22, 22, 128, 128, 128, 128,
-                    alpha(WHITE, .9f * fade));
-            }
+    }
+
+    private static String name(Map.Entry<String, List<JsonElement>> entry) {
+        String name = entry.getValue().isEmpty() ? entry.getKey() : entry.getValue().getFirst().getAsString();
+        return name.startsWith("KOTH ") ? name.substring(5) : name;
+    }
+
+    /** A monitor seen from the front: a thin metal rim, a black bezel and {@code picture} on the screen. */
+    private void display(int x, int y, int w, int h, int bezel, String picture) {
+        var paint = paint();
+        int r = bezel * 2, ox = x - bezel, oy = y - bezel, ow = w + bezel * 2, oh = h + bezel * 2;
+        softShadow(ox, oy, ow, oh, r, 34, 20, .2f);
+        softShadow(ox, oy, ow, oh, r, 8, 3, .14f);
+        panel(ox - 2, oy - 2, ow + 4, oh + 4, r + 2, 0xFFB9BAC0, 0, 255);
+        panel(ox, oy, ow, oh, r, BEZEL, 0, 255);
+        picture(picture, x, y, w, h, Math.max(4, bezel * .72f));
+        if (bezel >= 12) panel(x + w / 2 - 3, oy + bezel / 2 - 3, 6, 6, 3, 0xFF23242A, 0, 255);
+    }
+
+    /** A GUI's picture on a display; the GUIs that are a window in the middle are shown {@code zoom} times larger. */
+    private void drawShot(GuiShot shot, String style, int x, int y, int w, int h, float zoom) {
+        if (shot == null) return;
+        float s = style.equals("Dropdown") ? 1 : zoom;
+        var pose = g.getMatrices();
+        pose.pushMatrix();
+        pose.translate(x + w / 2f, y + h / 2f);
+        pose.scale(s, s);
+        pose.translate(-(x + w / 2f), -(y + h / 2f));
+        shot.draw(g, x, y, w, h);
+        pose.popMatrix();
+    }
+
+    /** Draws clipped to a display's screen. */
+    private void insideDisplay(int x, int y, int w, int h, Runnable draw) {
+        g.enableScissor(x, y, x + w, y + h);
+        try {
+            draw.run();
+        } finally {
+            g.disableScissor();
         }
     }
 
-    // ---- 3. Quality ---------------------------------------------------------------------------------------
+    /** A bundled picture covering the area with rounded corners, shrunk step by step so it stays clean at any size. */
+    private void picture(String name, int x, int y, int w, int h, float radius) {
+        int pw = Math.max(1, (int) Math.ceil(w * ppu)), ph = Math.max(1, (int) Math.ceil(h * ppu));
+        float arc = (float) (radius * 2 * ppu);
+        paint().bitmap(g, "setup-picture:" + name + ":" + pw + "x" + ph, x, y, w, h, WHITE, () -> {
+            var source = resource(name);
+            double scale = Math.max(pw / (double) source.getWidth(), ph / (double) source.getHeight());
+            while (scale < .5) {
+                var half = new BufferedImage(source.getWidth() / 2, source.getHeight() / 2, BufferedImage.TYPE_INT_ARGB);
+                var pen = half.createGraphics();
+                pen.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                pen.drawImage(source, 0, 0, half.getWidth(), half.getHeight(), null);
+                pen.dispose();
+                source = half;
+                scale *= 2;
+            }
+            var result = new BufferedImage(pw, ph, BufferedImage.TYPE_INT_ARGB);
+            var pen = result.createGraphics();
+            try {
+                pen.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                pen.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                pen.setColor(java.awt.Color.WHITE);
+                pen.fill(new java.awt.geom.RoundRectangle2D.Float(0, 0, pw, ph, arc, arc));
+                pen.setComposite(java.awt.AlphaComposite.SrcIn);
+                int dw = (int) Math.ceil(source.getWidth() * scale), dh = (int) Math.ceil(source.getHeight() * scale);
+                pen.drawImage(source, (pw - dw) / 2, (ph - dh) / 2, dw, dh, null);
+            } finally {
+                pen.dispose();
+            }
+            return result;
+        });
+    }
 
-    private void quality(KothSettings settings, int x, int y, int w, int h, float fade) {
-        var type = type();
+    /** A picture from assets/kothclient/textures; a flat dark one if it cannot be read. */
+    private static BufferedImage resource(String name) {
+        try (var stream = KothSetupWizard.class.getResourceAsStream("/assets/kothclient/textures/" + name)) {
+            var read = stream == null ? null : javax.imageio.ImageIO.read(stream);
+            if (read != null) {
+                var image = new BufferedImage(read.getWidth(), read.getHeight(), BufferedImage.TYPE_INT_ARGB);
+                var pen = image.createGraphics();
+                pen.drawImage(read, 0, 0, null);
+                pen.dispose();
+                return image;
+            }
+        } catch (java.io.IOException unreadable) {
+            org.slf4j.LoggerFactory.getLogger("KOTH").warn("Could not read the setup picture {}", name, unreadable);
+        }
+        var flat = new BufferedImage(16, 9, BufferedImage.TYPE_INT_ARGB);
+        for (int i = 0; i < 16 * 9; i++) flat.setRGB(i % 16, i / 16, 0xFF12203A);
+        return flat;
+    }
+
+    // =====================================================================================================
+    // Layout
+    // =====================================================================================================
+
+    /** One small monitor for each GUI in the band, each with its name and a round check under it. */
+    private void layout(KothSettings settings) {
         var prefs = settings.preferences;
-        int current = currentQuality(prefs);
-        int gap = 18, cw = (w - gap * 2) / 3, ch = Math.min(h - 100, 246);
-        for (int i = 0; i < QUALITY.length; i++) {
-            int px = x + i * (cw + gap);
-            float hv = hover("setup.quality." + i, inside(px, y, cw, ch));
-            float sel = eased("setup.quality.sel." + i, i == current);
-            card(px, y, cw, ch, hv, sel, Math.round(255 * fade));
-            type.draw(g, QUALITY[i], px + 22, y + 22, 18, alpha(INK, fade), true);
-            type.draw(g, QUALITY_TEXT[i], px + 22, y + 48, 13, alpha(MUTED, fade), false);
-            badge(px + cw - 22 - 22, y + 22, 22, sel, fade);
-            g.fill(px + 22, y + 80, px + cw - 22, y + 81, alpha(WHITE, .07f * fade));
-            for (int f = 0; f < FEATURES.length; f++) {
-                int ry = y + 98 + f * 34;
-                boolean on = QUALITY_FEATURES[i][f];
-                if (on) {
-                    int s = 18;
-                    vector("tick@" + s, px + 22, ry - 1, s, s, alpha(shownAccent, fade), pen -> check(pen, s, s, 2.2f));
-                } else {
-                    g.fill(px + 26, ry + 8, px + 36, ry + 10, alpha(MUTED, .6f * fade));
-                }
-                type.draw(g, FEATURES[f], px + 52, ry + 1, 14, alpha(on ? INK : MUTED, fade * (on ? 1 : .8f)), false);
-            }
-            int index = i;
-            hit("setup.quality." + i, px, y, cw, ch, () -> { applyQuality(prefs, index); settings.save(); });
+        band();
+        int n = STYLES.length, gap = 44, tw = 376, th = Math.round(tw * 9 / 16f);
+        int x0 = CX - (n * tw + (n - 1) * gap) / 2, y = 112;
+        var pose = g.getMatrices();
+        for (int i = 0; i < n; i++) {
+            String style = STYLES[i];
+            int x = x0 + i * (tw + gap);
+            boolean selected = style.equals(prefs.guiStyle);
+            float hv = hover("layout." + i, inside(x, y, tw, th + 120));
+            pose.pushMatrix();
+            float s = 1 + .018f * hv - .02f * pressed("layout." + i);
+            pose.translate(x + tw / 2f, y + th / 2f);
+            pose.scale(s, s);
+            pose.translate(-(x + tw / 2f), -(y + th / 2f));
+            display(x, y, tw, th, 9, SILK);
+            insideDisplay(x, y, tw, th, () -> drawShot(shots.get(style), style, x, y, tw, th, 1.28f));
+            pose.popMatrix();
+            ui.draw(g, style, x + tw / 2 - ui.width(style, 22, selected) / 2, y + th + 36, 22, LABEL, selected);
+            radio("layout.radio." + i, x + tw / 2 - 16, y + th + 78, selected);
+            hit("layout." + i, x - 9, y - 9, tw + 18, th + 124, () -> {
+                prefs.guiStyle = style;
+                settings.save();
+            });
         }
-        int ry = y + ch + 34;
-        toggleRow("setup.fpsguard", x, ry, w, "FPS guard",
-            "Under " + prefs.fpsGuardThreshold + " FPS for 2 seconds, blur, particles and glows pause until it recovers.",
-            prefs.fpsGuard, fade, () -> { prefs.fpsGuard = !prefs.fpsGuard; settings.save(); });
+        title("Choose a Layout");
+        body(STYLE_TEXT.getOrDefault(prefs.guiStyle, "") + " Your menu key opens it, and you can switch anytime.");
     }
 
-    // ---- 4. Keys and sound --------------------------------------------------------------------------------
+    // =====================================================================================================
+    // HUD
+    // =====================================================================================================
 
-    private void keys(KothSettings settings, int x, int y, int w, int h, float fade) {
+    private void hud(KothSettings settings) {
+        var prefs = settings.preferences;
+        boolean pill = PillHud.enabled();
+        int preset = prefs.showHud ? currentPreset(prefs) : -1;
+        band();
+        int px = CX - HUD_W / 2, py = 32;
+        inBand(() -> display(px, py, HUD_W, HUD_H, 13, WORLD));
+        insideDisplay(px, py, HUD_W, HUD_H, () -> design(px, py, 1, () -> stageHud(prefs)));
+        title("Your HUD");
+        int top = controls(body(!prefs.showHud ? "The HUD is off. Choose a set to turn it on."
+            : preset < 0 ? "You have your own selection. Choosing a set replaces it."
+            : "Choose how much shows while you play. Place each element later in HUD Studio."));
+        segmented("hud.preset", COL_X, top, 492, 52, HUD_PRESETS, null, preset, index -> applyPreset(settings, index));
+        String[] styles = {PillHud.PILL, PillHud.CLASSIC};
+        segmented("hud.style", COL_X + 512, top, COL_W - 512, 52, styles, null, pill ? 0 : 1, index -> {
+            PillHud.style(prefs, styles[index]);
+            settings.save();
+        });
+    }
+
+    /** A game screen with the HUD drawn by the HUD itself at its saved places, at {@link #HUD_W}x{@link #HUD_H}. */
+    private void stageHud(KothSettings.Preferences prefs) {
         var paint = paint();
         var type = type();
+        boolean pill = PillHud.enabled();
+        // The HUD is laid out in the game's own GUI units, so the room between the elements is the real one.
+        int w = Math.clamp(client.getWindow().getScaledWidth(), 880, 1120), h = Math.round(w * HUD_H / (float) HUD_W);
+        var stage = g.getMatrices();
+        stage.pushMatrix();
+        stage.scale(HUD_W / (float) w, HUD_W / (float) w);
+        int ccx = w / 2, ccy = h / 2;
+        g.fill(ccx - 5, ccy, ccx + 6, ccy + 1, alpha(WHITE, .9f));
+        g.fill(ccx, ccy - 5, ccx + 1, ccy + 6, alpha(WHITE, .9f));
+        hotbar(ccx, h);
+        float vw = w, vh = h, k = 1;
+        var taken = new ArrayList<float[]>();
+
+        var frame = PillHud.preview(client);
+        var pose = g.getMatrices();
+        for (Widget widget : HUD_PICKS) {
+            boolean available = pill || !PillHud.pillOnly(widget);
+            var place = place(prefs, widget);
+            float v = rated("hud.vis." + widget, available && !place.hidden && prefs.showHud, 11);
+            if (v < .02f) continue;
+            boolean drawn = pill && PillHud.handles(widget);
+            int cw = drawn ? PillHud.width(widget, type, frame) : widget.width;
+            int ch = drawn ? PillHud.height(widget, frame) : widget.height;
+            if (cw <= 0 || ch <= 0) continue;
+            float s = Math.clamp(place.scale, .6f, 1.65f) * (motion ? .9f + .1f * v : 1);
+            float rest = widget == Widget.MEDIA && pill ? PillMusic.HEIGHT : ch;
+            float ux = 4 + place.x * Math.max(0, vw - cw * s - 8), uy = 4 + place.y * Math.max(0, vh - rest * s - 8);
+            float sx = ux * k, sy = uy * k, dw = cw * s * k, dh = ch * s * k;
+            // Notifications come and go; their sample only shows where nothing else is.
+            if (widget == Widget.NOTIFICATIONS) {
+                boolean free = true;
+                for (float[] box : taken) if (sx < box[2] && sx + dw > box[0] && sy < box[3] && sy + dh > box[1]) free = false;
+                if (!free) continue;
+            }
+            taken.add(new float[]{sx, sy, sx + dw, sy + dh});
+            pose.pushMatrix();
+            pose.translate(sx + dw / 2, sy + dh / 2);
+            pose.scale(k * s, k * s);
+            pose.translate(-cw / 2f, -ch / 2f);
+            try {
+                if (drawn) {
+                    PillHud.draw(g, paint, type, client, widget, frame, false);
+                } else if (pill && widget == Widget.TOTEMS) {
+                    paint.hudPlate(g, 0, 0, cw, ch, ch / 2, PillKit.FILL, 0x1FFFFFFF, Math.round(255 * v));
+                    g.drawItem(new ItemStack(Items.TOTEM_OF_UNDYING), 5, (ch - 16) / 2);
+                    type.draw(g, "2", 26, ch / 2 - 7, 13, PillKit.INK, true);
+                    type.draw(g, "totems", 26 + type.width("2", 13, true) + 4, ch / 2 - 6, 11, 0xFF9A96A6, false);
+                } else {
+                    panel(0, 0, cw, ch, 6, alpha(0xFF15121C, .85f), alpha(WHITE, .14f), Math.round(255 * v));
+                    type.draw(g, type.fit(widget.title, cw - 8, 10, true), 5, ch / 2 - 6, 10, alpha(INK, v), true);
+                }
+            } catch (RuntimeException | AssertionError failed) {
+                // A widget whose sample data is missing is left out of the preview instead of closing the wizard.
+            }
+            pose.popMatrix();
+        }
+        float off = eased("hud.off", !prefs.showHud);
+        if (off > .01f) g.fill(0, 0, w, h + 1, alpha(BLACK, .4f * off));
+        stage.popMatrix();
+    }
+
+    /** Minecraft's own hotbar, hearts and hunger, with a PvP kit in it. */
+    private void hotbar(int cx, int h) {
+        var pipeline = RenderPipelines.GUI_TEXTURED;
+        int x = cx - 91, y = h - 22;
+        g.drawGuiTexture(pipeline, Identifier.ofVanilla("hud/hotbar"), x, y, 182, 22);
+        g.drawGuiTexture(pipeline, Identifier.ofVanilla("hud/hotbar_selection"), x - 1, y - 1, 24, 23);
+        for (int i = 0; i < KIT.length; i++) g.drawItem(new ItemStack(KIT[i]), x + 3 + i * 20, y + 3);
+        g.drawGuiTexture(pipeline, Identifier.ofVanilla("hud/experience_bar_background"), x, y - 7, 182, 5);
+        for (int i = 0; i < 10; i++) {
+            g.drawGuiTexture(pipeline, Identifier.ofVanilla("hud/heart/container"), x + i * 8, y - 17, 9, 9);
+            g.drawGuiTexture(pipeline, Identifier.ofVanilla("hud/heart/full"), x + i * 8, y - 17, 9, 9);
+            g.drawGuiTexture(pipeline, Identifier.ofVanilla("hud/food_empty"), x + 173 - i * 8, y - 17, 9, 9);
+            g.drawGuiTexture(pipeline, Identifier.ofVanilla("hud/food_full"), x + 173 - i * 8, y - 17, 9, 9);
+        }
+    }
+
+    private static KothHud.Placement place(KothSettings.Preferences prefs, Widget widget) {
+        return prefs.hud.computeIfAbsent(widget, Widget::defaultPlacement);
+    }
+
+    private static int currentPreset(KothSettings.Preferences prefs) {
+        boolean pill = PillHud.enabled();
+        for (int i = 0; i < PRESET_SETS.size(); i++) {
+            boolean match = true;
+            for (Widget widget : HUD_PICKS) {
+                if (!pill && PillHud.pillOnly(widget)) continue;
+                if (PRESET_SETS.get(i).contains(widget) == place(prefs, widget).hidden) { match = false; break; }
+            }
+            if (match) return i;
+        }
+        return -1;
+    }
+
+    private static void applyPreset(KothSettings settings, int index) {
         var prefs = settings.preferences;
-        int op = Math.round(255 * fade);
-        int accent = shownAccent;
+        var set = PRESET_SETS.get(Math.clamp(index, 0, PRESET_SETS.size() - 1));
+        for (Widget widget : HUD_PICKS) place(prefs, widget).hidden = !set.contains(widget);
+        if (!prefs.showHud) KothRuntimeModules.setEnabled(KothRuntimeModules.SHOW_HUD, true);
+        settings.save();
+    }
+
+    // =====================================================================================================
+    // Menu key: the last page, which ends when you press it
+    // =====================================================================================================
+
+    private void menuKey(KothSettings settings) {
+        var prefs = settings.preferences;
         var binding = openBinding();
         String key = binding == null ? "Right Shift" : binding.getBoundKeyLocalizedText().getString();
+        band();
+        inBand(() -> keyboard(boundCode(binding), key));
+        title("Open KOTH Anytime");
+        int y = controls(body("Press " + key + " now to open KOTH. It works anywhere in the game, and F7 always does too.")) + 4;
+        spinner(COL_X + 13, y + 13, 13, SECONDARY);
+        String status = capturing ? "Press the key you want to use…" : "Waiting for " + key + "…";
+        ui.draw(g, status, COL_X + 40, y + 1, 22, SECONDARY, false);
 
-        // A keycap: a lighter side below and a top that dips when a key is set.
-        int kw = 290, kh = 104, kx = x, ky = y + 15;
-        boolean hovered = inside(kx, ky, kw, kh + 8);
-        float hv = hover("setup.key", hovered);
-        float cap = eased("setup.key.capture", capturing);
-        double since = (System.nanoTime() - keySetAt) / 1e9;
-        float dip = keySetAt == 0 || since > .26 ? 0 : (float) Math.sin(Math.PI * since / .26);
-        int press = Math.round(2 * hv + 5 * dip + 3 * cap);
-        paint.fadingPanel(g, kx, ky + 8, kw, kh, 18, mix(surface, WHITE, .035f), alpha(WHITE, .05f), op);
-        int top = mix(mix(surface, WHITE, .08f + .03f * hv), accent, .1f * cap);
-        int rim = alpha(mix(WHITE, accent, cap), .1f + .06f * hv + .8f * cap);
-        paint.fadingPanel(g, kx, ky + press, kw, kh, 18, top, rim, op);
-        if (capturing) {
-            String wait = "Press a key";
-            type.draw(g, wait, kx + kw / 2 - type.width(wait, 20, true) / 2, ky + press + kh / 2 - 11, 20, alpha(accent, fade), true);
-        } else {
-            String label = type.fit(key, kw - 40, 30, true);
-            type.draw(g, label, kx + kw / 2 - type.width(label, 30, true) / 2, ky + press + kh / 2 - 17, 30, alpha(INK, fade), true);
-        }
-        hit("setup.key", kx, ky, kw, kh + 8, () -> capturing = !capturing);
-        keyboard(x + w - 330, y, 330, boundCode(binding), fade);
+        String change = capturing ? "Cancel" : "Use a Different Key";
+        int cw = ui.width(change, 22, false);
+        float ch = hover("key.change", inside(COL_X - 8, y + 44, cw + 16, 40));
+        ui.draw(g, change, COL_X, y + 52, 22, mix(BLUE, BLUE_HOVER, ch), false);
+        hit("key.change", COL_X - 8, y + 44, cw + 16, 40, () -> capturing = !capturing);
 
-        int ty = y + 164;
-        type.draw(g, "Opens KOTH from anywhere in the game", x, ty, 15, alpha(INK, fade), true);
-        String note = capturing ? "Press the key you want. Esc keeps " + key + "."
-            : "Click the key, then press the one you want. F7, outlined on the map, always opens KOTH too.";
-        type.draw(g, type.fit(note, w, 13, false), x, ty + 25, 13, alpha(MUTED, fade), false);
-
-        int sy = y + 240;
-        g.fill(x, sy - 22, x + w, sy - 21, alpha(WHITE, .07f * fade));
-        type.draw(g, "Interface sounds", x, sy, 15, alpha(INK, fade), true);
-        type.draw(g, "Clicks, ticks and switches. Plays a click when you let go.", x, sy + 24, 13, alpha(MUTED, fade), false);
-        String value = prefs.uiVolume == 0 ? "Off" : prefs.uiVolume + "%";
-        type.draw(g, value, x + w - type.width(value, 15, true), sy, 15, alpha(INK, fade), true);
-        slider("setup.volume", x, sy + 52, w, prefs.uiVolume, 0, 200, 5, fade, next -> prefs.uiVolume = (int) Math.round(next));
-        toggleRow("setup.haptics", x, sy + 102, w, "Tactile sounds",
-            "Slider detents, snap clicks and soft chimes while you change settings.",
-            prefs.dropdownAudioHaptics, fade, () -> { prefs.dropdownAudioHaptics = !prefs.dropdownAudioHaptics; settings.save(); });
+        String effects = "Effects are set to " + QUALITY[currentQuality(prefs)] + (detectedQuality >= 0 ? " for this PC" : "")
+            + ". You can change them in Settings.";
+        ui.draw(g, ui.fit(effects, COL_W, 18, false), COL_X, y + 112, 18, SECONDARY, false);
     }
 
-    /** Keyboard rows as {GLFW key, width in quarter keys}; key 0 is a gap. Every row is 60 quarters wide. */
-    private static final int[][][] KEYBOARD = {
-        {{256, 4}, {0, 4}, {290, 4}, {291, 4}, {292, 4}, {293, 4}, {0, 2}, {294, 4}, {295, 4}, {296, 4}, {297, 4}, {0, 2},
-            {298, 4}, {299, 4}, {300, 4}, {301, 4}},
-        {{96, 4}, {49, 4}, {50, 4}, {51, 4}, {52, 4}, {53, 4}, {54, 4}, {55, 4}, {56, 4}, {57, 4}, {48, 4}, {45, 4}, {61, 4}, {259, 8}},
-        {{258, 6}, {81, 4}, {87, 4}, {69, 4}, {82, 4}, {84, 4}, {89, 4}, {85, 4}, {73, 4}, {79, 4}, {80, 4}, {91, 4}, {93, 4}, {92, 6}},
-        {{280, 7}, {65, 4}, {83, 4}, {68, 4}, {70, 4}, {71, 4}, {72, 4}, {74, 4}, {75, 4}, {76, 4}, {59, 4}, {39, 4}, {257, 9}},
-        {{340, 9}, {90, 4}, {88, 4}, {67, 4}, {86, 4}, {66, 4}, {78, 4}, {77, 4}, {44, 4}, {46, 4}, {47, 4}, {344, 11}},
-        {{341, 5}, {343, 5}, {342, 5}, {32, 25}, {346, 5}, {347, 5}, {348, 5}, {345, 5}}};
+    /**
+     * The whole keyboard. The menu key is lit in blue where it is on yours, keys you press go down on the screen too,
+     * and a soft blue wave runs out from them; while you choose a new key the wave repeats from the old one.
+     */
+    private void keyboard(int bound, String name) {
+        if (board == null) board = new SetupKeyboard();
+        int bw = SetupKeyboard.WIDTH, bh = SetupKeyboard.HEIGHT, x = CX - bw / 2, y = 34;
+        long now = System.nanoTime();
+        softShadow(x, y, bw, bh, SetupKeyboard.RADIUS, 34, 20, .2f);
+        softShadow(x, y, bw, bh, SetupKeyboard.RADIUS, 8, 3, .14f);
+        painted("board", x, y, bw, bh, WHITE, board::paintBoard);
 
-    /** A small map of the keyboard: the menu key lit in the accent, F7 outlined (it always opens KOTH). */
-    private void keyboard(int x, int y, int w, int bound, float fade) {
-        var paint = paint();
-        int op = Math.round(255 * fade);
-        float q = w / 60f;
-        int gap = 3;
-        float rowY = y;
-        for (int r = 0; r < KEYBOARD.length; r++) {
-            float rowH = r == 0 ? 3 * q : 4 * q;
-            int at = 0;
-            for (int[] k : KEYBOARD[r]) {
-                int code = k[0], span = k[1];
-                if (code != 0) {
-                    int kx = Math.round(x + at * q), kyy = Math.round(rowY);
-                    int kw = Math.round(x + (at + span) * q) - kx - gap, kh = Math.round(rowH) - gap;
-                    float lit = eased("setup.kb." + code, code == bound);
-                    int fill = mix(mix(surface, WHITE, .075f), shownAccent, lit);
-                    int border = code == GLFW.GLFW_KEY_F7 && lit < .5f ? alpha(shownAccent, .75f) : 0;
-                    paint.fadingPanel(g, kx, kyy, kw, kh, 4, fill, border, op);
-                }
-                at += span;
-            }
-            rowY += rowH + (r == 0 ? 2 * q : 0);
+        var onBoard = board.find(bound);
+        var menu = onBoard != null ? onBoard : SetupKeyboard.loose(bound, name, bw + 28, bh / 2 - 33);
+        if (!ghost && capturing && (rippleAt == 0 || now - rippleAt > 1_700_000_000L)) ripple(menu, .5f);
+        double since = rippleAt == 0 ? 9 : (now - rippleAt) / 1e9;
+        boolean poll = !ghost && client.isWindowFocused();
+        long handle = client.getWindow().getHandle();
+        // A breathing glow around the menu key, so the eye finds it.
+        float breath = motion && !ghost ? (float) (.5 + .5 * Math.sin(clock * (capturing ? 5 : 2.2))) : .6f;
+        softShadow(x + menu.x() - 2, y + menu.y() - 2, menu.w() + 4, menu.h() + 4, 13, 9, 0, BLUE, .45f + .45f * breath);
+        if (onBoard != null) cap(x, y, onBoard, 1, 1 / 64f);
+        for (var key : board.keys()) {
+            boolean down = poll && GLFW.glfwGetKey(handle, key.code()) == GLFW.GLFW_PRESS;
+            if (poll && down && held.add(key.code())) ripple(key, .55f);
+            else if (!down) held.remove(key.code());
+            boolean isMenu = key == onBoard;
+            float lit = eased("key.lit." + key.code(), isMenu);
+            boolean latch = isMenu && openAfter && closingAt != 0;
+            cap(x, y, key, lit, rated("key.down." + key.code(), down || latch, 34));
+            if (since > 2 || isMenu || !motion) continue;
+            double dx = key.centerX() - rippleX, dy = key.centerY() - rippleY;
+            double phase = since * 1150 - Math.sqrt(dx * dx + dy * dy);
+            double wave = Math.exp(-phase * phase / 9000) * Math.exp(-since * 1.7) * rippleStrength;
+            if (wave > .01) panel(x + key.x(), y + key.y(), key.w(), key.h(), 11, alpha(BLUE, (float) wave), 0, 255);
+        }
+        if (onBoard == null) cap(x, y, menu, 1, 0);
+
+    }
+
+    private void ripple(SetupKeyboard.Key from, float strength) {
+        rippleX = from.centerX();
+        rippleY = from.centerY();
+        rippleStrength = strength;
+        rippleAt = System.nanoTime();
+    }
+
+    /** One key over the painted board, when it is lit or pushed in. */
+    private void cap(int x, int y, SetupKeyboard.Key key, float lit, float down) {
+        int stage = Math.round(down * 3);
+        if (stage == 0 && lit < .01f) return;
+        int b = SetupKeyboard.BLEED, kx = x + key.x() - b, ky = y + key.y() - b, kw = key.w() + b * 2, kh = key.h() + b * 2;
+        for (int pass = 0; pass < 2; pass++) {
+            boolean blue = pass == 1;
+            if (blue ? lit < .01f : lit > .99f || stage == 0) continue;
+            painted("cap:" + key.code() + ":" + key.label() + ":" + blue + ":" + stage, kx, ky, kw, kh, alpha(WHITE, blue ? lit : 1), pen -> {
+                pen.translate(b - key.x(), b - key.y());
+                board.paintKey(pen, key, blue, stage / 3f);
+            });
         }
     }
 
-    /** The GLFW key the menu key is bound to, or -1 for a mouse button or nothing. */
     private static int boundCode(KeyBinding binding) {
         if (binding == null) return GLFW.GLFW_KEY_RIGHT_SHIFT;
         try {
@@ -626,155 +978,258 @@ public final class KothSetupWizard extends Screen {
         }
     }
 
-    // ---- 5. Ready -----------------------------------------------------------------------------------------
+    /** The welcome page that pushes in as the wizard hands over to KOTH, then fades to dark. */
+    private void finale(float c) {
+        float in = motion ? spring(c / .3) : 1;
+        var pose = g.getMatrices();
+        pose.pushMatrix();
+        float span = rightEdge - leftEdge;
+        pose.translate(span * (1 - in), 0);
+        edgeShadow(leftEdge, true, 1 - in);
+        wallpaper();
+        float text = motion ? ease((c - .18) / .22) : 1;
+        String title = "Welcome to KOTH";
+        ui.draw(g, title, CX - ui.width(title, 76, true) / 2, 350 + Math.round(10 * (1 - text)), 76, alpha(CREAM, text), true);
+        String line = "You're all set, " + playerName() + ".";
+        float sub = motion ? ease((c - .3) / .22) : 1;
+        ui.draw(g, line, CX - ui.width(line, 26, false) / 2, 462, 26, alpha(CREAM, .82f * sub), false);
+        pose.popMatrix();
+    }
 
-    private void summary(KothSettings settings, int x, int y, int w, int h, float fade) {
-        var paint = paint();
-        var type = type();
-        var prefs = settings.preferences;
-        int op = Math.round(255 * fade);
-        var binding = openBinding();
-        String themeName = prefs.dashboardTheme;
-        int themeAccent = shownAccent;
-        for (var entry : themes()) {
-            if (!entry.getKey().equals(prefs.dashboardTheme)) continue;
-            if (!entry.getValue().isEmpty()) themeName = entry.getValue().getFirst().getAsString();
-            if (themeName.startsWith("KOTH ")) themeName = themeName.substring(5);
-            themeAccent = hex(entry.getValue(), 1, shownAccent);
+    // =====================================================================================================
+    // Controls
+    // =====================================================================================================
+
+    /** Maps a preview drawn from (0, 0) onto the page at ({@code x}, {@code y}), scaled by {@code scale}. */
+    private void design(float x, float y, float scale, Runnable draw) {
+        var pose = g.getMatrices();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(scale, scale);
+        try {
+            draw.run();
+        } finally {
+            pose.popMatrix();
         }
-        String[][] rows = {
-            {"Theme", themeName, "0"},
-            {"Typeface", prefs.uiFont, "0"},
-            {"Interface", prefs.guiStyle, "1"},
-            {"Quality", QUALITY[currentQuality(prefs)], "2"},
-            {"Menu key", binding == null ? "Right Shift" : binding.getBoundKeyLocalizedText().getString(), "3"},
-            {"Interface sounds", prefs.uiVolume == 0 ? "Off" : prefs.uiVolume + "%", "3"}};
-        int rowH = Math.min(54, (h - 8) / rows.length), ph = rowH * rows.length;
-        paint.fadingPanel(g, x, y, w, ph, 16, mix(surface, WHITE, .03f), alpha(WHITE, .07f), op);
-        for (int i = 0; i < rows.length; i++) {
-            int ry = y + i * rowH;
-            if (i > 0) g.fill(x + 20, ry, x + w - 20, ry + 1, alpha(WHITE, .06f * fade));
-            float hv = hover("setup.summary." + i, inside(x, ry, w, rowH));
-            if (hv > .01f) paint.fadingPanel(g, x + 6, ry + 4, w - 12, rowH - 8, 11, alpha(WHITE, .035f * hv), 0, op);
-            int ty = ry + rowH / 2 - 8;
-            type.draw(g, rows[i][0], x + 22, ty, 14, alpha(MUTED, fade), false);
-            String change = "Change";
-            int changeW = type.width(change, 13, false);
-            type.draw(g, change, x + w - 22 - changeW, ty + 1, 13, alpha(shownAccent, fade * hv), false);
-            int vx = x + w - 22 - Math.round((changeW + 18) * hv);
-            String value = rows[i][1];
-            if (i == 1) {
-                var face = specimen(value);
-                vx -= face.width(value, 15, true);
-                face.draw(g, value, vx, ty, 15, alpha(INK, fade), true);
-            } else {
-                vx -= type.width(value, 15, true);
-                type.draw(g, value, vx, ty, 15, alpha(INK, fade), true);
+    }
+
+    /**
+     * A rounded panel with an optional 1-unit border. Small ones are painted at the screen's own pixel density with
+     * white under their clear pixels, so their edges stay clean on these light pages (KothPaint's tiles are made for
+     * dark menus and leave a faint dark fringe there); large ones use KothPaint.
+     */
+    private void panel(int x, int y, int w, int h, int r, int fill, int border, int op) {
+        if (op <= 0 || w < 1 || h < 1) return;
+        if ((long) w * h > 200_000) { paint().fadingPanel(g, x, y, w, h, r, fill, border, op); return; }
+        float arc = Math.min(r, Math.min(w, h) / 2f) * 2;
+        float strength = Math.min(255, op) / 255f;
+        if ((fill >>> 24) != 0) {
+            vector("panel:" + w + ":" + h + ":" + r, x, y, w, h, alpha(fill, (fill >>> 24) / 255f * strength), ppu,
+                pen -> pen.fill(new java.awt.geom.RoundRectangle2D.Float(0, 0, w, h, arc, arc)));
+        }
+        if ((border >>> 24) != 0) {
+            vector("ring:" + w + ":" + h + ":" + r, x, y, w, h, alpha(border, (border >>> 24) / 255f * strength), ppu, pen -> {
+                pen.setStroke(new BasicStroke(1));
+                pen.draw(new java.awt.geom.RoundRectangle2D.Float(.5f, .5f, w - 1, h - 1, arc - 1, arc - 1));
+            });
+        }
+    }
+
+    /** A soft drop shadow under a rounded rectangle on a light page. */
+    private void shadow(int x, int y, int w, int h, int r, float strength) {
+        softShadow(x, y, w, h, r, 30, 16, Math.min(1, strength * 3.4f));
+    }
+
+    /**
+     * A blurred shadow: the rounded rectangle painted at half resolution, box-blurred three times (close to a
+     * gaussian), cached by size and drawn black at {@code strength}, {@code dy} lower than the shape.
+     */
+    private void softShadow(int x, int y, int w, int h, int r, int blur, int dy, float strength) {
+        softShadow(x, y, w, h, r, blur, dy, BLACK, strength);
+    }
+
+    private void softShadow(int x, int y, int w, int h, int r, int blur, int dy, int color, float strength) {
+        if (strength <= .005f || w < 1 || h < 1) return;
+        int pad = blur * 2, bw = w + pad * 2, bh = h + pad * 2;
+        float density = .5f;
+        int pw = Math.max(1, Math.round(bw * density)), ph = Math.max(1, Math.round(bh * density));
+        paint().bitmap(g, "setup-shadow:" + w + "x" + h + ":" + r + ":" + blur, x - pad, y - pad + dy, bw, bh, alpha(color, strength), () -> {
+            var bitmap = new BufferedImage(pw, ph, BufferedImage.TYPE_INT_ARGB);
+            var pen = bitmap.createGraphics();
+            try {
+                pen.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                pen.scale(density, density);
+                pen.setColor(java.awt.Color.WHITE);
+                pen.fill(new java.awt.geom.RoundRectangle2D.Float(pad, pad, w, h, r * 2f, r * 2f));
+            } finally {
+                pen.dispose();
             }
-            if (i == 0) paint.fadingPanel(g, vx - 24, ty + 1, 14, 14, 7, themeAccent, alpha(WHITE, .2f), op);
-            int target = Integer.parseInt(rows[i][2]);
-            hit("setup.summary." + i, x, ry, w, rowH, () -> go(target));
+            int[] argb = bitmap.getRGB(0, 0, pw, ph, null, 0, pw);
+            int[] a = new int[argb.length];
+            for (int i = 0; i < a.length; i++) a[i] = argb[i] >>> 24;
+            int radius = Math.max(1, Math.round(blur * density / 2f));
+            for (int pass = 0; pass < 3; pass++) boxBlur(a, pw, ph, radius);
+            for (int i = 0; i < a.length; i++) argb[i] = Math.clamp(a[i], 0, 255) << 24 | 0xFFFFFF;
+            bitmap.setRGB(0, 0, pw, ph, argb, 0, pw);
+            return bitmap;
+        });
+    }
+
+    /** One horizontal and one vertical box blur of {@code values} (w by h), in place. */
+    private static void boxBlur(int[] values, int w, int h, int radius) {
+        int[] line = new int[Math.max(w, h)];
+        int span = radius * 2 + 1;
+        for (int y = 0; y < h; y++) {
+            int sum = 0;
+            for (int i = -radius; i <= radius; i++) sum += values[y * w + Math.clamp(i, 0, w - 1)];
+            for (int x = 0; x < w; x++) {
+                line[x] = sum / span;
+                sum += values[y * w + Math.min(w - 1, x + radius + 1)] - values[y * w + Math.max(0, x - radius)];
+            }
+            System.arraycopy(line, 0, values, y * w, w);
+        }
+        for (int x = 0; x < w; x++) {
+            int sum = 0;
+            for (int i = -radius; i <= radius; i++) sum += values[Math.clamp(i, 0, h - 1) * w + x];
+            for (int y = 0; y < h; y++) {
+                line[y] = sum / span;
+                sum += values[Math.min(h - 1, y + radius + 1) * w + x] - values[Math.max(0, y - radius) * w + x];
+            }
+            for (int y = 0; y < h; y++) values[y * w + x] = line[y];
         }
     }
 
-    // =====================================================================================================
-    // Footer
-    // =====================================================================================================
-
-    private void drawFooter(KothSettings settings, int x, int w, int y, float fade) {
-        var type = type();
-        int h = 46;
-        String style = settings.preferences.guiStyle;
-        String nextLabel = step == STEPS - 1 ? "Open " + style : "Continue";
-        int nextW = Math.max(160, type.width(nextLabel, 15, true) + 56), nx = x + w - nextW;
-        primary("setup.next", nextLabel, nx, y, nextW, h, fade, this::next);
-        int left = x;
-        if (step > 0) {
-            ghostButton("setup.back", "Back", x, y, 112, h, fade, () -> go(step - 1));
-            left += 112 + 18;
-        }
-        String count = (step + 1) + " of " + STEPS;
-        type.draw(g, count, left, y + h / 2 - 7, 13, alpha(MUTED, fade), false);
-        if (step == STEPS - 1) {
-            ghostButton("setup.close", "Close", nx - 14 - 112, y, 112, h, fade, () -> finish(false));
-        } else {
-            String hint = "Enter to continue";
-            type.draw(g, hint, nx - 22 - type.width(hint, 13, false), y + h / 2 - 7, 13, alpha(MUTED, .8f * fade), false);
-        }
+    private void fillRect(float x0, float y0, float x1, float y1, int color) {
+        g.fill((int) Math.floor(x0), (int) Math.floor(y0), (int) Math.ceil(x1), (int) Math.ceil(y1), color);
     }
 
-    private void primary(String key, String label, int x, int y, int w, int h, float fade, Runnable action) {
+    private void primary(String key, String label, int x, int y, int w, int h, float fade, boolean live, Runnable action) {
         var paint = paint();
         int op = Math.round(255 * fade);
-        float hv = hover(key, inside(x, y, w, h));
-        int fill = mix(shownAccent, WHITE, .1f * hv);
-        paint.fadingPanel(g, x, y, w, h, 14, fill, alpha(WHITE, .18f), op);
-        var type = type();
-        type.draw(g, label, x + w / 2 - type.width(label, 15, true) / 2, y + h / 2 - 8, 15, alpha(readable(fill), fade), true);
-        hit(key, x, y, w, h, action);
+        float hv = hover(key, live && inside(x, y, w, h));
+        var pose = g.getMatrices();
+        pose.pushMatrix();
+        float s = 1 - .03f * pressed(key);
+        pose.translate(x + w / 2f, y + h / 2f);
+        pose.scale(s, s);
+        pose.translate(-(x + w / 2f), -(y + h / 2f));
+        panel(x, y, w, h, h / 2, mix(BLUE, BLUE_HOVER, hv), 0, op);
+        ui.draw(g, label, x + w / 2 - ui.width(label, 24, true) / 2, Math.round(y + h / 2f - ui.capMiddle(24, true)), 24, alpha(WHITE, fade), true);
+        pose.popMatrix();
+        if (live) hit(key, x, y, w, h, action);
     }
 
-    private void ghostButton(String key, String label, int x, int y, int w, int h, float fade, Runnable action) {
+    private interface Glyph { void paint(Graphics2D pen, float size); }
+
+    /** A round white button with a thin edge and a small shadow, holding a black glyph. */
+    private void circleButton(String key, int x, int y, int d, float fade, boolean live, Runnable action, Glyph glyph) {
         var paint = paint();
         int op = Math.round(255 * fade);
-        float hv = hover(key, inside(x, y, w, h));
-        paint.fadingPanel(g, x, y, w, h, 14, mix(surface, WHITE, .04f + .04f * hv), alpha(WHITE, .1f + .1f * hv), op);
-        var type = type();
-        type.draw(g, label, x + w / 2 - type.width(label, 15, false) / 2, y + h / 2 - 8, 15, alpha(INK, fade), false);
-        hit(key, x, y, w, h, action);
+        float hv = hover(key, live && inside(x, y, d, d));
+        var pose = g.getMatrices();
+        pose.pushMatrix();
+        float s = 1 - .06f * pressed(key);
+        pose.translate(x + d / 2f, y + d / 2f);
+        pose.scale(s, s);
+        pose.translate(-(x + d / 2f), -(y + d / 2f));
+        softShadow(x, y, d, d, d / 2, 12, 4, .14f * fade);
+        panel(x, y, d, d, d / 2, mix(WHITE, 0xFFF0F0F2, hv), alpha(BLACK, .08f), op);
+        vector("glyph." + key, x, y, d, d, alpha(LABEL, fade), ppu, pen -> glyph.paint(pen, d));
+        pose.popMatrix();
+        if (live) hit(key, x, y, d, d, action);
     }
 
-    // =====================================================================================================
-    // Pieces
-    // =====================================================================================================
-
-    /** A choice card: a ring in the accent when chosen, a lighter rim on hover. */
-    private void card(int x, int y, int w, int h, float hover, float selected, int op) {
+    /**
+     * A segmented control: a grey capsule with a white knob that glides to the picked segment. {@code faces}, when
+     * given, draws each label in its own typeface. {@code selected} below 0 leaves the knob out.
+     */
+    private void segmented(String key, int x, int y, int w, int h, String[] labels, KothTypography[] faces, int selected, IntConsumer pick) {
         var paint = paint();
-        if (selected > .01f) paint.fadingPanel(g, x - 3, y - 3, w + 6, h + 6, 19, 0, alpha(shownAccent, selected), op);
-        int fill = mix(mix(surface, WHITE, .035f + .02f * hover), shownAccent, .05f * selected);
-        paint.fadingPanel(g, x, y, w, h, 16, fill, alpha(WHITE, .07f + .09f * hover), op);
-    }
-
-    /** The round check of a chosen card. */
-    private void badge(int x, int y, int size, float selected, float fade) {
-        if (selected <= .01f) {
-            paint().fadingPanel(g, x, y, size, size, size / 2, 0, alpha(WHITE, .16f), Math.round(255 * fade));
-            return;
+        int pad = 4, segW = (w - pad * 2) / labels.length;
+        panel(x, y, w, h, h / 2, TRACK, 0, 255);
+        float visible = eased(key + ".knob.on", selected >= 0);
+        if (selected >= 0) {
+            Float stored = eased.get(key + ".knob");
+            float at = stored == null ? selected : stored + (selected - stored) * (1 - (float) Math.exp(-frameSeconds * 16));
+            if (!ghost) eased.put(key + ".knob", at);
+            int kx = x + pad + Math.round(at * segW), kh = h - pad * 2;
+            int op = Math.round(255 * visible);
+            panel(kx - 1, y + pad + 2, segW + 2, kh + 1, kh / 2, alpha(BLACK, .06f * visible), 0, 255);
+            panel(kx, y + pad, segW, kh, kh / 2, WHITE, alpha(BLACK, .04f), op);
         }
-        paint().fadingPanel(g, x, y, size, size, size / 2, alpha(shownAccent, selected), 0, Math.round(255 * fade));
-        vector("check@" + size, x, y, size, size, alpha(readable(shownAccent), fade * selected), pen -> check(pen, size, size, 2.2f));
+        for (int i = 0; i < labels.length; i++) {
+            int sx = x + pad + i * segW;
+            boolean on = i == selected;
+            var face = faces != null ? faces[i] : ui;
+            String label = face.fit(labels[i], segW - 20, 20, on);
+            face.draw(g, label, sx + segW / 2 - face.width(label, 20, on) / 2, Math.round(y + h / 2f - face.capMiddle(20, on)), 20, LABEL, on);
+            int index = i;
+            hit(key + "." + i, sx, y, segW, h, () -> pick.accept(index));
+        }
     }
 
-    private void toggleRow(String key, int x, int y, int w, String title, String text, boolean on, float fade, Runnable flip) {
+    /** A round check: blue with a white tick when chosen, an empty grey ring otherwise. */
+    private void radio(String key, int x, int y, boolean on) {
         var paint = paint();
-        var type = type();
+        int d = 32;
+        float k = eased(key, on);
+        panel(x, y, d, d, d / 2, mix(RING, BLUE, k), 0, 255);
+        int inner = Math.round(2.5f + (d / 2f - 2.5f) * k);
+        if (inner < d / 2) panel(x + inner, y + inner, d - inner * 2, d - inner * 2, d / 2 - inner, BAND, 0, 255);
+        if (k > .05f) {
+            vector("tick", x, y, d, d, alpha(WHITE, k), ppu, pen -> {
+                pen.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                var path = new Path2D.Float();
+                path.moveTo(d * .29f, d * .52f);
+                path.lineTo(d * .44f, d * .66f);
+                path.lineTo(d * .71f, d * .36f);
+                pen.draw(path);
+            });
+        }
+    }
+
+    private void toggle(String key, int x, int y, boolean on, float fade, Runnable flip) {
+        var paint = paint();
         int op = Math.round(255 * fade);
-        float hv = hover(key, inside(x - 14, y - 12, w + 28, 62));
-        if (hv > .01f) paint.fadingPanel(g, x - 14, y - 12, w + 28, 62, 12, alpha(WHITE, .03f * hv), 0, op);
-        type.draw(g, title, x, y, 15, alpha(INK, fade), true);
-        type.draw(g, type.fit(text, w - 90, 13, false), x, y + 24, 13, alpha(MUTED, fade), false);
+        int w = 64, h = 38;
         float k = eased(key + ".on", on);
-        int tw = 48, th = 28, tx = x + w - tw, ty = y + 5;
-        int track = mix(mix(surface, WHITE, .14f + .04f * hv), shownAccent, k);
-        paint.fadingPanel(g, tx, ty, tw, th, th / 2, track, 0, op);
-        int knob = 22;
-        paint.fadingPanel(g, tx + 3 + Math.round(k * (tw - knob - 6)), ty + 3, knob, knob, knob / 2, WHITE, 0, op);
-        hit(key, x - 14, y - 12, w + 28, 62, flip);
+        panel(x, y, w, h, h / 2, mix(OFF, GREEN, k), 0, op);
+        int knob = 32;
+        int kx = x + 3 + Math.round(k * (w - knob - 6));
+        panel(kx - 1, y + 4, knob + 2, knob + 1, knob / 2, alpha(BLACK, .1f * fade), 0, 255);
+        panel(kx, y + 3, knob, knob, knob / 2, WHITE, 0, op);
+        if (fade > .5f) hit(key, x, y, w, h, flip);
     }
 
-    private void slider(String key, int x, int y, int w, double value, double min, double max, double step, float fade, DoubleConsumer set) {
+    /** The spinning activity indicator: eight spokes, the lead one darkest. */
+    private void spinner(float cx, float cy, float r, int color) {
         var paint = paint();
-        int op = Math.round(255 * fade);
-        boolean active = dragging != null && dragging.key().equals(key);
-        float hv = hover(key, active || inside(x - 6, y - 10, w + 12, 26));
-        float p = (float) Math.clamp((value - min) / (max - min), 0, 1);
-        paint.fadingPanel(g, x, y, w, 6, 3, mix(surface, WHITE, .12f), 0, op);
-        int filled = Math.round(w * p);
-        if (filled > 0) paint.fadingPanel(g, x, y, Math.max(6, filled), 6, 3, shownAccent, 0, op);
-        int knob = 20 + Math.round(2 * hv);
-        paint.fadingPanel(g, x + filled - knob / 2, y + 3 - knob / 2, knob, knob, knob / 2, WHITE, alpha(0xFF000000, .2f), op);
-        if (!ghost) sliders.add(new Slider(key, x - 6, y - 12, w + 12, 30, min, max, step, set));
+        var pose = g.getMatrices();
+        int spokes = 8;
+        int lead = motion ? (int) (clock * 10) % spokes : 0;
+        for (int i = 0; i < spokes; i++) {
+            int age = Math.floorMod(lead - i, spokes);
+            float a = .2f + .8f * (1 - age / (float) spokes);
+            pose.pushMatrix();
+            pose.translate(cx, cy);
+            pose.rotate((float) (i * 2 * Math.PI / spokes));
+            panel(-2, Math.round(-r), 4, Math.round(r * .5f), 2, alpha(color, a), 0, 255);
+            pose.popMatrix();
+        }
+    }
+
+    private float pressed(String key) {
+        if (!key.equals(pressKey)) return 0;
+        double q = (System.nanoTime() - pressAt) / 220_000_000.0;
+        return q >= 1 || q < 0 ? 0 : (float) Math.sin(Math.PI * q);
+    }
+
+    /** A settle with a touch of overshoot, like a page pushed by a spring; 0..1 in, about 0..1 out. */
+    private static float spring(double t) {
+        if (t <= 0) return 0;
+        if (t >= 1) return 1;
+        double k = 1 - Math.exp(-6.5 * t) * Math.cos(2.2 * t);
+        return (float) Math.min(1, k / (1 - Math.exp(-6.5) * Math.cos(2.2)));
     }
 
     private void hit(String key, int x, int y, int w, int h, Runnable action) {
@@ -782,25 +1237,21 @@ public final class KothSetupWizard extends Screen {
     }
 
     private boolean inside(int x, int y, int w, int h) {
-        return !ghost && closingAt == 0 && dragging == null && mx >= x && my >= y && mx < x + w && my < y + h;
+        return !ghost && closingAt == 0 && mx >= x && my >= y && mx < x + w && my < y + h;
     }
 
-    /** Eased 0..1 for a state, about 200 ms each way. */
-    private float eased(String key, boolean on) {
-        float value = eased.getOrDefault(key, on ? 1f : 0f);
+    private float eased(String key, boolean on) { return rated(key, on, 15); }
+
+    /** Eased towards 0 or 1 at {@code rate} per second (higher is quicker). */
+    private float rated(String key, boolean on, float rate) {
+        Float stored = eased.get(key);
+        float value = stored == null ? (on ? 1f : 0f) : stored;
         if (!ghost) {
-            value += ((on ? 1 : 0) - value) * (1 - (float) Math.exp(-frameSeconds * 15));
+            value += ((on ? 1 : 0) - value) * (1 - (float) Math.exp(-frameSeconds * rate));
             if (Math.abs((on ? 1 : 0) - value) < .002f) value = on ? 1 : 0;
             eased.put(key, value);
         }
         return value;
-    }
-
-    /** Text colour that reads on {@code background}: near-black on light accents, white otherwise. */
-    private static int readable(int background) {
-        double r = (background >> 16 & 255) / 255.0, gr = (background >> 8 & 255) / 255.0, b = (background & 255) / 255.0;
-        double luminance = .2126 * r + .7152 * gr + .0722 * b;
-        return luminance > .62 ? 0xFF111014 : WHITE;
     }
 
     private KothTypography specimen(String family) {
@@ -812,12 +1263,11 @@ public final class KothSetupWizard extends Screen {
     }
 
     private List<String> wrap(String text, int max, int size) {
-        var type = type();
         var lines = new ArrayList<String>();
         var line = new StringBuilder();
         for (String word : text.split(" ")) {
             String candidate = line.isEmpty() ? word : line + " " + word;
-            if (type.width(candidate, size, false) > max && !line.isEmpty()) {
+            if (ui.width(candidate, size, false) > max && !line.isEmpty()) {
                 lines.add(line.toString());
                 line = new StringBuilder(word);
             } else {
@@ -831,18 +1281,28 @@ public final class KothSetupWizard extends Screen {
     private String playerName() {
         try {
             String name = client.getSession().getUsername();
-            return name == null || name.isBlank() ? "player" : name;
+            return name == null || name.isBlank() ? "Player" : name;
         } catch (RuntimeException missing) {
-            return "player";
+            return "Player";
         }
     }
 
-    // ---- antialiased shapes -------------------------------------------------------------------------------
+    /** A white shape painted with Java2D antialiasing at {@code density} pixels per unit, cached and drawn tinted. */
+    private void vector(String name, int x, int y, int w, int h, int color, double density, Consumer<Graphics2D> painter) {
+        painted(name, x, y, w, h, color, density, pen -> {
+            pen.setColor(java.awt.Color.WHITE);
+            painter.accept(pen);
+        });
+    }
 
-    /** A white shape painted with Java2D antialiasing at the window's pixel density, cached and drawn tinted. */
-    private void vector(String name, int x, int y, int w, int h, int color, Consumer<Graphics2D> painter) {
+    /** A picture painted in its own colours at the screen's pixel density, cached and drawn tinted. */
+    private void painted(String name, int x, int y, int w, int h, int color, Consumer<Graphics2D> painter) {
+        painted(name, x, y, w, h, color, ppu, painter);
+    }
+
+    private void painted(String name, int x, int y, int w, int h, int color, double density, Consumer<Graphics2D> painter) {
         if ((color >>> 24) == 0 || w < 1 || h < 1) return;
-        int pw = Math.max(1, (int) Math.ceil(w * ppu)), ph = Math.max(1, (int) Math.ceil(h * ppu));
+        int pw = Math.max(1, (int) Math.ceil(w * density)), ph = Math.max(1, (int) Math.ceil(h * density));
         paint().bitmap(g, "setup-vector:" + name + ":" + pw + "x" + ph, x, y, w, h, color, () -> {
             var bitmap = new BufferedImage(pw, ph, BufferedImage.TYPE_INT_ARGB);
             var pen = bitmap.createGraphics();
@@ -851,29 +1311,40 @@ public final class KothSetupWizard extends Screen {
                 pen.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
                 pen.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
                 pen.scale(pw / (double) w, ph / (double) h);
-                pen.setColor(java.awt.Color.WHITE);
                 painter.accept(pen);
             } finally {
                 pen.dispose();
             }
+            bleed(bitmap);
             return bitmap;
         });
     }
 
-    private static void check(Graphics2D pen, float w, float h, float stroke) {
-        pen.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        var path = new Path2D.Float();
-        path.moveTo(w * .28f, h * .53f);
-        path.lineTo(w * .44f, h * .68f);
-        path.lineTo(w * .73f, h * .36f);
-        pen.draw(path);
+    /** Gives fully clear pixels the colour of a painted neighbour, so filtering never mixes black into an edge. */
+    private static void bleed(BufferedImage bitmap) {
+        int w = bitmap.getWidth(), h = bitmap.getHeight();
+        int[] from = bitmap.getRGB(0, 0, w, h, null, 0, w), to = from.clone();
+        for (int i = 0; i < from.length; i++) {
+            if (from[i] >>> 24 != 0) continue;
+            int x = i % w, y = i / w, found = 0xFFFFFF;
+            search:
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int nx = x + dx, ny = y + dy;
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h || from[ny * w + nx] >>> 24 == 0) continue;
+                    found = from[ny * w + nx] & 0xFFFFFF;
+                    break search;
+                }
+            }
+            to[i] = found;
+        }
+        bitmap.setRGB(0, 0, w, h, to, 0, w);
     }
 
     // =====================================================================================================
     // Choices
     // =====================================================================================================
 
-    /** The signature themes, or the first sixteen if the catalog has none. */
     private static List<Map.Entry<String, List<JsonElement>>> themes() {
         var catalog = KothClient.catalog();
         var result = new ArrayList<Map.Entry<String, List<JsonElement>>>();
@@ -891,12 +1362,29 @@ public final class KothSetupWizard extends Screen {
         }
     }
 
-    private static void applyTheme(KothSettings settings, String key, int color) {
+    /** Whether the GUI you chose is wearing this theme (each GUI keeps its own). */
+    private static boolean isTheme(KothSettings.Preferences prefs, String key, int color) {
+        return switch (prefs.guiStyle) {
+            case "PvP" -> (prefs.pvpAccent & 0xFFFFFF) == (color & 0xFFFFFF);
+            case "Dropdown" -> key.equals(prefs.dropdownTheme);
+            default -> key.equals(prefs.dashboardTheme);
+        };
+    }
+
+    /** One theme for every GUI, so the look stays the same whichever layout you choose next. */
+    private void applyTheme(KothSettings settings, Map.Entry<String, List<JsonElement>> theme) {
         var prefs = settings.preferences;
+        String key = theme.getKey();
+        int color = hex(theme.getValue(), 1, accent());
         prefs.dashboardTheme = key;
         prefs.dashboardAccent = color;
         prefs.customAccent = 0;
-        settings.save();
+        prefs.dropdownTheme = key;
+        prefs.dropdownAccent = color;
+        prefs.dropdownCustomAccent = 0;
+        prefs.pvpAccent = color;
+        prefs.pvpAccent2 = mix(color, hex(theme.getValue(), 2, color), .4f) | 0xFF000000;
+        lookChanged(settings);
     }
 
     private static int currentQuality(KothSettings.Preferences prefs) {
@@ -912,28 +1400,49 @@ public final class KothSetupWizard extends Screen {
         }
     }
 
-    /** Up and Down walk through the choices of the step. */
+    /**
+     * On a first run only, sets the effects for this PC from the graphics renderer's name: software and phone GPUs get
+     * Performance, integrated GPUs Balanced, the rest Ultra. Left alone when the name can't be read.
+     */
+    private void decideQuality(KothSettings settings) {
+        var prefs = settings.preferences;
+        if (prefs.onboarded) return;
+        String renderer;
+        try {
+            renderer = String.valueOf(org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER)).toLowerCase(Locale.ROOT);
+        } catch (Throwable unavailable) {
+            return;
+        }
+        if (renderer.isBlank() || renderer.equals("null")) return;
+        int quality;
+        if (renderer.matches(".*(llvmpipe|softpipe|software|swiftshader|gl4es|mali|adreno|powervr|videocore).*")) quality = 0;
+        else if (renderer.matches(".*(intel|uhd|iris|apple|zink|angle|radeon(\\(tm\\))? graphics|vega \\d+ graphics).*")) quality = 1;
+        else quality = 2;
+        applyQuality(prefs, quality);
+        settings.save();
+        detectedQuality = quality;
+    }
+
     private void cycle(int delta) {
         var settings = settings();
         if (settings == null) return;
         var prefs = settings.preferences;
         switch (step) {
-            case 0 -> {
+            case P_LOOK -> {
                 var themes = themes();
                 if (themes.isEmpty()) return;
                 int at = 0;
-                for (int i = 0; i < themes.size(); i++) if (themes.get(i).getKey().equals(prefs.dashboardTheme)) at = i;
-                var next = themes.get(Math.floorMod(at + delta, themes.size()));
-                applyTheme(settings, next.getKey(), hex(next.getValue(), 1, accent()));
+                for (int i = 0; i < themes.size(); i++) if (isTheme(prefs, themes.get(i).getKey(), hex(themes.get(i).getValue(), 1, 0))) at = i;
+                applyTheme(settings, themes.get(Math.floorMod(at + delta, themes.size())));
             }
-            case 1 -> {
-                int at = java.util.Arrays.asList(STYLES).indexOf(prefs.guiStyle);
+            case P_LAYOUT -> {
+                int at = Arrays.asList(STYLES).indexOf(prefs.guiStyle);
                 prefs.guiStyle = STYLES[Math.floorMod(at + delta, STYLES.length)];
                 settings.save();
             }
-            case 2 -> {
-                applyQuality(prefs, Math.floorMod(currentQuality(prefs) + delta, QUALITY.length));
-                settings.save();
+            case P_HUD -> {
+                int at = currentPreset(prefs);
+                applyPreset(settings, Math.floorMod((at < 0 ? (delta > 0 ? -1 : 0) : at) + delta, HUD_PRESETS.length));
             }
             default -> { return; }
         }
@@ -950,27 +1459,28 @@ public final class KothSetupWizard extends Screen {
     // =====================================================================================================
 
     private void next() {
-        if (step >= STEPS - 1) finish(true);
+        if (step >= STEP_COUNT - 1) finish(true);
         else go(step + 1);
     }
 
     private void go(int target) {
-        target = Math.clamp(target, 0, STEPS - 1);
+        target = Math.clamp(target, 0, STEP_COUNT - 1);
         if (target == step || closingAt != 0) return;
         capturing = false;
-        dragging = null;
+        accessOpen = false;
         previous = step;
         direction = target > step ? 1 : -1;
         step = target;
-        reached = Math.max(reached, step);
         stepAt = System.nanoTime();
+        // Player heads and other pictures load in the background; take them in now.
+        for (GuiShot shot : shots.values()) shot.refresh(60_000_000L);
         KothUiSounds.category();
     }
 
     private void finish(boolean open) {
         if (closingAt != 0) return;
         capturing = false;
-        dragging = null;
+        accessOpen = false;
         openAfter = open;
         var settings = settings();
         if (settings != null) {
@@ -978,10 +1488,10 @@ public final class KothSetupWizard extends Screen {
             settings.save();
         }
         closingAt = System.nanoTime();
-        KothUiSounds.panelClose();
+        if (open) KothUiSounds.whoosh();
+        else KothUiSounds.panelClose();
     }
 
-    /** After the close animation: back to where it came from, or into the chosen menu. */
     private void leave() {
         var settings = settings();
         boolean fromMenu = parent instanceof dev.koth.ui.screen.DashboardBase;
@@ -992,6 +1502,7 @@ public final class KothSetupWizard extends Screen {
         }
         switch (settings.preferences.guiStyle) {
             case "Orbit" -> KothClient.openOrbit(root);
+            case "PvP" -> KothClient.openPvp(root);
             case "Dropdown" -> KothClient.openDropdown(root);
             default -> KothClient.openDashboard(root);
         }
@@ -1002,6 +1513,8 @@ public final class KothSetupWizard extends Screen {
     public void removed() {
         for (var specimen : specimens.values()) specimen.close();
         specimens.clear();
+        for (var shot : shots.values()) shot.close();
+        shots.clear();
         super.removed();
     }
 
@@ -1013,57 +1526,22 @@ public final class KothSetupWizard extends Screen {
     public boolean mouseClicked(Click click, boolean doubled) {
         if (closingAt != 0) return true;
         if (click.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return super.mouseClicked(click, doubled);
-        double x = click.x() / unitX, y = click.y() / unitY;
-        for (int i = sliders.size() - 1; i >= 0; i--) {
-            Slider slider = sliders.get(i);
-            if (x < slider.x() || y < slider.y() || x >= slider.x() + slider.w() || y >= slider.y() + slider.h()) continue;
-            capturing = false;
-            dragging = slider;
-            drag(x);
-            return true;
-        }
+        double x = (click.x() / unitX - offX) / canvas, y = (click.y() / unitY - offY) / canvas;
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit hit = hits.get(i);
             if (!hit.has(x, y)) continue;
-            if (!hit.key().equals("setup.key")) capturing = false;
-            boolean moves = hit.key().equals("setup.next") || hit.key().equals("setup.back") || hit.key().equals("setup.close")
-                || hit.key().startsWith("setup.rail.") || hit.key().startsWith("setup.summary.");
-            if (!moves) KothUiSounds.click();
+            if (!hit.key().startsWith("key.")) capturing = false;
+            if (!hit.key().startsWith("access.") && !hit.key().equals("nav.access")) accessOpen = false;
+            if (!hit.key().startsWith("nav.") && !hit.key().equals("access.card")) KothUiSounds.click();
+            pressKey = hit.key();
+            pressAt = System.nanoTime();
             hit.action().run();
             return true;
         }
         capturing = false;
+        accessOpen = false;
+        if (step == P_HELLO) go(P_LOOK);
         return true;
-    }
-
-    private void drag(double x) {
-        Slider slider = dragging;
-        if (slider == null) return;
-        double p = Math.clamp((x - slider.x() - 6) / Math.max(1, slider.w() - 12), 0, 1);
-        double value = slider.min() + p * (slider.max() - slider.min());
-        value = Math.round(value / slider.step()) * slider.step();
-        slider.set().accept(Math.clamp(value, slider.min(), slider.max()));
-    }
-
-    @Override
-    public boolean mouseDragged(Click click, double dx, double dy) {
-        if (dragging != null) {
-            drag(click.x() / unitX);
-            return true;
-        }
-        return super.mouseDragged(click, dx, dy);
-    }
-
-    @Override
-    public boolean mouseReleased(Click click) {
-        if (dragging != null) {
-            dragging = null;
-            var settings = settings();
-            if (settings != null) settings.save();
-            KothUiSounds.click();
-            return true;
-        }
-        return super.mouseReleased(click);
     }
 
     @Override
@@ -1079,15 +1557,29 @@ public final class KothSetupWizard extends Screen {
                     KeyBinding.updateKeysByCode();
                     client.options.write();
                 }
-                keySetAt = System.nanoTime();
+                var set = board == null ? null : board.find(key);
+                if (set != null) ripple(set, .9f);
                 KothUiSounds.keyLatch();
             }
             return true;
         }
+        if (step == P_KEY && key != GLFW.GLFW_KEY_UNKNOWN && key == boundCode(openBinding())) {
+            finish(true);
+            return true;
+        }
         switch (key) {
-            case GLFW.GLFW_KEY_ESCAPE -> finish(false);
-            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_RIGHT -> next();
-            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_BACKSPACE -> go(step - 1);
+            case GLFW.GLFW_KEY_ESCAPE -> {
+                if (accessOpen) accessOpen = false;
+                else finish(false);
+            }
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_RIGHT -> {
+                pressKey = "nav.next";
+                pressAt = System.nanoTime();
+                next();
+            }
+            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_BACKSPACE -> {
+                if (step > P_LOOK) go(step - 1);
+            }
             case GLFW.GLFW_KEY_UP -> cycle(-1);
             case GLFW.GLFW_KEY_DOWN -> cycle(1);
             default -> { return super.keyPressed(input); }

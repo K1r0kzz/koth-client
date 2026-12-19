@@ -17,6 +17,7 @@ abstract class MenuBackgroundMixin {
 
     @Inject(method = "renderPanoramaBackground", at = @At("HEAD"), cancellable = true)
     private void koth$nebula(DrawContext context, float delta, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
         if (KothMenus.styled()) {
             KothMenus.background(context, width, height);
             callback.cancel();
@@ -25,11 +26,13 @@ abstract class MenuBackgroundMixin {
 
     @Inject(method = "renderWithTooltip", at = @At("TAIL"))
     private void koth$afterScreen(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
         KothMenus.afterScreen((Screen)(Object)this, context, mouseX, mouseY);
     }
 
     @Inject(method = "applyBlur", at = @At("HEAD"), cancellable = true)
     private void koth$skipBlur(DrawContext context, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
         if (KothMenus.styled() && KothMenus.outsideWorld()) callback.cancel();
     }
 }

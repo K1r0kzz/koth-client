@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class InGameHudMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void kothPort$hud(DrawContext context, RenderTickCounter counter, CallbackInfo ci) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
         Port.renderHud(context, counter.getTickProgress(true));
     }
 }

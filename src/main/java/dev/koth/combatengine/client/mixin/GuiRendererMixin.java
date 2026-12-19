@@ -70,6 +70,7 @@ public abstract class GuiRendererMixin implements Platform.GuiLoop {
       )}
    )
    private void prepareHudPass(CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       this.kothc$pendingHud = false;
       this.kothc$drawHudBeforeBlur = false;
       this.kothc$mirrorDraws = false;
@@ -109,6 +110,7 @@ public abstract class GuiRendererMixin implements Platform.GuiLoop {
       )}
    )
    private void renderHudAtBlur(GameRenderer renderer, Operation<Void> original) {
+      if (dev.koth.hud.KothCapture.publicPass()) { original.call(renderer); return; }
       if (this.kothc$drawHudBeforeBlur) {
          this.kothc$drawHudBeforeBlur = false;
          this.kothc$pendingHud = false;
@@ -148,6 +150,7 @@ public abstract class GuiRendererMixin implements Platform.GuiLoop {
       int end,
       Operation<Void> original
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) { original.call(renderer, label, target, dynamicTransforms, fog, indices, indexType, start, end); return; }
       original.call(new Object[]{renderer, label, target, dynamicTransforms, fog, indices, indexType, start, end});
       if (this.kothc$mirrorDraws) {
          Framebuffer overlay = KothCombatClient.externalRenderer.framebufferBlur().framebuffer();
@@ -164,6 +167,7 @@ public abstract class GuiRendererMixin implements Platform.GuiLoop {
       )}
    )
    private void finishPendingHud(CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (this.kothc$pendingHud) {
          this.kothc$pendingHud = false;
          this.kothc$drawHudBeforeBlur = false;

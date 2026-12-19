@@ -33,6 +33,7 @@ public class MixinInGameHud {
       cancellable = true
    )
    private void onRender(DrawContext context, RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       ShowHUD.updateTotemsHotbar();
       if (ScreenSoundsUtils.isScreenGuiApiOpen()) {
          ClampMatrixUtils.renderFlag(context, renderTickCounter.getTickProgress(false));
@@ -55,6 +56,7 @@ public class MixinInGameHud {
       cancellable = true
    )
    private void onRenderChat(DrawContext drawContext, RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (ScreenSoundsUtils.isGuiClickApiOpen()) {
          callbackInfo.cancel();
       }
@@ -66,6 +68,7 @@ public class MixinInGameHud {
       method = {"method_55803(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V", "method_70837(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V", "method_55800(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V", "method_55801(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V", "method_55804(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V"}
    )
    private void onRenderServerHudLayer(DrawContext drawContext, RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (ScreenSoundsUtils.isGuiClickApiOpen()) {
          callbackInfo.cancel();
       }
@@ -77,6 +80,7 @@ public class MixinInGameHud {
       cancellable = true
    )
    private void onRenderCrosshair(DrawContext drawContext, RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (MinecraftClient.getInstance().currentScreen != null || CustomCrosshair.isFlag()) {
          callbackInfo.cancel();
       }
@@ -90,6 +94,7 @@ public class MixinInGameHud {
       )}
    )
    private boolean kothFreecamCrosshair(boolean kothFreecamFlag) {
+      if (dev.koth.hud.KothCapture.publicPass()) return kothFreecamFlag;
       return kothFreecamFlag || Freecam.isBaseInstance();
    }
 
@@ -99,6 +104,7 @@ public class MixinInGameHud {
       cancellable = true
    )
    private void onRenderStatusEffectOverlay(DrawContext drawContext, RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       Module m = ModuleRegistry.getModule(ShowHUD.class);
       if (m != null && m.isEnabled()) {
          callbackInfo.cancel();
@@ -111,6 +117,7 @@ public class MixinInGameHud {
       cancellable = true
    )
    private void onRenderVignetteOverlay(DrawContext drawContext, Entity entity, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       Module m = ModuleRegistry.getModule(ShowHUD.class);
       if (m != null && m.isEnabled()) {
          callbackInfo.cancel();
@@ -124,6 +131,7 @@ public class MixinInGameHud {
       method = {"method_1759(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V"}
    )
    private void kothCustomHotbar(DrawContext context, RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (ShowHUD.isSpectatorHidden() && HotbarHud.canInstanceFlag(context, renderTickCounter)) {
          callbackInfo.cancel();
       }
@@ -136,6 +144,7 @@ public class MixinInGameHud {
       require = 0
    )
    private void kothHideStatusBars(DrawContext drawContext, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (ShowHUD.isKeybindsLevel()) {
          callbackInfo.cancel();
       }
@@ -150,6 +159,7 @@ public class MixinInGameHud {
       )}
    )
    private boolean kothHideExperienceBar(boolean kothHideFlag) {
+      if (dev.koth.hud.KothCapture.publicPass()) return kothHideFlag;
       return kothHideFlag && !ShowHUD.isKeybindsLevel();
    }
 
@@ -159,6 +169,7 @@ public class MixinInGameHud {
       require = 0
    )
    private void kothLiftHeldItemTooltip(DrawContext drawContext, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       this.kothLiftText(drawContext);
    }
 
@@ -168,6 +179,7 @@ public class MixinInGameHud {
       require = 0
    )
    private void kothDropHeldItemTooltip(DrawContext drawContext, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       this.kothDropText(drawContext);
    }
 
@@ -177,6 +189,7 @@ public class MixinInGameHud {
       method = {"method_55800(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V"}
    )
    private void kothLiftOverlayMessage(DrawContext drawContext, RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!ScreenSoundsUtils.isGuiClickApiOpen()) {
          this.kothLiftText(drawContext);
       }
@@ -188,6 +201,7 @@ public class MixinInGameHud {
       method = {"method_55800(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V"}
    )
    private void kothDropOverlayMessage(DrawContext drawContext, RenderTickCounter renderTickCounter, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       this.kothDropText(drawContext);
    }
 

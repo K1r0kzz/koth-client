@@ -53,7 +53,7 @@ public final class SkyEffectController {
    private static final float TWO_PI = (float)(Math.PI * 2.0);
    private static final float BREATHING_PERIOD_SECONDS = 7.0F;
    private static final float PLANET_RADIUS_TANGENT = (float)Math.tan(0.15);
-   private static final int SKY_UNIFORM_BUFFER_BYTES = 128 + (39 + (SkyAppearancePreset.values().length - 1) * 2) * 16;
+   private static final int SKY_UNIFORM_BUFFER_BYTES = 128 + (44 + (SkyAppearancePreset.values().length - 1) * 2) * 16;
    private static final Vector3f PLANET_DIRECTION = directionFromAngles(35.0F, 30.0F);
    private static final Vector3f PLANET_RIGHT_AXIS = new Vector3f(PLANET_DIRECTION).cross(0.0F, 1.0F, 0.0F).normalize();
    private static final Vector3f PLANET_UP_AXIS = new Vector3f(PLANET_RIGHT_AXIS).cross(PLANET_DIRECTION);
@@ -64,8 +64,8 @@ public final class SkyEffectController {
    private static final float SINGULARITY_SHADOW_RADIUS = 0.08279999F;
    private static final float[] paletteRgb = new float[57];
    private static final float[] blendedPaletteRgb = new float[57];
-   private static final float[] rawSettings = new float[15];
-   private static final float[] smoothedSettings = new float[15];
+   private static final float[] rawSettings = new float[28];
+   private static final float[] smoothedSettings = new float[28];
    private static final SkyAppearancePreset[] appearancePresets = SkyAppearancePreset.values();
    private static final float[] presetBlendWeights = new float[appearancePresets.length - 1];
    private static final SkyAppearanceTransition[] appearanceTransitions = new SkyAppearanceTransition[appearancePresets.length];
@@ -169,6 +169,15 @@ public final class SkyEffectController {
       rawSettings[13] = (float) KothRuntimeModules.number(KothSky.NAME, "Pattern intensity", 0.8, 0.0, 1.0);
       rawSettings[14] = (float) KothRuntimeModules.number(KothSky.NAME, "Brightness", 1.0, 0.5, 1.5);
 
+      rawSettings[15] = (float) KothRuntimeModules.number(KothSky.NAME, "Black hole count", 6.0, 3.0, 9.0);
+      rawSettings[16] = (float) KothRuntimeModules.number(KothSky.NAME, "Pull", 0.5, 0.0, 1.0);
+      rawSettings[17] = (float) KothRuntimeModules.number(KothSky.NAME, "Glass", 0.25, 0.0, 1.0);
+      rawSettings[18] = (float) KothRuntimeModules.number(KothSky.NAME, "Softness", 0.35, 0.0, 1.0);
+      Colorway colorway = KothSky.colorway();
+      writeColour(19, colorway.main());
+      writeColour(22, colorway.second());
+      writeColour(25, colorway.light());
+
       float settingsBlend = hasCurrentSky ? 1.0F - (float)Math.exp(-deltaSeconds * 3.5F) : 1.0F;
       for (int styleIndex = 0; styleIndex < presetBlendWeights.length; styleIndex++) {
          float targetWeight = KothSky.index("Sky style", KothRuntimeModules.choice(KothSky.NAME, "Sky style", "Galaxy")) == styleIndex + 1 ? 1.0F : 0.0F;
@@ -251,8 +260,8 @@ public final class SkyEffectController {
          }
 
          SkyAppearancePreset preset = appearancePresets[presetIndex + 1];
-         int firstPresetColor = appearanceTransitions[presetIndex + 1].carry(preset.firstSkyColor);
-         int secondPresetColor = appearanceTransitions[presetIndex + 1].carry(preset.secondSkyColor);
+         int firstPresetColor = appearanceTransitions[presetIndex + 1].carry(KothSky.horizon(preset, false));
+         int secondPresetColor = appearanceTransitions[presetIndex + 1].carry(KothSky.horizon(preset, true));
          for (int channel = 0; channel < 3; channel++) {
             int shift = 16 - channel * 8;
             float firstChannel = (firstPresetColor >> shift & 0xFF) / 255.0F;
@@ -649,8 +658,13 @@ public final class SkyEffectController {
          .putVec4(1.0F / viewportWidth, 1.0F / viewportHeight, drawSpaceLayers ? 1.0F : 0.0F, opacity)
          .putVec4(underwater ? 1.0F : 0.0F, auroraSurge, 0.0F, 0.0F)
          .putVec4(presetBlendWeights[0], presetBlendWeights[1], presetBlendWeights[2], presetBlendWeights[3])
-         .putVec4(presetBlendWeights[4], presetBlendWeights[5], presetBlendWeights[6], 0.0F)
-         .putVec4(smoothedSettings[13], smoothedSettings[14], 0.0F, 0.0F);
+         .putVec4(presetBlendWeights[4], presetBlendWeights[5], presetBlendWeights[6], presetBlendWeights[7])
+         .putVec4(smoothedSettings[13], smoothedSettings[14], 0.0F, 0.0F)
+         .putVec4(presetBlendWeights[8], presetBlendWeights[9], presetBlendWeights[10], presetBlendWeights[11])
+         .putVec4(smoothedSettings[15], smoothedSettings[16], smoothedSettings[17], smoothedSettings[18])
+         .putVec4(smoothedSettings[19], smoothedSettings[20], smoothedSettings[21], 1.0F)
+         .putVec4(smoothedSettings[22], smoothedSettings[23], smoothedSettings[24], 1.0F)
+         .putVec4(smoothedSettings[25], smoothedSettings[26], smoothedSettings[27], 1.0F);
 
       for (int paletteColorIndex = 0; paletteColorIndex < 17; paletteColorIndex++) {
          int colorOffset = paletteColorIndex * 3;
@@ -736,6 +750,9 @@ public final class SkyEffectController {
          length = perpendicular.length();
       }
       return perpendicular.div(length);
+   }
+   private static void writeColour(int offset, int rgb) {
+      for (int channel = 0; channel < 3; channel++) rawSettings[offset + channel] = (rgb >> 16 - channel * 8 & 0xFF) / 255.0F;
    }
    private static void writePaletteColor(int paletteIndex, int packedColor) {
       int colorOffset = paletteIndex * 3;

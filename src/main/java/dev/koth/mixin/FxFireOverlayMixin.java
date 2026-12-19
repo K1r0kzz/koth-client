@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class FxFireOverlayMixin {
     @Inject(method = "renderFireOverlay", at = @At("HEAD"), cancellable = true)
     private static void kothFx$fire(CallbackInfo ci) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
         if (KothVisuals.eventBus.hasListeners(FireOverlayEvent.class) && new FireOverlayEvent().post()) ci.cancel();
     }
 }

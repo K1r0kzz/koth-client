@@ -177,7 +177,7 @@ public final class KeyClickPlayer {
                AL10.alSourcei(sourcefErrorValue2, 4105, this.memFree[index]);
                AL10.alSourcef(sourcefErrorValue2, 4106, Math.max(0.0F, sourcefErrorBound));
                AL10.alSourcef(sourcefErrorValue2, 4099, 1.0F);
-               AL10.alSourcePlay(sourcefErrorValue2);
+               if (!dev.koth.hud.KothCapture.muteClientSounds()) AL10.alSourcePlay(sourcefErrorValue2);
                int alGetError = AL10.alGetError();
                if (alGetError != 0) {
                   if (this.ticksSinceClick++ < 3) {

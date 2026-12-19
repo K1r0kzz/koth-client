@@ -1,5 +1,16 @@
 # KOTH Client changelog
 
+## 0.3.0-beta.3 (Beta v3)
+
+- Hand Aura redone: a soft glow with cold smoke and light trails. Glow, Trails, Smoke and Inner Light can each be switched off
+- Hit Particles redone: Points, Stars, Orbit and Shards, with colorways, size, glow, lifetime and gravity
+- Five new skies: Black Holes, Totality, Saturnrise, Supernova, and Colorway in three colours of your choice. Thirteen in total
+- Auto Mace: Stun Slam is timed in ticks, from 1 to 4. It takes an axe from your hotbar, works in mid air and hits sooner if you are about to land
+- Silent rotations reworked for Auto Mace, Kill Aura, Wind Charge Aura, Auto Drain and the anchor modules
+- Streamproof rebuilt
+- New setup wizard: look, layout, HUD and menu key
+- The release now has two jars: the PvP edition and the Dashboard edition
+
 ## 0.3.0-beta.2 (Beta v2)
 
 - New PvP GUI: one window with a sidebar, module cards, a settings panel, online configs, friends, themes and client settings

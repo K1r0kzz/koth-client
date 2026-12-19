@@ -62,7 +62,8 @@ public abstract class WindowMixin implements Platform.DisplayControl {
       )
    )
    private void applyBorderlessFullscreen(long window, long monitor, int requestedX, int requestedY, int requestedWidth, int requestedHeight, int refreshRate) {
-      if (monitor != 0L && KothCombatClient.externalRendererActive && org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.WINDOWS) {
+      if (monitor != 0L && (KothCombatClient.externalRendererActive || dev.koth.hud.KothCapture.borderlessFullscreen())
+         && org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.WINDOWS) {
          GLFWVidMode videoMode = GLFW.glfwGetVideoMode(monitor);
          if (videoMode == null) {
             this.kothc$restoreDecorations(window);

@@ -24,6 +24,7 @@ public abstract class InGameHudMixin {
       cancellable = true
    )
    private void onRenderHead(DrawContext context, RenderTickCounter tickCounter, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled) {
          InGameHudEvent event = new InGameHudEvent();
          event.post();
@@ -39,6 +40,7 @@ public abstract class InGameHudMixin {
       cancellable = true
    )
    public void onRenderHotbarHead(DrawContext context, RenderTickCounter tickCounter, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled && Hotbar.replacesVanillaHotbar()) {
          callback.cancel();
       }
@@ -50,6 +52,7 @@ public abstract class InGameHudMixin {
       cancellable = true
    )
    public void onRenderVignetteOverlayHead(DrawContext context, Entity entity, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled) {
          VignetteOverlayEvent event = new VignetteOverlayEvent();
          event.post();
@@ -65,6 +68,7 @@ public abstract class InGameHudMixin {
       cancellable = true
    )
    public void onRenderNauseaOverlayHead(DrawContext context, float strength, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled) {
          NauseaOverlayEvent event = new NauseaOverlayEvent();
          event.post();
@@ -80,6 +84,7 @@ public abstract class InGameHudMixin {
       cancellable = true
    )
    public void onRenderSpyglassOverlayHead(DrawContext context, float scale, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled) {
          SpyglassOverlayEvent event = new SpyglassOverlayEvent();
          event.post();
@@ -95,6 +100,7 @@ public abstract class InGameHudMixin {
       cancellable = true
    )
    public void onRenderPortalOverlayHead(DrawContext context, float strength, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled) {
          PortalOverlayEvent event = new PortalOverlayEvent();
          event.post();

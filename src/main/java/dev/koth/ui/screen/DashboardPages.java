@@ -120,8 +120,8 @@ public abstract class DashboardPages extends DashboardShowcase {
         });
         text("Streamproof", obs.x + 38, obs.y + 13, 13, INK, true);
         text(KothCapture.status(), obs.x + 14, obs.y + 42, 11, MUTED, false);
-        text("Switches to windowed mode on Windows", obs.x + 14, obs.y + 62, 11, MUTED, false);
-        text("Hides KOTH HUD, ClickGUI and module alerts", obs.x + 14, obs.y + 79, 11, INK, false);
+        text("Fullscreen runs borderless while it is on", obs.x + 14, obs.y + 62, 11, MUTED, false);
+        text("Hides KOTH HUD, ClickGUI, alerts and sounds", obs.x + 14, obs.y + 79, 11, INK, false);
         checkbox(new Box(obs.x + 14, obs.y + 101, 16, 16), settings.preferences.streamproofVisuals, () -> {
             settings.preferences.streamproofVisuals = !settings.preferences.streamproofVisuals;
             settings.save();

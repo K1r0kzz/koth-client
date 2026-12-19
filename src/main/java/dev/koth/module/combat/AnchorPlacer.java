@@ -74,7 +74,7 @@ public final class AnchorPlacer extends PortModule implements Rotation.Source {
             Vec3d point = Anchors.topPoint(pos);
             if (point == null || mc.player.getEyePos().distanceTo(point) > 4.4) continue;
             Rotation rotation = Aim.jitter(Rotations.limitedTowards(point), point);
-            float yaw = rotation.yaw - mc.player.getYaw(), pitch = rotation.pitch - mc.player.getPitch();
+            float yaw = Aim.wrap(rotation.yaw - mc.player.getYaw()), pitch = rotation.pitch - mc.player.getPitch();
             if (Math.abs(yaw) > num("Silent Aim FOV")) continue;
             if (!(Aim.raycast(rotation) instanceof BlockHitResult hit) || !(hit.getBlockPos().equals(pos) || hit.getBlockPos().up().equals(pos))) continue;
             double angle = Math.sqrt(yaw * yaw + pitch * pitch);

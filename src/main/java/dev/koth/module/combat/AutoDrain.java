@@ -92,7 +92,7 @@ public final class AutoDrain extends PortModule implements Rotation.Source {
             if (below == null || below.getType() != HitResult.Type.BLOCK || !(below instanceof BlockHitResult blockHit)) return null;
             hit = blockHit;
         } else rotation = Rotations.limitedTowards(hit.getPos());
-        if (Math.abs(rotation.yaw - mc.player.getYaw()) > num("Silent Aim FOV")) return null;
+        if (Math.abs(dev.koth.combat.Aim.wrap(rotation.yaw - mc.player.getYaw())) > num("Silent Aim FOV")) return null;
         if (rotation.flag) return rotation;
         Rotations.set(rotation);
         if (drain(pos, hit)) { timer.reset(); delay.reroll(); }

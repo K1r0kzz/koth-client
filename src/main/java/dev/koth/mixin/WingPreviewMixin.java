@@ -27,6 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class WingPreviewMixin {
     @Inject(method = "drawEntity(Lnet/minecraft/entity/LivingEntity;)Lnet/minecraft/client/render/entity/state/EntityRenderState;", at = @At("RETURN"))
     private static void koth$markPreview(LivingEntity entity, CallbackInfoReturnable<EntityRenderState> callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
         if (callback.getReturnValue() instanceof PlayerEntityRenderState state) KothWings.markPreview(state);
     }
 }

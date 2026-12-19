@@ -73,7 +73,7 @@ public final class BotSuite {
     registered = true;
     ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
     HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.of("kothclient", "bot_dock"),
-        (graphics, tick) -> BotCards.render(graphics, tick.getTickProgress(true)));
+        (graphics, tick) -> { if (!dev.koth.hud.KothCapture.publicPass()) BotCards.render(graphics, tick.getTickProgress(true)); });
     WorldRenderEvents.END_MAIN.register(BotWorld::render);
   }
 

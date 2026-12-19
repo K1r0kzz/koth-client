@@ -341,19 +341,25 @@ public class RotationManager {
          pitch = this.managedPitch;
       }
 
+      return new float[]{yaw, pitch};
+   }
+
+   /** Records the rotation that really goes out, whichever module set it, for the third-person view of the silent aim. */
+   public void onMotionSent(ClientPlayerEntity player, float yaw, float pitch) {
       SimonClientPlayerAccessor reported = (SimonClientPlayerAccessor)player;
       this.previousMotionYaw = reported.simon$getLastYawClient();
       this.previousMotionPitch = reported.simon$getLastPitchClient();
       this.motionYaw = yaw;
       this.motionPitch = pitch;
-      boolean rotationChanged = this.motionYaw != player.getYaw() || this.motionPitch != player.getPitch();
+      // In a vehicle the camera follows the head, so turning the shown head would turn the view.
+      boolean rotationChanged = (this.motionYaw != player.getYaw() || this.motionPitch != player.getPitch())
+         && (this.hasAdaptiveController() || !player.hasVehicle());
       if (!this.renderRotationActive && rotationChanged) {
          this.renderBodyYaw = player.bodyYaw;
          this.previousRenderBodyYaw = player.lastBodyYaw;
       }
 
       this.renderRotationActive = rotationChanged;
-      return new float[]{yaw, pitch};
    }
 
    /** chat-v4: EntityPlayerSP lastReportedPitch while silent, else the camera entity's previous pitch. */

@@ -69,6 +69,7 @@ public abstract class MixinHeldItemRenderer {
       cancellable = true
    )
    private void koth$kothSwing(float progress, MatrixStack matrices, int side, Arm arm, CallbackInfo ci) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (ModuleRegistry.getModule(Animations.class) instanceof Animations animation && animation.isEnabled()) {
          animation.swing(matrices, arm, progress);
          ci.cancel();
@@ -111,6 +112,7 @@ public abstract class MixinHeldItemRenderer {
       int kothbeforeHandsValue2,
       CallbackInfo callbackInfo
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       AttachmentFramebuffer.getInstance().updatePostTextureTrailSamplerActive();
    }
 
@@ -126,6 +128,7 @@ public abstract class MixinHeldItemRenderer {
       int kothafterHandsValue2,
       CallbackInfo callbackInfo
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       AttachmentFramebuffer renderer = AttachmentFramebuffer.getInstance();
       renderer.updatePostTexture3();
       renderer.isAmountPost();
@@ -147,6 +150,7 @@ public abstract class MixinHeldItemRenderer {
       Arm arm,
       CallbackInfo callbackInfo
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       this.kothe$poseKnifeArm(matrixStack);
    }
 
@@ -166,6 +170,7 @@ public abstract class MixinHeldItemRenderer {
       Arm arm,
       CallbackInfo callbackInfo
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       this.kothe$poseKnifeArm(matrixStack);
    }
 
@@ -336,6 +341,7 @@ public abstract class MixinHeldItemRenderer {
       int glintEnumValue,
       CallbackInfo callbackInfo
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       SwordInspect si = (SwordInspect)ModuleRegistry.getModule(SwordInspect.class);
       if (si != null && si.canSwappedSlot(abstractClientPlayerEntity, hand, stack)) {
          si.handleGlintEnum(abstractClientPlayerEntity, stack, matrices, orderedRenderCommandQueue, glintEnumValue);

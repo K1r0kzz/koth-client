@@ -2574,6 +2574,12 @@
   "why": "Only draws on your screen; the server never sees it.",
   "adjust": []
  },
+ "Death Animation": {
+  "level": 0,
+  "description": "Dead players float up, turn once and dissolve.",
+  "why": "Only draws on your screen; the server never sees it.",
+  "adjust": []
+ },
  "Kill Effect": {
   "level": 0,
   "description": "Effect when you kill a player.",

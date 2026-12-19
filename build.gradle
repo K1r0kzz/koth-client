@@ -1,7 +1,7 @@
 plugins {
     id 'net.fabricmc.fabric-loom-remap' version '1.18.4'
 }
-version = '0.3.0-beta.2'
+version = '0.3.0-beta.3'
 group = 'dev.koth'
 repositories {
     maven { url = 'https://maven.fabricmc.net/' }

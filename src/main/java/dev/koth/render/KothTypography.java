@@ -240,7 +240,20 @@ public final class KothTypography implements AutoCloseable {
             vanillaDraw(graphics, value, x, y, size, colorAt.applyAsInt(vanillaWidth(value, size, bold) / 2), bold);
             return;
         }
-        Rendered label = rendered(graphics, new Label(value, size, bold, false, false));
+        shaded(graphics, new Label(value, size, bold, false, false), x, y, colorAt);
+    }
+
+    /** {@link #heading} coloured column by column, like {@link #drawShaded}; returns the width like heading. */
+    public int headingShaded(DrawContext graphics, String value, int x, int y, int size, java.util.function.IntUnaryOperator colorAt) {
+        if (value.isEmpty()) return 0;
+        if (vanilla) return heading(graphics, value, x, y, size, colorAt.applyAsInt(0));
+        var label = new Label(value, size, true, false, true);
+        shaded(graphics, label, x, y, colorAt);
+        return (int)Math.ceil(font(label).getStringBounds(value, METRICS).getWidth());
+    }
+
+    private void shaded(DrawContext graphics, Label key, int x, int y, java.util.function.IntUnaryOperator colorAt) {
+        Rendered label = rendered(graphics, key);
         int r = label.resolution, regionHeight = label.height * r;
         // Neighbouring columns of one colour go out as a single slice: same pixels, far fewer elements.
         for (int column = 0, end; column < label.width; column = end) {

@@ -39,6 +39,7 @@ public class PillHotbarMixin {
 
     @Inject(method = "renderHotbar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/render/RenderTickCounter;)V", at = @At("HEAD"), cancellable = true)
     private void koth$pillHotbar(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
         if (!PillHotbar.enabled()) return;
         PlayerEntity player = getCameraPlayer();
         if (player == null) return;

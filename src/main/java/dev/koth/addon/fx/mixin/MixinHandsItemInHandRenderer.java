@@ -33,6 +33,7 @@ public abstract class MixinHandsItemInHandRenderer {
       int light,
       CallbackInfo ci
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (HandsModule.live != null) {
          boolean mainHand = hand == Hand.MAIN_HAND;
          Arm arm = mainHand ? player.getMainArm() : player.getMainArm().getOpposite();

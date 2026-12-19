@@ -58,6 +58,7 @@ public class MixinPlayerEntityRendererBrainrot {
       Sprite sprite,
       Operation<Void> operation
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) { operation.call(orderedRenderCommandQueue, modelPart, matrixStack, renderLayer, kothbrainrotArmValue, kothbrainrotArmValue2, sprite); return; }
       PlayerEntityModel model = (PlayerEntityModel)((PlayerEntityRenderer)(Object)this).getModel();
       if (!RenderMatrixUtilsWarm.canPersonCustom(orderedRenderCommandQueue, modelPart, matrixStack, kothbrainrotArmValue, modelPart == model.rightArm)) {
          operation.call(new Object[]{orderedRenderCommandQueue, modelPart, matrixStack, renderLayer, kothbrainrotArmValue, kothbrainrotArmValue2, sprite});

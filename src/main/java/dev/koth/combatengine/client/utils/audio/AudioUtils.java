@@ -137,6 +137,10 @@ public final class AudioUtils implements MinecraftAccess {
    }
 
    public static void tick() {
+      if (dev.koth.hud.KothCapture.muteClientSounds()) {
+         playbackRequests.clear();
+         return;
+      }
       PlaybackRequest request;
       while ((request = playbackRequests.poll()) != null) {
          int[] source = new int[1];

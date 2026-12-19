@@ -433,7 +433,7 @@ public final class RotationManager extends ClientHandler {
                   mouseX = 0.0F;
                }
 
-               if (Math.abs(desired.pitch() - current.yaw()) < step * 0.5F) {
+               if (Math.abs(desired.pitch() - current.pitch()) < step * 0.5F) {
                   mouseY = 0.0F;
                }
 

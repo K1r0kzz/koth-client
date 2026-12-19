@@ -31,7 +31,7 @@ public final class WindChargeAura extends PortModule implements Rotation.Source 
         Rotation rotation = Rotations.limitedTowards(center);
         if (bool("Humanized Aim") && !rotation.flag) rotation = Aim.jitter(rotation, center);
         float maxYaw = num("Max Yaw") * 2.0F;
-        if (rotation.yaw - mc.player.getYaw() > maxYaw || rotation.yaw - mc.player.getYaw() < -maxYaw) return null;
+        if (Math.abs(Aim.wrap(rotation.yaw - mc.player.getYaw())) > maxYaw) return null;
         if (!mc.player.canSee(charge) || distance(charge) > num("Reach") || waiting) return null;
         if (rotation.flag) return rotation;
         Inv.attack(charge);

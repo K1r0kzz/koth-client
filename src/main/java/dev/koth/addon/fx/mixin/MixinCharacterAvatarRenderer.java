@@ -41,6 +41,7 @@ public abstract class MixinCharacterAvatarRenderer<T extends PlayerLikeEntity & 
    private void kothfx$characterFirstPersonHand(
       MatrixStack poseStack, OrderedRenderCommandQueue collector, int light, Identifier skin, ModelPart arm, boolean sleeve, CallbackInfo ci
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (CharacterLayer.firstPersonHand((PlayerEntityModel)(Object)this.getModel(), poseStack, collector, light, arm)) {
          ci.cancel();
       }

@@ -30,6 +30,7 @@ abstract class HeldItemAnimationsMixin {
     @Inject(method = "swingArm(FLnet/minecraft/client/util/math/MatrixStack;ILnet/minecraft/util/Arm;)V",
         at = @At("HEAD"), cancellable = true)
     private void koth$swing(float progress, MatrixStack pose, int handSide, Arm arm, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
         int mode = KothRuntimeModules.animationMode();
         if (mode == 0) return;
         int side = arm == Arm.RIGHT ? 1 : -1;

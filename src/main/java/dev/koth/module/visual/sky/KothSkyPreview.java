@@ -42,6 +42,7 @@ public final class KothSkyPreview implements AutoCloseable {
         var colour = KothSky.colours(style);
         long tick = motion ? System.nanoTime() / 83_333_333L : 0;
         long token = 31 * (31 * tick + index) + colour.hashCode();
+        if (style == SkyAppearancePreset.COLORWAY) token = 31 * token + KothSky.colorway().hashCode();
         if (sample != token) {
             transition.followPicture(style, 1);
             var canvas = new Canvas(raster.createGraphics());
@@ -130,7 +131,7 @@ public final class KothSkyPreview implements AutoCloseable {
          case 5 -> paintRainClouds(canvas, x, y, width, height, animationTime, transition);
          case 6 -> paintWinterSky(canvas, x, y, width, height, animationTime, transition);
          case 7 -> paintFireSky(canvas, x, y, width, height, animationTime, transition);
-         default -> { }
+         default -> SkyPictures.paint(canvas.g, SkyAppearancePreset.values()[appearanceIndex], (int)width, (int)height, animationTime, transition);
       }
    }
 

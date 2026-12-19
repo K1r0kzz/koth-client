@@ -60,7 +60,7 @@ public final class KillAura extends PortModule implements Rotation.Source {
         Vec3d point = aimPoint(target);
         Rotation rotation = Rotations.limitedTowards(point);
         if (bool("Humanized Aim") && !rotation.flag) rotation = Aim.jitter(rotation, point);
-        if (rotation.yaw - mc.player.getYaw() > maxYaw || rotation.yaw - mc.player.getYaw() < -maxYaw) return null;
+        if (Math.abs(Aim.wrap(rotation.yaw - mc.player.getYaw())) > maxYaw) return null;
         if (!mc.player.canSee(target) || World.webBetween(target) || reach(target) > num("Reach") || wait) return null;
         if (rotation.flag) return rotation;
         if (num("Miss Chance") > 0.0F && Aim.rand(0.0F, 100.0F) < num("Miss Chance")) { timer.reset(); return null; }

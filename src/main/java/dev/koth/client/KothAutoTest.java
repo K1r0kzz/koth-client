@@ -227,15 +227,26 @@ public final class KothAutoTest {
             String res = size[0] + "x" + size[1];
             steps.add(new Step("resize-" + res, () -> { client.getWindow().setWindowedSize(size[0], size[1]); scale(client, 2); }, 40));
             steps.add(new Step("wizard-open", () -> wizard(client), 4));
-            steps.add(new Step("wizard-open-shot", () -> shot(client, "wizard-opening-" + res), 2));
+            steps.add(new Step("wizard-open-shot", () -> shot(client, "wizard-opening-" + res), 10));
+            steps.add(new Step("wizard-intro-shot", () -> shot(client, "wizard-intro-" + res), 13));
+            steps.add(new Step("wizard-glide-shot", () -> shot(client, "wizard-glide-" + res), 2));
             steps.add(new Step("wizard-slide", () -> { wizard(client).showStep(0); }, 20));
             steps.add(new Step("wizard-slide-go", () -> wizard(client).goTo(1), 3));
             steps.add(new Step("wizard-slide-shot", () -> shot(client, "wizard-sliding-" + res), 2));
-            for (int i = 0; i < 5; i++) {
+            for (int i = 0; i < dev.koth.ui.menu.KothSetupWizard.STEP_COUNT; i++) {
                 int index = i;
                 steps.add(new Step("wizard-step", () -> wizard(client).showStep(index), 30));
                 steps.add(new Step("wizard-step-shot", () -> shot(client, "wizard-" + (index + 1) + "-" + res), 2));
             }
+        }
+        steps.add(new Step("wizard-walk", () -> { var w = wizard(client); w.showStep(0); w.slowestSlide = 0; }, 30));
+        for (int i = 1; i < dev.koth.ui.menu.KothSetupWizard.STEP_COUNT; i++) {
+            int index = i;
+            steps.add(new Step("wizard-walk", () -> wizard(client).goTo(index), 45));
+            steps.add(new Step("wizard-walk-report", () -> {
+                LOG.info("wizard slide to page {}: slowest frame {} ms", index + 1, Math.round(wizard(client).slowestSlide));
+                wizard(client).slowestSlide = 0;
+            }, 1));
         }
         fps(client, "wizard", () -> { var w = new dev.koth.ui.menu.KothSetupWizard(client.currentScreen); w.showStep(1); return w; });
         steps.add(new Step("done", () -> {

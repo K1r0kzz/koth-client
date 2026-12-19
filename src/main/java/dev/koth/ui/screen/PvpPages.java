@@ -958,8 +958,8 @@ final class PvpPages {
         var prefs = gui.settings.preferences;
         boolean active = dev.koth.hud.KothCapture.active();
         themeCard(b, "streamproof", "layers", "Streamproof",
-            active ? dev.koth.hud.KothCapture.status() : "Hides KOTH from recordings. Switches to windowed mode.");
-        switchRow("streamproof", body(b, BODY_TOP, ROW_H), "Hide HUD, menu and alerts", active, () -> {
+            active ? dev.koth.hud.KothCapture.status() : "Hides KOTH from recordings and streams.");
+        switchRow("streamproof", body(b, BODY_TOP, ROW_H), "Hide HUD, menus, alerts and sounds", active, () -> {
             dev.koth.hud.KothCapture.toggle();
             prefs.streamproof = dev.koth.hud.KothCapture.active();
             gui.settings.save();

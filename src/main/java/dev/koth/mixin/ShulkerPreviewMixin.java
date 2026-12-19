@@ -34,6 +34,7 @@ abstract class ShulkerPreviewMixin {
 
     @Inject(method = "drawMouseoverTooltip(Lnet/minecraft/client/gui/DrawContext;II)V", at = @At("HEAD"), cancellable = true)
     private void koth$previewTooltip(DrawContext graphics, int x, int y, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
         var handler = ((HandledScreen<?>)(Object)this).getScreenHandler();
         if (koth$shulker.render(graphics, focusedSlot, x, y, handler.getCursorStack().isEmpty())) {
             koth$shulker.drawItemTooltip(graphics, x, y);

@@ -88,10 +88,18 @@ public final class Rotations {
         if (player == null) { last = null; sent = null; return; }
         if (sources.isEmpty() && current == null && release == null) { last = null; sent = null; return; }
         if (last == null) last = new Rotation(player.getYaw(), player.getPitch());
-        boolean wanted = false, had = current != null;
+        boolean wanted = false, had = current != null, actedBefore = acted;
+        int winner = 0;
+        // Highest priority first. Only one rotation is sent per tick: once a module aims, lower priorities wait, and once
+        // it hits or places, nobody else may replace the rotation it did that with.
         for (var source : sources) {
+            if (wanted && source.priority() < winner) break;
             var rotation = source.rotation();
-            if (rotation != null) { current = rotation; wanted = true; }
+            if (rotation == null) continue;
+            current = rotation;
+            wanted = true;
+            winner = source.priority();
+            if (acted && !actedBefore) break;
         }
         if (!wanted && current != null) {
             float difference = Math.abs(current.yaw - player.getYaw());

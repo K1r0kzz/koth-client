@@ -25,6 +25,7 @@ public abstract class MixinHandModelItemInHandRenderer {
    private void kothfx$longRightArm(
       PlayerEntityRenderer<?> renderer, MatrixStack pose, OrderedRenderCommandQueue collector, int light, Identifier skin, boolean sleeve, Operation<Void> original
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) { original.call(renderer, pose, collector, light, skin, sleeve); return; }
       original.call(new Object[]{renderer, pose, collector, light, skin, sleeve});
       if (HandModelModule.active != null) {
          pose.push();
@@ -43,6 +44,7 @@ public abstract class MixinHandModelItemInHandRenderer {
    private void kothfx$longLeftArm(
       PlayerEntityRenderer<?> renderer, MatrixStack pose, OrderedRenderCommandQueue collector, int light, Identifier skin, boolean sleeve, Operation<Void> original
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) { original.call(renderer, pose, collector, light, skin, sleeve); return; }
       original.call(new Object[]{renderer, pose, collector, light, skin, sleeve});
       if (HandModelModule.active != null) {
          pose.push();

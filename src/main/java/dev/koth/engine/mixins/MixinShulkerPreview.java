@@ -33,6 +33,7 @@ public abstract class MixinShulkerPreview extends Screen {
       cancellable = true
    )
    private void koth$preview(DrawContext g, int mx, int my, CallbackInfo ci) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (this.koth$preview.render(g, this.field_2787, mx, my, this.width, this.height, ((HandledScreen)(Object)this).getScreenHandler().getCursorStack().isEmpty())) {
          ci.cancel();
       }

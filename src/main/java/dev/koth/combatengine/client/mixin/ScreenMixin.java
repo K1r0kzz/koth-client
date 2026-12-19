@@ -15,6 +15,7 @@ public class ScreenMixin {
       at = {@At("HEAD")}
    )
    private void onRenderWithTooltipHead(DrawContext context, int mouseX, int mouseY, float tickProgress, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       ((Platform.GuiState)context.state).markScreenLayerStart();
    }
 }

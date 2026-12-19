@@ -1,13 +1,42 @@
 {
  "title": "What's new",
  "items": [
-  "New PvP GUI with every module, online configs and client settings",
-  "Auto Hit Crystal V2 is much faster",
-  "New HUD: island, pills and a music card with synced lyrics",
-  "Higher FPS, also on servers with a huge scoreboard",
-  "macOS and mobile: fixes for the black screen at startup"
+  "Hand Aura redone, with smoke and light trails",
+  "Hit Particles redone, with colorways",
+  "Five new skies, one in your own colours",
+  "Auto Mace: Stun Slam timed in ticks",
+  "New setup wizard"
  ],
  "versions": [
+  {
+   "version": "Beta v3",
+   "date": "December 18, 2026",
+   "headline": "The visuals update",
+   "sections": [
+    {
+     "name": "Visuals",
+     "items": [
+      "Hand Aura redone: a soft glow, cold smoke and light trails, each with its own switch",
+      "Hit Particles redone: Points, Stars, Orbit and Shards, with colorways",
+      "Five new skies: Black Holes, Totality, Saturnrise, Supernova and Colorway"
+     ]
+    },
+    {
+     "name": "Combat",
+     "items": [
+      "Auto Mace: Stun Slam is timed in ticks, from 1 to 4, and works in mid air",
+      "Silent rotations reworked for Auto Mace, Kill Aura, Wind Charge Aura, Auto Drain and the anchor modules"
+     ]
+    },
+    {
+     "name": "Client",
+     "items": [
+      "New setup wizard: look, layout, HUD and menu key",
+      "Streamproof rebuilt"
+     ]
+    }
+   ]
+  },
   {
    "version": "Beta v2",
    "date": "December 16, 2026",

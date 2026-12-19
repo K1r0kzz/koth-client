@@ -29,6 +29,7 @@ public class HeldItemRendererMixin {
    private void beginHandChams(
       float tickProgress, MatrixStack matrices, OrderedRenderCommandQueue queue, ClientPlayerEntity player, int light, CallbackInfo callback
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       HandChamsRenderer.beginCapture();
    }
 
@@ -39,6 +40,7 @@ public class HeldItemRendererMixin {
    private void finishHandChams(
       float tickProgress, MatrixStack matrices, OrderedRenderCommandQueue queue, ClientPlayerEntity player, int light, CallbackInfo callback
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       HandChamsRenderer.endCapture();
       HandChamsRenderer.flushCapturedOutlines();
    }
@@ -64,6 +66,7 @@ public class HeldItemRendererMixin {
       int light,
       CallbackInfo callback
    ) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled) {
          if (KothCombatClient.ModuleManager != null) {
             ViewModel viewModel = (ViewModel)KothCombatClient.ModuleManager.findFeature(ViewModel.class);
@@ -91,6 +94,7 @@ public class HeldItemRendererMixin {
       cancellable = true
    )
    private void replaceSwingAnimation(float swingProgress, MatrixStack matrices, int armSign, Arm arm, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled) {
          if (KothCombatClient.ModuleManager != null) {
             ViewModel viewModel = (ViewModel)KothCombatClient.ModuleManager.findFeature(ViewModel.class);
@@ -108,6 +112,7 @@ public class HeldItemRendererMixin {
       cancellable = true
    )
    private void modifyEatingAnimation(MatrixStack matrices, float tickProgress, Arm arm, ItemStack stack, PlayerEntity player, CallbackInfo callback) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       if (!KothCombatClient.eventsDisabled) {
          if (KothCombatClient.ModuleManager != null) {
             ViewModel viewModel = (ViewModel)KothCombatClient.ModuleManager.findFeature(ViewModel.class);

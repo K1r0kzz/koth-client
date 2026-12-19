@@ -1,0 +1,4 @@
+node_modules
+.next
+.impeccable/mocks
+.impeccable/review

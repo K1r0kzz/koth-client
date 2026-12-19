@@ -24,6 +24,7 @@ public class MixinInGameOverlayRenderer {
       cancellable = true
    )
    private static void onRenderFireOverlay(MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, Sprite sprite, CallbackInfo callbackInfo) {
+      if (dev.koth.hud.KothCapture.publicPass()) return;
       NoFlame noFlame = (NoFlame)ModuleRegistry.getModule(NoFlame.class);
       CustomFlame customFlame = (CustomFlame)ModuleRegistry.getModule(CustomFlame.class);
       boolean firstPerson = true;
@@ -48,6 +49,7 @@ public class MixinInGameOverlayRenderer {
       )}
    )
    private boolean kothe$gui3dOverlays(boolean kothgui3dOverlaysFlag) {
+      if (dev.koth.hud.KothCapture.publicPass()) return kothgui3dOverlaysFlag;
       return kothgui3dOverlaysFlag && !ClampMatrixUtils.isFrameCamera();
    }
 }
