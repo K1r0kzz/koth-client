@@ -44,6 +44,7 @@ public final class KothFxVisuals {
                 dev.koth.addon.fx.module.impl.render.ColorGradingModule::new,
                 dev.koth.addon.fx.module.impl.render.CustomGlintModule::new,
                 dev.koth.addon.fx.module.impl.render.HitParticlesModule::new,
+                dev.koth.addon.fx.module.impl.render.WorldLyricsModule::new,
                 dev.koth.addon.fx.module.impl.render.HandModelModule::new,
                 dev.koth.addon.fx.module.impl.render.HandsModule::new,
                 dev.koth.addon.fx.module.impl.render.TracersModule::new,

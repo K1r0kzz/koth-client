@@ -17,14 +17,23 @@ public final class Rotations {
     private static final List<Runnable> nextTick = new CopyOnWriteArrayList<>();
     private static Rotation current, last, release, sent;
     private static boolean acted;
+    /** Auto Mace hits this tick with its own rotation; see {@link #hold}. */
+    private static boolean held;
     private Rotations() {}
+
+    /**
+     * While held, no module here may turn, hit or place until the next tick: the attack of this tick was decided with the
+     * Silent Aim rotation of dev.koth.simon.rotation.RotationManager, so exactly that one has to go out with it.
+     */
+    static void hold(boolean hold) { held = hold; }
+    public static boolean held() { return held; }
 
     public static void add(Rotation.Source source) {
         if (sources.addIfAbsent(source)) sources.sort(Comparator.comparingInt(Rotation.Source::priority).reversed());
     }
     public static void remove(Rotation.Source source) { sources.remove(source); }
     /** Forces a rotation until the next tick decides again. */
-    public static void set(Rotation rotation) { current = rotation; }
+    public static void set(Rotation rotation) { if (!held) current = rotation; }
     public static void clear() { current = null; release = null; }
     public static Rotation current() { return current; }
     /** The rotation the server saw last (null when the player's own one is used). */
@@ -77,6 +86,13 @@ public final class Rotations {
 
     static void tick() {
         acted = false;
+        if (held) {
+            // Queued slot changes wait too: they would swap the mace away before the hit.
+            var manager = dev.koth.simon.rotation.RotationManager.INSTANCE;
+            current = release = sent = null;
+            last = mc.player == null ? null : new Rotation(manager.getManagedYaw(), manager.getManagedPitch());
+            return;
+        }
         if (!nextTick.isEmpty()) {
             var queued = new ArrayList<>(nextTick);
             nextTick.clear();
@@ -122,7 +138,7 @@ public final class Rotations {
 
     /** Use-item packets carry the rotation too; keep it consistent with the spoofed one. */
     static Packet<?> outbound(Packet<?> packet) {
-        if (packet instanceof PlayerInteractItemC2SPacket use) {
+        if (!held && packet instanceof PlayerInteractItemC2SPacket use) {
             var rotation = locked();
             if (rotation == null) rotation = current != null ? current : release;
             if (rotation != null) {

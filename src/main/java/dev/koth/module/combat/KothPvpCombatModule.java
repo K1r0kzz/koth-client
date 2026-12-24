@@ -31,8 +31,13 @@ public abstract class KothPvpCombatModule {
     public long lastAction = System.currentTimeMillis();
     public float rolledDelay = 30;
 
+    /** The default of every setting by name: values without a saved one are read many times a tick. */
+    private final java.util.Map<String, JsonElement> defaults = new java.util.HashMap<>();
+
     public KothPvpCombatModule(KothSettings settings, KothCatalog.Entry entry) {
-        this.settings = settings; this.entry = entry; name = entry.name(); marker = "__Koth " + name + " v1";
+        this.settings = settings; this.entry = entry;
+        for (var row : entry.settings()) defaults.putIfAbsent(row.getFirst().getAsString(), row.get(2));
+        name = entry.name(); marker = "__Koth " + name + " v1";
         refresh();
     }
     /** The state last checked for the marker: refresh runs for every module every frame and every packet. */
@@ -83,14 +88,15 @@ public abstract class KothPvpCombatModule {
     public final JsonElement value(String key) {
         var value = state().options.get(key);
         if (value != null) return value;
-        return entry.settings().stream().filter(row -> row.getFirst().getAsString().equals(key)).findFirst().orElseThrow().get(2);
+        value = defaults.get(key);
+        if (value == null) throw new java.util.NoSuchElementException(name + ": " + key);
+        return value;
     }
     /** Like {@link #value} but null for a key the catalog does not list (e.g. a KothVisuals-only setting). */
     public final JsonElement valueOrNull(String key) {
         var value = state().options.get(key);
         if (value != null) return value;
-        return entry.settings().stream().filter(row -> row.getFirst().getAsString().equals(key)).findFirst()
-            .map(row -> row.get(2)).orElse(null);
+        return defaults.get(key);
     }
     public final boolean flag(String key) { return value(key).getAsBoolean(); }
     public final String choice(String key) { return value(key).getAsString(); }

@@ -1,6 +1,9 @@
 package dev.koth.hud.pill;
 
+import dev.koth.hud.KothReferenceHud;
+import dev.koth.module.KothSpotifyAudio;
 import dev.koth.module.KothSpotifyBridge;
+import dev.koth.module.KothSpotifyVolume;
 import dev.koth.render.KothLiquidGlass;
 import dev.koth.render.KothPaint;
 import dev.koth.render.KothTypography;
@@ -18,6 +21,9 @@ import net.minecraft.util.Identifier;
  *
  * Vector geometry is written in reference pixels (half a GUI unit) from the card's top-left corner, exactly as
  * measured in the 1920x1080 screenshot.
+ *
+ * The little waveform moves with Spotify's real loudness. With the chat open the buttons and the progress bar work, and
+ * the wheel over the buttons changes Spotify's volume.
  */
 public final class PillMusic {
     private PillMusic() {}
@@ -89,8 +95,13 @@ public final class PillMusic {
         pose.translate(0, HEIGHT - PillLyrics.TUCK);
         PillLyrics.draw(g, paint, type, width);
         pose.popMatrix();
+        long now = System.nanoTime();
+        boolean live = data != PREVIEW;
+        // A new song: the cover settles into place and the names glide in.
+        float arrive = live ? ease((now - KothSpotifyBridge.trackChangedAt()) / 380e6f) : 1;
         pose.pushMatrix();
         pose.translate(ART_X, 0);
+        zoom(pose, ART / 2f, ART_Y + ART / 2f, .86f + .14f * arrive);
         if (data.cover() != null) {
             KothLiquidGlass.artwork(g, data.cover(), 0, ART_Y, ART, ART, ART_RADIUS);
         } else {
@@ -100,29 +111,161 @@ public final class PillMusic {
         pose.popMatrix();
 
         int room = TEXT_RIGHT + extra - TEXT_X;
-        type.draw(g, type.fit(data.title(), room, PillKit.TEXT, true), TEXT_X, TITLE_Y, PillKit.TEXT, WHITE, true);
-        type.draw(g, type.fit(data.artist(), room, PillKit.SMALL, true), TEXT_X, ARTIST_Y, PillKit.SMALL, SOFT, true);
+        pose.pushMatrix();
+        pose.translate(TEXT_X + 7 * (1 - arrive), 0);
+        title(g, type, data.title(), room, arrive, live, now);
+        float volume = KothSpotifyVolume.volume();
+        boolean loudness = live && now - volumeAt < 1_400_000_000L && volume >= 0;
+        type.draw(g, type.fit(loudness ? "Volume " + Math.round(volume * 100) + "%" : data.artist(), room, PillKit.SMALL, true),
+            0, ARTIST_Y, PillKit.SMALL, fade(loudness ? WHITE : SOFT, arrive), true);
+        pose.popMatrix();
+        Action over = live ? hitTest(hoverX, hoverY) : Action.NONE;
+        int mode = live ? KothSpotifyBridge.repeatMode() : -1;
         pose.pushMatrix();
         pose.translate(extra, 0);
-        vector(g, paint, "wave", 137, 10, 11, 8, WHITE, PillMusic::wave);
-        vector(g, paint, "repeat", 135, 54, 10, 8, WHITE, PillMusic::repeat);
+        if (live) KothSpotifyAudio.touch();
+        if (live && KothSpotifyAudio.volume() >= 0) meter(g, paint, data.playing(), now);
+        else vector(g, paint, "wave", 137, 10, 11, 8, WHITE, PillMusic::wave);
+        button(pose, 139.9f, over == Action.REPEAT, KothSpotifyBridge.Control.REPEAT, now);
+        vector(g, paint, "repeat", 135, 54, 10, 8, mode == 0 && over != Action.REPEAT ? SOFT : WHITE, PillMusic::repeat);
+        if (mode == 1) type.draw(g, "1", 145, 51, 5, WHITE, true);
+        pose.popMatrix();
         pose.popMatrix();
 
         String elapsed = clock(data.position()), total = clock(data.duration());
         int totalWidth = type.width(total, TIME_SIZE, true), timeRight = TIME_RIGHT + extra;
-        type.draw(g, elapsed, TIME_LEFT, TIME_Y, TIME_SIZE, SOFT, true);
+        boolean seeking = over == Action.SEEK;
+        type.draw(g, seeking ? clock(seekPosition(data, hoverX)) : elapsed, TIME_LEFT, TIME_Y, TIME_SIZE, seeking ? WHITE : SOFT, true);
         type.draw(g, total, timeRight - totalWidth, TIME_Y, TIME_SIZE, SOFT, true);
         barLeft = (TIME_LEFT + type.width(elapsed, TIME_SIZE, true)) * 2 + 5;
         barRight = (timeRight - totalWidth) * 2 - 7;
         bar(g, paint, data.progress());
+        if (seeking) {
+            // Where a click would jump to, and the handle of the bar.
+            strip(g, paint, (int)Math.round(Math.clamp(hoverX * 2, barLeft, barRight)) - barLeft, 0x40FFFFFF);
+            pose.pushMatrix();
+            pose.translate((barLeft + (barRight - barLeft) * data.progress()) / 2f, 41.75f);
+            PillKit.dot(g, paint, 0, 0, 3.8f, WHITE);
+            pose.popMatrix();
+        }
 
         pose.pushMatrix();
         pose.translate(extra / 2f, 0);
+        button(pose, 47.4f, over == Action.PREVIOUS, KothSpotifyBridge.Control.PREVIOUS, now);
         vector(g, paint, "rewind", 39, 52, 17, 13, WHITE, PillMusic::rewind);
+        pose.popMatrix();
+        button(pose, 80, over == Action.TOGGLE, KothSpotifyBridge.Control.TOGGLE, now);
         if (data.playing()) vector(g, paint, "pause", 73, 50, 13, 17, WHITE, PillMusic::pause);
         else vector(g, paint, "play", 72, 49, 16, 19, WHITE, PillMusic::play);
+        pose.popMatrix();
+        button(pose, 112.1f, over == Action.NEXT, KothSpotifyBridge.Control.NEXT, now);
         vector(g, paint, "forward", 104, 52, 17, 13, WHITE, PillMusic::forward);
         pose.popMatrix();
+        pose.popMatrix();
+    }
+
+    // ---- cursor ---------------------------------------------------------------------------------------------------
+
+    private static double hoverX = -1, hoverY = -1;
+    private static long volumeAt;
+
+    /** The cursor in card units while the chat is open, or -1. */
+    public static void hover(double x, double y) {
+        hoverX = x;
+        hoverY = y;
+    }
+
+    /** The wheel over the buttons changes Spotify's own volume. False when it means something else. */
+    public static boolean scroll(double x, double y, double amount) {
+        if (amount == 0 || !KothReferenceHud.flag("Scroll Volume", true) || Math.abs(y - 58.25) > 9 || x < 8 || x > width() - 8) return false;
+        KothSpotifyVolume.refresh();
+        KothSpotifyVolume.adjust(amount > 0 ? .05f : -.05f);
+        volumeAt = System.nanoTime();
+        return true;
+    }
+
+    /** Opens a pose for one button: a little larger under the cursor, dips when pressed. The caller pops it. */
+    private static void button(org.joml.Matrix3x2fStack pose, float cx, boolean over, KothSpotifyBridge.Control control, long now) {
+        float pressed = KothSpotifyBridge.lastControl() == control ? 1 - ease((now - KothSpotifyBridge.lastControlAt()) / 260e6f) : 0;
+        pose.pushMatrix();
+        zoom(pose, cx, 58.25f, (over ? 1.12f : 1) * (1 - .2f * pressed));
+    }
+
+    private static void zoom(org.joml.Matrix3x2fStack pose, float cx, float cy, float size) {
+        pose.translate(cx, cy);
+        pose.scale(size, size);
+        pose.translate(-cx, -cy);
+    }
+
+    // ---- moving parts ---------------------------------------------------------------------------------------------
+
+    /** A title wider than its place rests, then glides through and comes round again, soft at both edges. */
+    private static void title(DrawContext g, KothTypography type, String title, int room, float arrive, boolean live, long now) {
+        int full = type.width(title, PillKit.TEXT, true);
+        if (full <= room || !live || !KothReferenceHud.flag("Scrolling Title", true)) {
+            type.draw(g, type.fit(title, room, PillKit.TEXT, true), 0, TITLE_Y, PillKit.TEXT, fade(WHITE, arrive), true);
+            return;
+        }
+        float loop = full + 20, rest = 2.4f, speed = 17;
+        double at = (now - KothSpotifyBridge.trackChangedAt()) / 1e9 % (loop / speed + rest);
+        float offset = at < rest ? 0 : (float)(at - rest) * speed;
+        var pose = g.getMatrices();
+        for (int copy = 0; copy < 2; copy++) {
+            float start = copy * loop - offset;
+            if (start > room || start + full < 0) continue;
+            pose.pushMatrix();
+            pose.translate(start, 0);
+            type.drawShaded(g, title, 0, TITLE_Y, PillKit.TEXT, true, column -> {
+                float x = start + column, in = offset == 0 ? 1 : Math.clamp(x / 6, 0, 1);
+                return fade(WHITE, arrive * in * Math.clamp((room - x) / 6, 0, 1));
+            });
+            pose.popMatrix();
+        }
+    }
+
+    private static final int BARS = 6;
+    private static final float[] bars = new float[BARS];
+    /** Spotify's last loudness readings, one every {@link #STEP}; each bar shows an older one, so beats run through. */
+    private static final float[] heard = new float[BARS];
+    private static final long STEP = 38_000_000L;
+    private static float loudest = .1f, peak;
+    private static long steppedAt, meterFrame;
+
+    /** The waveform of the card, alive: same bars, same place, as tall as the music is loud. */
+    private static void meter(DrawContext g, KothPaint paint, boolean playing, long now) {
+        float dt = meterFrame == 0 ? 0 : Math.min(.1f, (now - meterFrame) / 1e9f), level = playing ? KothSpotifyAudio.level() : 0;
+        meterFrame = now;
+        peak = Math.max(peak, level);
+        if (now - steppedAt >= STEP) {
+            steppedAt = now;
+            // Quiet songs fill the bars too: heights follow the loudest moment of the last seconds.
+            loudest = Math.max(Math.max(.06f, peak), loudest * .996f);
+            System.arraycopy(heard, 0, heard, 1, BARS - 1);
+            heard[0] = (float)Math.pow(peak / loudest, 1.8);
+            peak = 0;
+        }
+        var pose = g.getMatrices();
+        for (int i = 0; i < BARS; i++) {
+            // Up fast, down softly.
+            bars[i] += (heard[i] - bars[i]) * (1 - (float)Math.exp(-dt * (heard[i] > bars[i] ? 38 : 13)));
+            pose.pushMatrix();
+            pose.translate((276.5f + i * 3.328f) / 2, 13.75f);
+            pose.scale(1, .19f + .81f * bars[i]);
+            PillKit.shape(g, paint, "pill/music/meter", -1, -3, 2, 6, WHITE, (g2, s) -> {
+                g2.scale(s / 2, s / 2);
+                g2.fill(new Rectangle2D.Double(1.1, .75, 1.8, 10.5));
+            });
+            pose.popMatrix();
+        }
+    }
+
+    private static float ease(float t) {
+        float left = 1 - Math.clamp(t, 0, 1);
+        return 1 - left * left * left;
+    }
+
+    private static int fade(int color, float amount) {
+        return Math.round((color >>> 24) * Math.clamp(amount, 0, 1)) << 24 | color & 0xFFFFFF;
     }
 
     /** What is under the cursor, in the card's own GUI units (origin at its top-left corner). */
@@ -136,7 +279,7 @@ public final class PillMusic {
             if (Math.abs(centred - 112.1) <= 10) return Action.NEXT;
             if (Math.abs(mouseX - extra - 139.9) <= 7) return Action.REPEAT;
         }
-        if (Math.abs(mouseY - 41.75) <= 4 && mouseX * 2 >= barLeft - 2 && mouseX * 2 <= barRight + 2) return Action.SEEK;
+        if (KothReferenceHud.flag("Click To Seek", true) && Math.abs(mouseY - 41.75) <= 4 && mouseX * 2 >= barLeft - 2 && mouseX * 2 <= barRight + 2) return Action.SEEK;
         return Action.NONE;
     }
 

@@ -23,7 +23,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 
 public final class ClientBootstrap {
-   private static final int FEATURE_DEFINITION_COUNT = 95;
    private static ClientBootstrap.State state = ClientBootstrap.State.NEW;
    private static ClientBootstrap.Result result;
    private static Throwable failure;
@@ -56,10 +55,21 @@ public final class ClientBootstrap {
          return result;
       } else {
          requirePrepared();
-         if (definitions.size() != 95) {
-            throw new IllegalArgumentException("Expected 95 source Module definitions");
-         } else {
-            return initializeGraph(() -> definitions);
+         checkDefinitions(definitions);
+         return initializeGraph(() -> definitions);
+      }
+   }
+
+   /** The catalog must have modules, each with its own name. There is no fixed count: a new module must not stop the game. */
+   private static void checkDefinitions(List<FeatureDefinition> definitions) {
+      if (definitions.isEmpty()) {
+         throw new IllegalArgumentException("The Module catalog is empty");
+      }
+
+      java.util.Set<String> names = new java.util.HashSet<>();
+      for (FeatureDefinition definition : definitions) {
+         if (!names.add(definition.name())) {
+            throw new IllegalArgumentException("Module defined twice: " + definition.name());
          }
       }
    }
@@ -83,9 +93,8 @@ public final class ClientBootstrap {
          KothCombatClient.ModuleConfig = new ModuleConfig();
          KothCombatClient.ModuleConfig.loading = true;
          List<FeatureDefinition> definitions = definitionSource.get();
-         if (definitions.size() != 95) {
-            throw new IllegalArgumentException("Expected 95 source Module definitions");
-         } else {
+         checkDefinitions(definitions);
+         {
             List<Module> allocated = new ArrayList<>();
             List<FeatureDefinition> allocatedDefinitions = new ArrayList<>();
             List<ClientBootstrap.SkippedFeature> skipped = new ArrayList<>();

@@ -1313,7 +1313,7 @@ public abstract class DashboardPages extends DashboardShowcase {
     protected int communityPage = 1;
     protected boolean keepBinds = true, keepHud = true, keepVisuals;
     protected String communityImporting;
-    protected String publishConfig, publishName = "", publishDescription = "", publishCategory = "Other", publishVisibility = "public", publishTags = "";
+    protected String publishConfig, publishName = "", publishDescription = "", publishCategory = "", publishVisibility = "public", publishTags = "";
     protected boolean publishing;
     protected String lastPublishedCode;
     /** Import preview waiting for Add / Add & load. */
@@ -1344,7 +1344,7 @@ public abstract class DashboardPages extends DashboardShowcase {
         publishConfig = config;
         publishName = config.length() > 40 ? config.substring(0, 40) : config;
         publishDescription = "";
-        publishCategory = "Other";
+        publishCategory = "";
         publishVisibility = "public";
         publishTags = "";
         lastPublishedCode = null;
@@ -1423,9 +1423,9 @@ public abstract class DashboardPages extends DashboardShowcase {
         graphics.fill(kx - 8, codeCard.y + 12, kx - 7, codeCard.bottom() - 12, alpha(INK, .10f));
         text("KEEP MINE", kx + 4, codeCard.y + 18, 9, MUTED, true);
         kx += textWidth("KEEP MINE", 9, true) + 14;
-        kx = checkChip("Keybinds", keepBinds, kx, codeCard.y + 11, () -> keepBinds = !keepBinds);
-        kx = checkChip("HUD", keepHud, kx, codeCard.y + 11, () -> keepHud = !keepHud);
-        checkChip("Visuals", keepVisuals, kx, codeCard.y + 11, () -> keepVisuals = !keepVisuals);
+        kx = checkChip("Keybinds", keepBinds, kx, codeCard.y + 11, () -> { keepBinds = !keepBinds; keepChanged(); });
+        kx = checkChip("HUD", keepHud, kx, codeCard.y + 11, () -> { keepHud = !keepHud; keepChanged(); });
+        checkChip("Visuals", keepVisuals, kx, codeCard.y + 11, () -> { keepVisuals = !keepVisuals; keepChanged(); });
         y += 56;
 
         if (communityPlan != null) { drawImportPlan(new Box(area.x, y, width, PLAN_HEIGHT)); y += PLAN_HEIGHT + 10; }
@@ -1473,7 +1473,10 @@ public abstract class DashboardPages extends DashboardShowcase {
             ry += rowHeight + gap;
         }
         if (!items.isEmpty() && KothCommunityConfigs.hasMore()) {
-            button(new Box(list.x + (width - 140) / 2, ry + 4, 140, 30), loading ? "Loading..." : "Load more", false, () -> { if (!loading) communityRefresh(communityPage + 1); });
+            button(new Box(list.x + (width - 140) / 2, ry + 4, 140, 30), loading ? "Loading..." : "Load more", false, () -> {
+                // A page that failed is asked for again instead of skipped.
+                if (!loading) communityRefresh(status == KothCommunityConfigs.Status.ERROR ? communityPage : communityPage + 1);
+            });
         }
         unclip();
         hitClip = outer;
@@ -1871,14 +1874,27 @@ public abstract class DashboardPages extends DashboardShowcase {
         String id = KothCommunityConfigs.normalizeCode(code), share = KothCommunityConfigs.normalizeShareCode(code);
         if (id == null && share == null) { configNotice("Import Failed", "Codes look like KOTH-ABCD2345", false); return; }
         communityImporting = id != null ? id : share;
-        KothCommunityConfigs.preview(settings, code, new KothCommunityConfigs.KeepMine(keepBinds, keepHud, keepVisuals), version).whenComplete((plan, failure) ->
+        var asked = keepMine();
+        KothCommunityConfigs.preview(settings, code, asked, version).whenComplete((plan, failure) ->
             client.execute(() -> {
                 communityImporting = null;
                 if (failure != null) { configNotice("Import Failed", KothCommunityConfigs.message(failure), false); return; }
                 communityPlan = plan;
                 planAllowRisky = false;
                 scroll = 0;
+                if (!asked.equals(keepMine())) keepChanged();
             }));
+    }
+
+    private KothCommunityConfigs.KeepMine keepMine() { return new KothCommunityConfigs.KeepMine(keepBinds, keepHud, keepVisuals); }
+
+    /** Works the open preview out again, so it installs what "Keep mine" says now. */
+    private void keepChanged() {
+        if (communityPlan == null) return;
+        var next = KothCommunityConfigs.replan(settings, communityPlan, keepMine());
+        // Risky modules you have not seen in the list need a new yes.
+        if (!communityPlan.risky().containsAll(next.risky())) planAllowRisky = false;
+        communityPlan = next;
     }
 
     private void installPlan(boolean load) {
@@ -1953,7 +1969,7 @@ public abstract class DashboardPages extends DashboardShowcase {
         Box description = new Box(name.right() + 8, box.y + 26, Math.max(120, box.w - 14 - 208 - 120 - 104 - 14), 28);
         field("Community/pubDesc", description, publishDescription, "Short description (optional)",
             value -> { if (value.length() <= 160) publishDescription = value; }, () -> edit = null, true);
-        button(new Box(description.right() + 8, box.y + 26, 112, 28), publishCategory, false, () -> {
+        button(new Box(description.right() + 8, box.y + 26, 112, 28), publishCategory.isEmpty() ? "Category" : publishCategory, false, () -> {
             var all = KothCommunityConfigs.CATEGORIES;
             publishCategory = all.get((all.indexOf(publishCategory) + 1) % all.size());
         });
@@ -1969,6 +1985,7 @@ public abstract class DashboardPages extends DashboardShowcase {
         button(new Box(box.right() - 88, box.y + 60, 78, 28), publishing ? "..." : "Publish", true, () -> {
             if (publishing) return;
             if (publishName.isBlank()) { configNotice("Share", "Give it a name first", false); return; }
+            if (publishCategory.isEmpty()) { configNotice("Share", "Choose a category first", false); return; }
             publishing = true;
             List<String> tagList = java.util.Arrays.stream(publishTags.split(",")).map(String::strip).filter(tag -> !tag.isEmpty()).limit(5).toList();
             KothCommunityConfigs.publish(settings, publishConfig, publishName, publishCategory, publishDescription, publishVisibility, tagList).whenComplete((published, failure) ->

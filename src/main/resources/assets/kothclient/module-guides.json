@@ -26,7 +26,7 @@
  "Auto Inventory Totem": "After a totem pops, it opens your inventory and moves a new totem into your offhand, like a fast player would. Humanize, Min/Max Reaction and Swap Spacing make the timing look natural; Legit Mode only swaps while hovering a totem; Close After Swap closes the inventory again.",
  "Auto Jump Reset": "Jumps at the moment you get hit, which lowers the knockback you take (a known PvP technique called jump reset). Chance is how often it does it, Accuracy how precisely it times the jump, Only When Targeting limits it to fights.",
  "Auto Mace": "While you fall onto a player it aims at them, swaps to your mace and hits, then puts your old slot back after Swap Back Delay ticks. If they block with a shield, Shield Breaker hits with an axe first and the mace follows after Switch Delay ticks. Range, FOV and Aim Mode pick the target; Silent Aim keeps your camera still.",
- "Auto Pearl Catch": "Bind High, Low or Instant Pearl Catch: pressing one throws a pearl and a wind charge so the wind charge catches you, for a fast escape or mace jump.",
+ "Auto Pearl Catch": "Bind High, Low or Instant Pearl Catch: pressing one throws a pearl and a wind charge so the wind charge catches you, for a fast escape or mace jump. With Auto Aim and Silent Aim on, Smooth Look makes High Pearl Catch look up softly, throw, and turn back without moving your camera.",
  "Auto Pot": "Throws a healing (or other) splash potion at your feet when your health drops below Health. Mode chooses which potions, Pitch is how far it looks down to throw.",
  "Auto Promo": "Posts a chat message after you kill someone. Message is the text; Wait for Death waits until the target is really dead.",
  "Auto Re Mace": "After an elytra mace hit, it sets up and lands the next mace hit for you.",
@@ -244,6 +244,7 @@
  "Targets": "Shared target rules for Auto Mace, Mace Swap and the auras: which entities count, teams, friends, AntiBot checks and how long to keep the same target.",
  "Crystal Aura": "Places and breaks end crystals by itself while you hold the activate key. Place and Break Delay set the speed, Fail Chance adds human misses, Place Obsidian builds a base when needed.",
  "Anchor Aura": "Places, charges and blows up respawn anchors near your target. Mode picks how it acts, Auto Aim and Silent Aim turn toward the anchor, Safe Anchor protects you from your own blast.",
+ "Surround": "One press puts a block on all four sides of your feet: in front, left, right and behind. Sides that already have a block are skipped. Center walks you to the middle of your block for a moment, so your own body is in none of them. Then it switches itself off and gives your slot back. It takes the toughest full block in your hotbar; bind it to a key.",
  "Displace": "Holds your knockback hit for one tick and lets you steer where the target flies. Direction and Yaw Offset set the push; Dynamic picks it for you.",
  "Ambience": "Custom fog distance and color, a custom sky color and a fixed time of day, only on your screen.",
  "Health Indicators": "Draws each player's health so you can see who is low.",
@@ -296,5 +297,6 @@
  "Auto TPA Here": "Sends /tpahere to online players and brings them to your home. Its state and counters show on a KOTH card.",
  "RTP Base Alert": "Uses /rtp again and again and checks every place for base signs; when it finds one it stops, warns you and can disconnect.",
  "Spawner Protect": "Watches for players near your spawners; when one comes in range it breaks the spawners, picks them up and logs off. KOTH shows the range and the spawner it is mining.",
- "Anti ESP ESP": "DonutSMP's anti-ESP sends the bottom of the world as plain deepslate. A chunk that comes with real blocks there was sent unmasked, which usually means a player has been there. Relog and the unmasked chunks around you light up in blue."
+ "Anti ESP ESP": "DonutSMP's anti-ESP sends the bottom of the world as plain deepslate. A chunk that comes with real blocks there was sent unmasked, which usually means a player has been there. Relog and the unmasked chunks around you light up in blue.",
+ "World Lyrics": "Shows the lyrics of the song playing in Spotify as text standing in the world. Each line appears ahead of you as outlines; the voice fills it letter by letter and leaves solid letters behind. A line stays where it appeared: you walk past it and it fades. When you run, lines appear farther ahead, so you reach them as they end. Follow View makes the line being sung keep ahead of you and come back in front of you when you turn away. Light sets how strong the glow is; Light Color can follow the album cover. Only works with songs that have time-synced lyrics."
 }

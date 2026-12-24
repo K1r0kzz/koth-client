@@ -1,0 +1,15 @@
+{
+	"key.category.kothgfx.main": "KOTH",
+	"key.kothgfx.menu": "Open KOTH menu",
+	"key.kothgfx.showcase": "Open renderer showcase",
+	"key.kothgfx.mount_action": "KOTH Garage: rev / wheelie / bell",
+	"key.kothgfx.mount_horn": "KOTH Garage: horn",
+	"key.kothgfx.mount_shift_up": "KOTH Garage: shift up",
+	"key.kothgfx.mount_shift_down": "KOTH Garage: shift down",
+	"kothgfx.mount.board": "Board",
+	"kothgfx.mount.approach": "Come closer",
+	"kothgfx.showcase.title": "KOTH Renderer",
+	"subtitles.kothgfx.uwu": "UwU",
+	"kothgfx.spiderman.mask_distance": "Your mask is %s blocks away. Go closer to pick it up.",
+	"kothgfx.spiderman.mask_other_dimension": "Your mask is still in the dimension where you threw it."
+}

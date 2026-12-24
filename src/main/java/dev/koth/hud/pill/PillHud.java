@@ -34,7 +34,7 @@ public final class PillHud {
     /** Widgets that only exist in the pill style. */
     public static boolean pillOnly(Widget widget) {
         return switch (widget) {
-            case ISLAND, RADAR, KEYSTROKES, COOLDOWNS, NOTIFICATIONS, BOTS, PACKETS, TASKS -> true;
+            case ISLAND, RADAR, KEYSTROKES, COOLDOWNS, NOTIFICATIONS, BOTS, PACKETS, TASKS, ZOOM, ESP -> true;
             default -> false;
         };
     }
@@ -42,7 +42,7 @@ public final class PillHud {
     public static boolean handles(Widget widget) {
         return enabled && switch (widget) {
             case ISLAND, RADAR, KEYSTROKES, COOLDOWNS, NOTIFICATIONS, FPS, STATUS, NETWORK, MEDIA, INVENTORY, KEYS, COORDINATES, ARMOR,
-                EFFECTS, STAFF, TARGET, BLOODHOUND, VANISH, BOTS, PACKETS, TASKS -> true;
+                EFFECTS, STAFF, TARGET, BLOODHOUND, VANISH, BOTS, PACKETS, TASKS, ZOOM, ESP -> true;
             default -> false;
         };
     }
@@ -135,12 +135,14 @@ public final class PillHud {
             case TASKS -> at(1407, 815, 264, 94);
             case BOTS -> at(8, 630, 288, 120);
             case PACKETS -> at(600, 513, 208, 112);
+            case ZOOM -> at(853, 660, 208, 68);
+            case ESP -> at(8, 440, 236, 112);
             case TOTEMS -> at(867, 930, 182, 48);
             default -> new Placement(widget.startX, widget.startY);
         };
         place.hidden = !switch (widget) {
             case ISLAND, FPS, STATUS, NETWORK, MEDIA, RADAR, INVENTORY, KEYS, KEYSTROKES, COORDINATES, ARMOR, EFFECTS,
-                STAFF, COOLDOWNS, TARGET, NOTIFICATIONS, BLOODHOUND, VANISH, BOTS, PACKETS, TASKS, TOTEMS -> true;
+                STAFF, COOLDOWNS, TARGET, NOTIFICATIONS, BLOODHOUND, VANISH, BOTS, PACKETS, TASKS, ZOOM, ESP, TOTEMS -> true;
             default -> false;
         };
         return place;
@@ -183,6 +185,8 @@ public final class PillHud {
             case VANISH -> PillModules.Card.VANISH;
             case BOTS -> PillModules.Card.BOTS;
             case PACKETS -> PillModules.Card.PACKETS;
+            case ZOOM -> PillModules.Card.ZOOM;
+            case ESP -> PillModules.Card.ESP;
             default -> PillModules.Card.TASKS;
         };
     }
@@ -256,7 +260,7 @@ public final class PillHud {
             case STAFF -> f.staff == null || f.staff.isEmpty();
             case COOLDOWNS -> f.cooldowns == null || f.cooldowns.isEmpty();
             case KEYS -> f.binds == null || f.binds.isEmpty();
-            case BLOODHOUND, VANISH, BOTS, PACKETS, TASKS -> rows(f, widget).isEmpty();
+            case BLOODHOUND, VANISH, BOTS, PACKETS, TASKS, ZOOM, ESP -> rows(f, widget).isEmpty();
             default -> false;
         };
     }
@@ -283,7 +287,7 @@ public final class PillHud {
             case COOLDOWNS -> PillCards.cooldownsWidth(type, f.cooldowns);
             case TARGET -> PillTarget.width(type, f.target);
             case NOTIFICATIONS -> PillToast.MIN_WIDTH;
-            case BLOODHOUND, VANISH, BOTS, PACKETS, TASKS -> PillModules.width(card(widget), type, rows(f, widget));
+            case BLOODHOUND, VANISH, BOTS, PACKETS, TASKS, ZOOM, ESP -> PillModules.width(card(widget), type, rows(f, widget));
             default -> widget.width;
         };
     }
@@ -306,7 +310,7 @@ public final class PillHud {
             case COOLDOWNS -> PillCards.cooldownsHeight(f.cooldowns);
             case TARGET -> PillTarget.height(f.target);
             case NOTIFICATIONS -> PillToast.HEIGHT;
-            case BLOODHOUND, VANISH, BOTS, PACKETS, TASKS -> PillModules.height(rows(f, widget));
+            case BLOODHOUND, VANISH, BOTS, PACKETS, TASKS, ZOOM, ESP -> PillModules.height(rows(f, widget));
             default -> widget.height;
         };
     }
@@ -330,7 +334,7 @@ public final class PillHud {
             case COOLDOWNS -> PillCards.drawCooldowns(g, paint, type, accent, f.cooldowns);
             case TARGET -> PillTarget.draw(g, paint, type, accent, f.target, motion);
             case NOTIFICATIONS -> PillToast.draw(g, paint, type, accent, "Notifications", "They appear here", PillToast.now(), 1);
-            case BLOODHOUND, VANISH, BOTS, PACKETS, TASKS -> PillModules.draw(g, paint, type, accent, card(widget), rows(f, widget));
+            case BLOODHOUND, VANISH, BOTS, PACKETS, TASKS, ZOOM, ESP -> PillModules.draw(g, paint, type, accent, card(widget), rows(f, widget));
             default -> throw new AssertionError(widget);
         }
     }

@@ -213,6 +213,7 @@
   "Discord RPC": "Displays 'Playing Minecraft 1.21.11 with KOTH Client' with the official KOTH Client logo, live session timer, active emote, and a clickable 'Join KOTH Discord' button (discord.gg/hvVKFmf2f) on your Discord profile.",
   "Crystal Aura": "Vape V4 CrystalAura: Auto & Manual modes with damage efficiency, Auto Obsidian, and Rapid fire / Predict",
   "Anchor Aura": "Places, charges and detonates respawn anchors near your target",
+  "Surround": "One press puts a block on all four sides of your feet",
   "Displace": "Delays knockback hits by one tick to redirect knockback",
   "Wind No Fall": "Throws a wind charge at the ground right before you land so you take no fall damage.",
   "Wind Pearl Launch": "Launches you up with a wind charge, then throws a pearl and catches it with another wind charge.",
@@ -295,5 +296,6 @@
   "Auto TPA Here": "Sends /tpahere requests to players on its own.",
   "RTP Base Alert": "Random-teleports and warns you when a base is found.",
   "Spawner Protect": "Mines your spawners if another player comes close.",
-  "Anti ESP ESP": "Shows chunks DonutSMP sent without its anti-ESP."
+  "Anti ESP ESP": "Shows chunks DonutSMP sent without its anti-ESP.",
+  "World Lyrics": "Lyrics of your Spotify song, standing in the world ahead of you."
 }

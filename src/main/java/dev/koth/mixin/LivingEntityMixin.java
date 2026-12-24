@@ -48,6 +48,7 @@ public class LivingEntityMixin {
     @Inject(method = "handleStatus", at = @At("HEAD"))
     private void kothPort$status(byte status, CallbackInfo ci) {
         if (status == 30) Port.entityStatus((LivingEntity)(Object)this, status);
+        if (status == 3) dev.koth.combat.Loot.died((LivingEntity)(Object)this);
     }
 
     /** Pvp LivingEntityMixin.e: sprint-jump boost along the server yaw. */

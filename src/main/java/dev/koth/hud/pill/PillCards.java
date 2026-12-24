@@ -382,7 +382,8 @@ public final class PillCards {
         EYE_OFF(PillKit.Icons.EYE_OFF, 8, 8f, 7.5f),
         BOT(PillKit.Icons.BOT, 8, 8f, 7.5f),
         ACTIVITY(PillKit.Icons.ACTIVITY, 8, 8f, 7f),
-        CHECKLIST(PillKit.Icons.LIST_CHECKS, 8, 8f, 6.5f);
+        CHECKLIST(PillKit.Icons.LIST_CHECKS, 8, 8f, 6.5f),
+        SEARCH(PillKit.Icons.SEARCH, 8, 8f, 8f);
 
         private static Font lucide;
         private final char code;

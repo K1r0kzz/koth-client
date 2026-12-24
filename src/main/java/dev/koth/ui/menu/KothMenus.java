@@ -77,6 +77,7 @@ public final class KothMenus {
         int logo = 32;
         g.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, LOGO, Math.round(cx - logo / 2f), Math.round(cy - logo / 2f),
             0, 0, logo, logo, 128, 128, 128, 128, 0xFFFFFFFF);
+        dev.koth.ui.KothFestiveLogo.hat(g, Math.round(cx - logo / 2f), Math.round(cy - logo / 2f), logo, 1);
         int dots = 14;
         double head = t * 4.2;
         for (int i = 0; i < dots; i++) {

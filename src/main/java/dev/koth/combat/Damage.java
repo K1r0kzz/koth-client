@@ -113,6 +113,17 @@ public final class Damage {
         return net.minecraft.entity.DamageUtil.getInflictedDamage((float)damage, total);
     }
 
+    /**
+     * Whether a raised shield takes a blast from center when its holder stands at this place: the front half of it, seen
+     * from where the head looks. One from behind goes through whole. A bit past the side still counts as covered, because
+     * the holder goes on turning until the blast.
+     */
+    public static boolean shielded(LivingEntity entity, Vec3d at, Vec3d center) {
+        if (!entity.isUsingItem() || !entity.getActiveItem().contains(net.minecraft.component.DataComponentTypes.BLOCKS_ATTACKS)) return false;
+        Vec3d from = new Vec3d(center.x - at.x, 0.0, center.z - at.z);
+        return from.lengthSquared() < 1.0E-6 || from.normalize().dotProduct(Vec3d.fromPolar(0.0F, entity.getHeadYaw())) > -0.15;
+    }
+
     /** Fraction of the entity box visible from the explosion (vanilla grid sampling with block overrides). */
     public static double exposure(Vec3d center, Entity entity, boolean ignoreTerrain, BlockPos air, BlockPos placeAt, BlockState placeState) {
         return exposure(center, entity.getBoundingBox(), entity, ignoreTerrain, air, placeAt, placeState);

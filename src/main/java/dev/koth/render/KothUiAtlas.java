@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.TextureFormat;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.texture.AbstractTexture;
@@ -73,6 +74,26 @@ final class KothUiAtlas {
     private static AtlasTexture texture;
     private static boolean failed;
 
+    /** The ARGB pixels of a picture, row by row. Pictures the interface paints itself are read without converting them. */
+    static int[] pixels(BufferedImage picture) {
+        int width = picture.getWidth(), height = picture.getHeight();
+        if (picture.getType() == BufferedImage.TYPE_INT_ARGB && picture.getRaster().getParent() == null
+            && picture.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferInt data && data.getData().length == width * height) {
+            return data.getData();
+        }
+        return picture.getRGB(0, 0, width, height, null, 0, width);
+    }
+
+    /** Fills a new image at once with ARGB pixels; setting them one by one made the first frame of the menu stutter. */
+    static void fill(NativeImage image, int[] argb) {
+        int[] abgr = new int[argb.length];
+        for (int i = 0; i < argb.length; i++) {
+            int color = argb[i];
+            abgr[i] = color & 0xFF00FF00 | color >>> 16 & 0xFF | (color & 0xFF) << 16;
+        }
+        org.lwjgl.system.MemoryUtil.memIntBuffer(image.imageId(), abgr.length).put(abgr);
+    }
+
     /** Copies an ARGB picture into the atlas, or returns null when it must get a texture of its own. */
     static Slot place(TextureManager textures, int[] pixels, int width, int height) {
         if (failed || width > MAX_WIDTH || height > MAX_HEIGHT) return null;
@@ -93,10 +114,14 @@ final class KothUiAtlas {
         }
         int padded = height + EDGE * 2;
         try (var image = new NativeImage(length, padded, false)) {
+            int[] framed = new int[length * padded];
             for (int y = 0; y < padded; y++) {
-                int row = Math.clamp(y - EDGE, 0, height - 1) * width;
-                for (int x = 0; x < length; x++) image.setColorArgb(x, y, pixels[row + Math.clamp(x - EDGE, 0, width - 1)]);
+                int row = Math.clamp(y - EDGE, 0, height - 1) * width, to = y * length;
+                java.util.Arrays.fill(framed, to, to + EDGE, pixels[row]);
+                System.arraycopy(pixels, row, framed, to + EDGE, width);
+                java.util.Arrays.fill(framed, to + EDGE + width, to + length, pixels[row + width - 1]);
             }
+            fill(image, framed);
             if (texture == null) textures.registerTexture(ID, texture = new AtlasTexture());
             RenderSystem.getDevice().createCommandEncoder()
                 .writeToTexture(texture.getGlTexture(), image, 0, 0, start, shelf.y, length, padded, 0, 0);

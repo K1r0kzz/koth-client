@@ -437,6 +437,7 @@ public final class KothDropdownGui extends DropdownSettings {
 
             // 1. KOTH Brand Logo + live enabled counter pill
             graphics.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, x, cy - 11, 0, 0, 22, 22, 128, 128, 128, 128);
+            dev.koth.ui.KothFestiveLogo.hat(graphics, x, cy - 11, 22, 1);
             x += 28;
             text("KOTH", x, cy - 8, 13, INK, true);
             x += textWidth("KOTH", 13, true) + 6;
@@ -2774,6 +2775,7 @@ public final class KothDropdownGui extends DropdownSettings {
             text(ico, menu.cx - textWidth(ico, isz, true) / 2, menu.cy - isz / 2 - 1, isz, accent, true);
         } else {
             graphics.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, menu.cx - 12, menu.cy - 12, 0, 0, 24, 24, 128, 128, 128, 128);
+            dev.koth.ui.KothFestiveLogo.hat(graphics, menu.cx - 12, menu.cy - 12, 24, 1);
         }
         tap(hub, () -> { radial = null; KothUiSounds.panelClose(); }, null);
     }

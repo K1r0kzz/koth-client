@@ -1,5 +1,6 @@
 package dev.koth.ui.screen;
 
+import dev.koth.visuals.module.impl.christmas.christmas.SnowfallRenderer;
 import com.google.gson.JsonPrimitive;
 import dev.koth.config.KothCatalog;
 import dev.koth.config.KothKeyChord;
@@ -150,28 +151,99 @@ public final class KothPvpGui extends DropdownSettings {
 
     /** Modules of a FEATURES page, A to Z, filtered by the search text (name or description). */
     List<KothCatalog.Entry> modules(String featurePage) {
-        String query = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
-        var result = new ArrayList<KothCatalog.Entry>();
-        for (var entry : catalog.modules()) {
-            String target = pageOf(entry.category());
-            if (target == null) continue;
-            if (query.isEmpty()) {
-                if (!target.equals(featurePage)) continue;
-            } else {
-                // While searching, every page shows matches from all categories.
-                String name = KothCatalog.displayName(entry.name()).toLowerCase(Locale.ROOT);
-                if (!name.contains(query) && !moduleDescription(entry).toLowerCase(Locale.ROOT).contains(query)) continue;
-            }
-            result.add(entry);
+        String query = search == null ? "" : search.strip();
+        // Asked for every frame; the answer only changes with the page, the search or the catalog.
+        if (listed == null || listedFrom != catalog.modules() || listedCount != catalog.modules().size()
+            || !listedPage.equals(featurePage) || !listedQuery.equals(query)) {
+            listed = List.copyOf(query.isEmpty() ? pageModules(featurePage) : found(query));
+            listedFrom = catalog.modules();
+            listedCount = listedFrom.size();
+            listedPage = featurePage;
+            listedQuery = query;
         }
-        result.sort(java.util.Comparator.comparing(entry -> KothCatalog.displayName(entry.name()), String.CASE_INSENSITIVE_ORDER));
+        return listed;
+    }
+
+    private List<KothCatalog.Entry> listed, listedFrom;
+    private int listedCount;
+    private String listedPage = "", listedQuery = "";
+    private static final java.util.Comparator<KothCatalog.Entry> BY_NAME =
+        java.util.Comparator.comparing(entry -> KothCatalog.displayName(entry.name()), String.CASE_INSENSITIVE_ORDER);
+
+    private List<KothCatalog.Entry> pageModules(String featurePage) {
+        var result = new ArrayList<KothCatalog.Entry>();
+        for (var entry : catalog.modules()) if (featurePage.equals(pageOf(entry.category()))) result.add(entry);
+        result.sort(BY_NAME);
         return result;
+    }
+
+    /** Matches from all pages: names first, the closest on top, then descriptions. */
+    private List<KothCatalog.Entry> found(String query) {
+        String words = query.toLowerCase(Locale.ROOT), letters = letters(query);
+        var ranks = new java.util.HashMap<KothCatalog.Entry, Integer>();
+        for (var entry : catalog.modules()) {
+            if (pageOf(entry.category()) == null) continue;
+            String name = KothCatalog.displayName(entry.name());
+            // A search of signs only, like "+", is taken as written.
+            int rank = letters.isEmpty() ? name.toLowerCase(Locale.ROOT).contains(words) ? 0 : -1 : rank(name, letters);
+            if (rank < 0 && moduleDescription(entry).toLowerCase(Locale.ROOT).contains(words)) rank = 9;
+            if (rank >= 0) ranks.put(entry, rank);
+        }
+        var result = new ArrayList<>(ranks.keySet());
+        result.sort(java.util.Comparator.<KothCatalog.Entry>comparingInt(ranks::get).thenComparing(BY_NAME));
+        return result;
+    }
+
+    /** How well a name answers the search, 0 best, -1 not at all. Spaces, capitals and accents do not count. */
+    private static int rank(String name, String query) {
+        if (query.isEmpty()) return -1;
+        String all = letters(name);
+        if (all.equals(query)) return 0;
+        if (all.startsWith(query)) return 1;
+        var initials = new StringBuilder();
+        int at = 0;
+        boolean word = false;
+        for (String part : name.split("[^\\p{L}\\p{N}]+")) {
+            String plain = letters(part);
+            if (plain.isEmpty()) continue;
+            initials.append(plain.charAt(0));
+            word |= all.startsWith(query, at);
+            at += plain.length();
+        }
+        if (word) return 2;
+        if (query.length() > 1 && initials.toString().startsWith(query)) return 3;
+        return all.contains(query) ? 4 : -1;
+    }
+
+    private static String letters(String text) {
+        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replaceAll("[^\\p{L}\\p{N}]", "").toLowerCase(Locale.ROOT);
     }
 
     KothCatalog.Entry entry(String name) {
         if (name == null) return null;
         for (var entry : catalog.modules()) if (entry.name().equals(name)) return entry;
         return null;
+    }
+
+    /** Modules that are new in this version: their name carries a small "Beta" tag. */
+    private static final java.util.Set<String> BETA = java.util.Set.of("Christmas Hat", "Snowy Menus", "World Lyrics", "Surround");
+    private static final String BETA_TEXT = "Beta";
+    private static final int BETA_H = 16, BETA_PAD = 6;
+
+    /** Room the "Beta" tag of this module needs beside its name, with the gap before it; 0 when it has none. */
+    int betaRoom(String name) {
+        return BETA.contains(name) ? 8 + textWidth(BETA_TEXT, TYPE_MICRO, true) + BETA_PAD * 2 : 0;
+    }
+
+    /** Draws the "Beta" tag after a name that ends at x, centred on cy. */
+    void drawBeta(String name, int x, int cy, float opacity) {
+        int room = betaRoom(name);
+        if (room == 0) return;
+        Box tag = new Box(x + 8, cy - BETA_H / 2, room - 8, BETA_H);
+        int fill = alpha(accent, (light ? .12f : .16f) * opacity);
+        plate(tag, 5, fill, fill, alpha(accent, .34f * opacity));
+        int color = light ? accent : mix(accent, 0xFFFFFFFF, .35f);
+        text(BETA_TEXT, tag.x + BETA_PAD, Math.round(cy - typography.capMiddle(TYPE_MICRO, true)), TYPE_MICRO, alpha(color, opacity), true);
     }
 
     boolean moduleEnabled(String name) { return enabled(name); }
@@ -399,6 +471,7 @@ public final class KothPvpGui extends DropdownSettings {
             fade = m.fade();
             try {
                 if (fade > .004f) drawWindow();
+                drawSnow(m, cx, cy);
             } finally {
                 fade = 1f;
             }
@@ -408,6 +481,25 @@ public final class KothPvpGui extends DropdownSettings {
         }
         settings.notices.draw(g);
         KothUiProfiler.frameFinished();
+    }
+
+    /** Snowy Menus: snow lies on the window and on the settings panel, and the far flakes pass behind both. */
+    private void drawSnow(Motion m, float cx, float cy) {
+        if (!SnowfallRenderer.active() || fade <= .004f) return;
+        snowOn("pvp.window", windowBox, fade, m, cx, cy);
+        if (panelSlide <= .02 || settingsModule == null && panelLeaving == null) return;
+        // The same slide and fade the panel itself is drawn with.
+        double slide = Math.clamp(panelSlide, 0, 1);
+        int px = panelBesideWindow ? windowBox.right() + PANEL_GAP : Math.max(8, windowBox.right() - PANEL_W - 12);
+        int dx = (int) Math.round((panelBesideWindow ? -20 : 20) * (1 - slide));
+        snowOn("pvp.settings", new Box(px + dx, windowBox.y, PANEL_W, windowBox.h), fade * (float) (slide * slide * (3 - 2 * slide)), m, cx, cy);
+    }
+
+    private void snowOn(String key, Box box, float alpha, Motion m, float cx, float cy) {
+        float factor = (float) client.getWindow().getScaleFactor();
+        float sx = unitX * factor, sy = unitY * factor;
+        SnowfallRenderer.panel(key, (cx + (box.x - cx) * m.scale()) * sx, (cy + m.lift() + (box.y - cy) * m.scale()) * sy,
+            box.w * m.scale() * sx, box.h * m.scale() * sy, WINDOW_RADIUS * m.scale() * sy, alpha);
     }
 
     private PvpSidebar sidebar;

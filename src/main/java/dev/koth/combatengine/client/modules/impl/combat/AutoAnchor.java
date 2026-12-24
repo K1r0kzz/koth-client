@@ -4,6 +4,7 @@ import dev.koth.combatengine.client.event.Subscribe;
 import dev.koth.combatengine.client.event.input.HandleInputEvent;
 import dev.koth.combatengine.client.event.input.MouseMovementEvent;
 import dev.koth.combatengine.client.event.input.SelectedSlotEvent;
+import dev.koth.combatengine.client.event.interaction.EntityAttackEvent;
 import dev.koth.combatengine.client.event.interaction.ItemUseEvent;
 import dev.koth.combatengine.client.event.lifecycle.ClientTickEvent;
 import dev.koth.combatengine.client.event.network.PacketReceiveEvent;
@@ -69,18 +70,53 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.RaycastContext;
 
 public class AutoAnchor extends Module {
    private static final CharSequence styleOption = CatalogText.literal("KOTH");
    private static final CharSequence styleOption2 = CatalogText.literal("Classic");
    private static final CharSequence modeOption = CatalogText.literal("Hold");
    private static final CharSequence modeOption2 = CatalogText.literal("Click");
+   private static final CharSequence modeOption3 = CatalogText.literal("Auto");
    private static final int USE_COOLDOWN_TICKS = 4;
    private static final int RETURN_DELAY_TICKS = 1;
    private static final int MAX_CHARGES = 4;
    private static final float ORIGINAL_RANGE_CONSTANT = 1.7F;
    private static final int EXPLODED_ANCHOR_TIMEOUT_TICKS = 20;
    private static final int PHASE_TIMEOUT_TICKS = 40;
+   private static final int PLACE_MEMORY_TICKS = 6;
+   /** How far an anchor blast reaches, and what it does at most before armor. */
+   private static final double BLAST_REACH = 10.0;
+   private static final double BLAST_MAX = 71.0;
+   /** What your own damage counts against the target's (as in Crystal Aura), and how much better another place has to be. */
+   private static final double SELF_WEIGHT = 0.35;
+   private static final double KEEP_PLACE_BONUS = 4.0;
+   /** An anchor that stands already is used if it is worth at least this share of the best place for a new one. */
+   private static final double READY_SHARE = 0.9;
+   /** From placing to the blast, about. The target is aimed for where it will be by then. */
+   private static final int BLAST_AHEAD_TICKS = 4;
+   /** Auto: the share of the full blast that has to reach the target. A small one is worth it too: it opens the ground around the target. */
+   private static final double AUTO_MIN_SHARE = 0.12;
+   /** Auto: the longest a charged anchor waits for a better moment. */
+   private static final int AUTO_HOLD_TICKS = 10;
+   /** Auto: how long one that would do nothing now, or too much to you, keeps the hands. It stays there for later. */
+   private static final int AUTO_POINTLESS_TICKS = 3;
+   /** How much the place you are in now counts next to the one you will be in when the anchor goes off. */
+   private static final double NOW_SHARE = 0.5;
+   /** Auto: how long an anchor waits while there is no place for the block around you. */
+   private static final int COVER_MISSING_TICKS = 1;
+   /** Ticks from placing the block around you to the blast. */
+   private static final int COVER_AHEAD_TICKS = 3;
+   /** Auto: from this share of a full blast on, you count as open and one more block goes down. */
+   private static final double OPEN_SHARE = 0.35;
+   /** Degrees per second for each point of Rotation Speed. */
+   private static final float TURN_PER_POINT = 40.0F;
+   /** Auto: how long a step that does not work out keeps the hands. */
+   private static final int AUTO_STUCK_TICKS = 16;
+   /** Auto: the anchor is placed so late that it goes off as the target's protection ends, and this many ticks sooner. */
+   private static final int START_MARGIN_TICKS = 1;
+   /** Auto: the share of the blast that still has to get through the protection of a weak hit to set the anchor off at once. */
+   private static final double WORTH_NOW = 0.5;
    private static ChoiceSetting style;
    private static AnchorController anchorController = new AnchorController(ignored -> !isKOTHStyle());
    private static ChoiceSetting mode;
@@ -102,6 +138,9 @@ public class AutoAnchor extends Module {
    private static FloatRangeSetting chargeDelay;
    private static IntSetting explodeSlot;
    private static FloatRangeSetting explodeDelay;
+   private static AutoAnchor instance;
+   /** Where the next anchor was going to go: kept unless another place is clearly better. */
+   private BlockPos preferredPosition;
    private boolean sequenceRequested;
    private boolean activateWasPressed;
    private boolean restorePending;
@@ -120,6 +159,21 @@ public class AutoAnchor extends Module {
    private Vec3d lastSentPosition;
    private BlockPos recentlyExplodedAnchor;
    private int explodedAtTick;
+   private int placeCheckedTick = -1;
+   private int placeSeenTick = -1000;
+   private int autoCheckedTick = -1;
+   private boolean autoWanted;
+   /** Auto: an anchor that already stands in a good place, from an earlier turn or placed by somebody else. */
+   private BlockPos readyAnchor;
+   /** This anchor got its second block already. */
+   private boolean coveredAgain;
+   private int coverMissing;
+   /** Whose protection is watched, its health a tick ago, and what the hit that protects it did (-1: not known). */
+   private LivingEntity hitTarget;
+   private float hitHealth;
+   private int hitTime;
+   private float hitDamage = -1.0F;
+   private int meleeAge = -1000;
    private int lastUseAttemptTick;
    private int lastUseCompletedTick;
    private static String renderSection;
@@ -145,6 +199,310 @@ public class AutoAnchor extends Module {
             ModuleCategory.COMBAT
          )
       );
+      instance = this;
+   }
+
+   /**
+    * True while the activate key makes this module place, charge or explode. It needs the hotbar and the rotation for
+    * itself then: Crystal Aura and Anchor Macro wait until it is done.
+    */
+   public static boolean wantsHands() {
+      AutoAnchor module = instance;
+      if (module == null || !module.isEnabled() || !isKOTHStyle() || module.isOutsideWorld()) {
+         return false;
+      } else if (MinecraftRenderState.getScreen() != null || activateKey.isListeningForKey()) {
+         return false;
+      } else if (module.hasSequence()) {
+         return true;
+      } else if (isAuto()) {
+         // Its item is still in your hand for a moment after the last anchor: until your own slot is back, nobody else acts.
+         return DeferredActionQueue.contains(module) || module.autoWants();
+      } else {
+         return module.wantsSequence()
+            && (!module.activationUsesUseKey() || module.holdingAnchor())
+            && findGlowstoneSlot() != -1
+            && InventoryItems.findStackInHotbar(stack -> stack.isOf(Items.RESPAWN_ANCHOR)) != -1
+            && module.hasSomewhereToPlace();
+      }
+   }
+
+   /**
+    * Whether an anchor can go somewhere, now or a few ticks ago (between two anchors there is none for a moment).
+    * Without this, holding the key where no anchor fits kept Crystal Aura waiting for nothing.
+    */
+   private boolean hasSomewhereToPlace() {
+      int tick = client.player.age;
+      if (tick != this.placeCheckedTick) {
+         this.placeCheckedTick = tick;
+         if (this.crosshairBlock() != null || autoAim.getValue() && !this.activationUsesUseKey() && this.findAnchorPlacement(1.0F) != null) {
+            this.placeSeenTick = tick;
+         }
+      }
+
+      int since = tick - this.placeSeenTick;
+      return since >= 0 && since <= PLACE_MEMORY_TICKS;
+   }
+
+   private static boolean isAuto() {
+      return mode.isSelected(modeOption3);
+   }
+
+   /** Hold and Auto both go on for as long as they are wanted: by the key, or by themselves. */
+   private static boolean isContinuous() {
+      return mode.isSelected(modeOption) || isAuto();
+   }
+
+   private static boolean aims() {
+      return autoAim.getValue() || isAuto();
+   }
+
+   private static boolean repeats() {
+      return repeat.getValue() || isAuto();
+   }
+
+   private static boolean startsWithGlowstone() {
+      return glowstoneStart.getValue() && !isAuto();
+   }
+
+   private boolean activatePressed() {
+      return isAuto() ? this.autoWants() : activateKey.getKey().isPressed();
+   }
+
+   /** Auto: your own right click (eating, a pearl, a block) comes first. */
+   private boolean usingHands() {
+      return client.player.isUsingItem() || client.options.useKey.isPressed();
+   }
+
+   /** Auto: whether the next anchor should go out now. Worked out once per tick. */
+   private boolean autoWants() {
+      int tick = client.player.age;
+      if (tick != this.autoCheckedTick) {
+         this.autoCheckedTick = tick;
+         this.autoWanted = this.hasSequence() || this.worthAnAnchor();
+      }
+
+      return this.autoWanted;
+   }
+
+   /** Your age at the last anchor this module set off. */
+   public static int lastBlastAge() {
+      return instance == null ? -1000 : instance.explodedAtTick;
+   }
+
+   private boolean worthAnAnchor() {
+      this.readyAnchor = null;
+      if (this.usingHands()
+         || dev.koth.module.combat.CrystalAura.holdsTurn(this.explodedAtTick)
+         || dev.koth.module.combat.CrystalAura.strikesFirst()
+         || client.player.isSpectator()
+         || findGlowstoneSlot() == -1
+         || dev.koth.module.combat.CrystalAura.midCycle()) {
+         return false;
+      }
+
+      LivingEntity target = this.anchorTarget(client.player.getCameraPosVec(1.0F), 1.0F);
+      if (target == null) {
+         return false;
+      }
+
+      Box box = aheadBox(target, target.getBoundingBox());
+      BlockPos position = this.findReadyAnchor(target, box);
+      if (InventoryItems.findStackInHotbar(stack -> stack.isOf(Items.RESPAWN_ANCHOR)) != -1) {
+         PlacementTarget placement = this.findAnchorPlacement(1.0F);
+         if (placement != null
+            && (position == null || this.placeValue(position, target, box, 0.0) < this.placeValue(placement.position(), target, box, 0.0) * READY_SHARE)) {
+            position = placement.position();
+         }
+      }
+
+      this.readyAnchor = position != null && this.isAnchor(position) ? position : null;
+
+      if (position == null || this.anchorsOnlySetSpawn(position)) {
+         return false;
+      }
+
+      if (blastOn(target, box, position) < BLAST_MAX * AUTO_MIN_SHARE) {
+         return false;
+      }
+
+      Vec3d center = Vec3d.ofCenter(position);
+      if (dev.koth.combat.Loot.threatened(center, dev.koth.combat.Loot.ANCHOR, position)) {
+         return false;
+      }
+
+      double damage = dev.koth.combat.Damage.anchor(target, center);
+      double own = dev.koth.combat.Damage.anchor(client.player, center);
+      return damage > SELF_WEIGHT * own
+         && dev.koth.module.combat.CrystalAura.outbid(
+            damage - dev.koth.module.combat.CrystalAura.TURN_SELF_WEIGHT * own, damage >= target.getHealth() + target.getAbsorptionAmount()
+         );
+   }
+
+   /** The best anchor that already stands around the target, or null. A new one may still be better (see worthAnAnchor). */
+   private BlockPos findReadyAnchor(LivingEntity target, Box box) {
+      BlockPos feet = BlockPos.ofFloored(target.getEntityPos());
+      BlockPos best = null;
+      double bestValue = BLAST_MAX * AUTO_MIN_SHARE;
+
+      for (BlockPos position : BlockPos.iterate(feet.add(-2, -1, -2), feet.add(2, 2, 2))) {
+         if (this.isAnchor(position) && this.canReach(position)) {
+            double value = this.placeValue(position, target, box, bestValue);
+            if (value > bestValue && !this.wouldKillYou(position)) {
+               bestValue = value;
+               best = position.toImmutable();
+            }
+         }
+      }
+
+      return best;
+   }
+
+   /** Where the target will be when the anchor goes off, unless a block is in the way. */
+   private static Box aheadBox(LivingEntity target, Box box) {
+      double velocityX = target.getX() - target.lastX;
+      double velocityY = target.isOnGround() ? 0.0 : target.getY() - target.lastY;
+      double velocityZ = target.getZ() - target.lastZ;
+      double x = 0.0;
+      double y = 0.0;
+      double z = 0.0;
+
+      for (int tick = 0; tick < BLAST_AHEAD_TICKS; tick++) {
+         x += velocityX;
+         y += velocityY;
+         z += velocityZ;
+         velocityX *= 0.91;
+         velocityZ *= 0.91;
+         velocityY = target.isOnGround() ? 0.0 : (velocityY - 0.08) * 0.98;
+      }
+
+      Vec3d from = new Vec3d((box.minX + box.maxX) / 2.0, box.minY + 0.05, (box.minZ + box.maxZ) / 2.0);
+      HitResult hit = client.world
+         .raycast(new RaycastContext(from, from.add(x, y, z), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, target));
+      Vec3d moved = hit.getPos().subtract(from);
+      return hit.getType() == Type.MISS ? box.offset(x, y, z) : box.offset(moved.x * 0.8, moved.y, moved.z * 0.8);
+   }
+
+   /** What an anchor at this position does to an entity in this box, before armor (at most BLAST_MAX). Nothing in front of a raised shield. */
+   private static double blastOn(LivingEntity entity, Box box, BlockPos position) {
+      return blastOn(entity, box, position, null);
+   }
+
+   /** The same, with one more block standing at the given place. */
+   private static double blastOn(LivingEntity entity, Box box, BlockPos position, BlockPos cover) {
+      Vec3d center = Vec3d.ofCenter(position);
+      Vec3d feet = new Vec3d((box.minX + box.maxX) / 2.0, box.minY, (box.minZ + box.maxZ) / 2.0);
+      double distance = center.distanceTo(feet) / BLAST_REACH;
+      if (distance >= 1.0 || entity != client.player && dev.koth.combat.Damage.shielded(entity, feet, center)) {
+         return 0.0;
+      } else {
+         double impact = (1.0 - distance) * ExplosionDamage.exposure(center, box, entity, position, cover);
+         return (impact * impact + impact) / 2.0 * 7.0 * BLAST_REACH + 1.0;
+      }
+   }
+
+   /** The blast on the target less a share of the one on you. Below the value to beat, only the first part is worked out. */
+   private double placeValue(BlockPos position, LivingEntity target, Box box, double toBeat) {
+      double value = blastOn(target, box, position);
+      return value <= toBeat ? value : value - SELF_WEIGHT * blastOn(client.player, client.player.getBoundingBox(), position);
+   }
+
+   /** Auto: this blast would hurt you more than the target, or there is no target any more. */
+   private boolean isPointless() {
+      LivingEntity target = this.anchorTarget(client.player.getCameraPosVec(1.0F), 1.0F);
+      return target == null
+         || blastOn(target, target.getBoundingBox(), this.anchorPosition) <= blastOn(client.player, client.player.getBoundingBox(), this.anchorPosition) * SELF_WEIGHT;
+   }
+
+   /** Auto: the target still has the protection of its last hit, so a blast now would only count for what it does on top of that. */
+   private boolean isTargetCovered() {
+      LivingEntity target = this.anchorTarget(client.player.getCameraPosVec(1.0F), 1.0F);
+      return target != null && coveredTicks(target) > 0 && !this.getsThrough(target, this.anchorPosition);
+   }
+
+   /** How many ticks from now a blast still meets the protection of the target's last hit. */
+   private static int coveredTicks(LivingEntity target) {
+      return target.hurtTime - dev.koth.module.combat.CrystalAura.latencyTicks() - 1;
+   }
+
+   /** The last hit was a weak one (a sword): the blast still does most of its damage on top of it. */
+   private boolean getsThrough(LivingEntity target, BlockPos position) {
+      if (target != this.hitTarget || this.hitDamage < 0.0F) {
+         return false;
+      }
+
+      double blast = dev.koth.combat.Damage.anchor(target, Vec3d.ofCenter(position));
+      return blast - this.hitDamage >= blast * WORTH_NOW;
+   }
+
+   /** Follows the health of the target, to tell a weak hit from a strong one while its protection lasts. */
+   private void watchTarget() {
+      LivingEntity target = isAuto() ? this.anchorTarget(client.player.getCameraPosVec(1.0F), 1.0F) : null;
+      if (target != null) {
+         float health = target.getHealth() + target.getAbsorptionAmount();
+         float lost = this.hitHealth - health;
+         if (target != this.hitTarget) {
+            this.hitDamage = -1.0F;
+         } else if (target.hurtTime > this.hitTime) {
+            // Without a health to see (some servers hide it) your own sword tells: nothing else of yours hit since.
+            int since = client.player.age - this.meleeAge - dev.koth.module.combat.CrystalAura.latencyTicks();
+            this.hitDamage = lost > 0.0F ? lost : since >= 0 && since <= 2 ? 0.0F : -1.0F;
+         } else if (lost > 0.0F && target.hurtTime > 0) {
+            this.hitDamage = Math.max(0.0F, this.hitDamage) + lost; // a second hit on top of it, or the health came later
+         }
+
+         this.hitHealth = health;
+         this.hitTime = target.hurtTime;
+      }
+
+      this.hitTarget = target;
+   }
+
+   @Subscribe
+   private void onAttack(EntityAttackEvent.Post event) {
+      if (event.getPlayer() == client.player && event.getTarget() instanceof LivingEntity) {
+         this.meleeAge = client.player.age;
+      }
+   }
+
+   /**
+    * Auto: an anchor placed now would be charged long before the blast counts, and stand there for the target to use or
+    * to walk away from. The aim is on its place already; it goes down in time to be placed, covered, charged and set off in one go.
+    */
+   private boolean isTooEarly(BlockPos position) {
+      LivingEntity target = isAuto() ? this.anchorTarget(client.player.getCameraPosVec(1.0F), 1.0F) : null;
+      if (target == null || this.getsThrough(target, position)) {
+         return false;
+      }
+
+      int steps = Math.round(charges.getUpper()) * Math.max(1, Math.round(chargeDelay.getUpper())) + Math.max(1, Math.round(explodeDelay.getUpper()))
+         + (safeAnchor.getValue() && ExplosionDamage.anchorDamage(client.player, position, null) >= minDamage.getValue() ? 1 : 0);
+      return coveredTicks(target) > steps + START_MARGIN_TICKS;
+   }
+
+   /** In the Nether an anchor does not explode. */
+   private boolean anchorsOnlySetSpawn(BlockPos position) {
+      return (Boolean)client.world.getEnvironmentAttributes().getAttributeValue(net.minecraft.world.attribute.EnvironmentAttributes.RESPAWN_ANCHOR_WORKS_GAMEPLAY, position);
+   }
+
+   /** This anchor would kill you, with the blocks that stand between you and it now. */
+   private boolean wouldKillYou(BlockPos position) {
+      return dev.koth.combat.Damage.anchor(client.player, Vec3d.ofCenter(position)) >= client.player.getHealth() + client.player.getAbsorptionAmount();
+   }
+
+   /** Auto goes for the player Crystal Aura is on, else the closest one that is no friend and no bot. */
+   private LivingEntity anchorTarget(Vec3d eye, float partialTick) {
+      if (!isAuto()) {
+         return TargetSelection.findNearestTarget(eye, partialTick);
+      } else {
+         LivingEntity shared = dev.koth.module.combat.CrystalAura.currentTarget();
+         LivingEntity target = shared != null ? shared : dev.koth.combat.Targets.closestPlayer();
+         return target == null || target.isInvisible() || target.isSpectator() ? null : target;
+      }
+   }
+
+   /** The key was let go, but the anchor is already there: charge and explode it instead of leaving it behind. */
+   private boolean finishesAfterRelease() {
+      return this.hasSequence() && !this.glowstoneStartActive && client.player != null && client.player.age - this.nextActionTick <= PHASE_TIMEOUT_TICKS;
    }
 
    private static boolean isKOTHStyle() {
@@ -176,13 +534,13 @@ public class AutoAnchor extends Module {
       activateKey.setVisibilityPredicate(new Predicate<Object>() {
          @Override
          public boolean test(Object ignored) {
-            return AutoAnchor.isKOTHStyle();
+            return AutoAnchor.isKOTHStyle() && !AutoAnchor.isAuto();
          }
       });
       glowstoneStart.setVisibilityPredicate(new Predicate<Object>() {
          @Override
          public boolean test(Object ignored) {
-            return AutoAnchor.isKOTHStyle();
+            return AutoAnchor.isKOTHStyle() && !AutoAnchor.isAuto();
          }
       });
       repeat.setVisibilityPredicate(new Predicate<Object>() {
@@ -194,19 +552,19 @@ public class AutoAnchor extends Module {
       autoAim.setVisibilityPredicate(new Predicate<Object>() {
          @Override
          public boolean test(Object ignored) {
-            return AutoAnchor.isKOTHStyle();
+            return AutoAnchor.isKOTHStyle() && !AutoAnchor.isAuto();
          }
       });
       silentAim.setVisibilityPredicate(new Predicate<Object>() {
          @Override
          public boolean test(Object ignored) {
-            return AutoAnchor.isKOTHStyle() && AutoAnchor.autoAim.getValue();
+            return AutoAnchor.isKOTHStyle() && AutoAnchor.aims();
          }
       });
       rotationSpeed.setVisibilityPredicate(new Predicate<Object>() {
          @Override
          public boolean test(Object ignored) {
-            return AutoAnchor.isKOTHStyle() && AutoAnchor.autoAim.getValue();
+            return AutoAnchor.isKOTHStyle() && AutoAnchor.aims();
          }
       });
       renderPosition.setVisibilityPredicate(new Predicate<Object>() {
@@ -422,7 +780,7 @@ public class AutoAnchor extends Module {
                if (event.getHit() instanceof BlockHitResult hit && this.isRecentlyExploded(hit.getBlockPos())) {
                   event.cancel();
                } else if (!this.activationUsesUseKey()) {
-                  if (this.wantsSequence() || DeferredActionQueue.contains(this)) {
+                  if (!isAuto() && (this.wantsSequence() || DeferredActionQueue.contains(this))) {
                      event.cancel();
                   }
                } else if (!mode.isSelected(modeOption) || activateKey.getKey().isPressed() || this.hasSequence()) {
@@ -531,10 +889,18 @@ public class AutoAnchor extends Module {
             this.isRecentlyExploded(this.recentlyExplodedAnchor);
          }
 
+         if (!this.isOutsideWorld()) {
+            this.watchTarget();
+         }
+
+         if (!this.isOutsideWorld() && dev.koth.combat.TotemFirst.needsHands()) {
+            return; // a totem goes first; the anchor goes on from here in the next tick
+         }
+
          if (!this.isOutsideWorld() && MinecraftRenderState.getScreen() == null && !activateKey.isListeningForKey()) {
             boolean sameUseKey = this.activationUsesUseKey();
-            boolean pressed = activateKey.getKey().isPressed();
-            boolean hold = mode.isSelected(modeOption);
+            boolean pressed = this.activatePressed();
+            boolean hold = isContinuous();
             if (hold && !pressed) {
                this.holdSequenceCompleted = false;
             }
@@ -547,15 +913,19 @@ public class AutoAnchor extends Module {
                }
             }
 
-            boolean active = hold ? pressed : this.sequenceRequested || this.hasSequence();
+            boolean active = hold ? pressed || this.finishesAfterRelease() : this.sequenceRequested || this.hasSequence();
             if (this.glowstoneStartActive) {
                active = pressed;
+            }
+
+            if (isAuto() && this.hasSequence() && this.usingHands()) {
+               return; // you are eating or using something: the anchor waits
             }
 
             if (!active) {
                this.cancelSequence();
                this.activateWasPressed = pressed;
-            } else if (hold && !repeat.getValue() && this.holdSequenceCompleted && !this.hasSequence()) {
+            } else if (hold && !repeats() && this.holdSequenceCompleted && !this.hasSequence()) {
                this.cancelSequence();
                this.activateWasPressed = pressed;
             } else if (sameUseKey && !this.hasSequence() && !this.holdingAnchor()) {
@@ -571,9 +941,11 @@ public class AutoAnchor extends Module {
             } else if (this.hasSequence()) {
                this.advanceSequence();
                this.activateWasPressed = pressed;
-            } else if (!glowstoneStart.getValue() || !this.useKeyPressed() || sameUseKey && !client.player.getMainHandStack().isOf(Items.GLOWSTONE)) {
+            } else if (!startsWithGlowstone() || !this.useKeyPressed() || sameUseKey && !client.player.getMainHandStack().isOf(Items.GLOWSTONE)) {
                BlockPos anchor = this.consumeQueuedAnchor();
-               if (anchor == null) {
+               if (anchor == null && isAuto()) {
+                  anchor = this.readyAnchor;
+               } else if (anchor == null) {
                   BlockHitResult hit = this.crosshairBlock();
                   if (hit != null && this.isAnchor(hit.getBlockPos())) {
                      anchor = hit.getBlockPos();
@@ -592,7 +964,7 @@ public class AutoAnchor extends Module {
                      this.beginSequence(anchor, this.requestedCharges());
                      this.activateWasPressed = pressed;
                   }
-               } else if (glowstoneStart.getValue() && client.player.getMainHandStack().isOf(Items.GLOWSTONE)) {
+               } else if (startsWithGlowstone() && client.player.getMainHandStack().isOf(Items.GLOWSTONE)) {
                   this.activateWasPressed = pressed;
                } else {
                   this.activateWasPressed = pressed;
@@ -610,7 +982,7 @@ public class AutoAnchor extends Module {
    }
 
    private void placeFreshAnchor(boolean hold, boolean sameUseKey) {
-      boolean useAim = autoAim.getValue() && !sameUseKey;
+      boolean useAim = aims() && !sameUseKey;
       PlacementTarget placement = null;
       BlockHitResult fallback = null;
       boolean aimed = false;
@@ -618,7 +990,7 @@ public class AutoAnchor extends Module {
          placement = this.findAnchorPlacement(this.tickDelta());
          if (placement != null) {
             aimed = true;
-         } else {
+         } else if (!isAuto()) {
             fallback = this.crosshairBlock();
          }
 
@@ -687,7 +1059,7 @@ public class AutoAnchor extends Module {
                      }
                   }
 
-                  if (!this.isRecentlyExploded(hit.getBlockPos()) && !this.usedItemThisTick()) {
+                  if (!this.isRecentlyExploded(hit.getBlockPos()) && !this.usedItemThisTick() && !this.isTooEarly(position)) {
                      ActionResult result = this.interact(hit);
                      this.useCooldownTicks = 4;
                      if (result.isAccepted()) {
@@ -713,7 +1085,7 @@ public class AutoAnchor extends Module {
    @Subscribe
    private void onMouseMovement(MouseMovementEvent.Post event) {
       if (isKOTHStyle()) {
-         if (autoAim.getValue()
+         if (aims()
             && !this.isOutsideWorld()
             && MinecraftRenderState.getScreen() == null
             && this.wantsSequence()
@@ -725,6 +1097,14 @@ public class AutoAnchor extends Module {
                RotationSettings settings = RotationSettings.uniform(
                   silentAim.getValue() ? RotationVisibility.SILENT : RotationVisibility.VISIBLE, AimTransition.EASED, rotationSpeed()
                );
+               if (silentAim.getValue() && this.rotations().canRequest(this, RotationPriority.HIGH)) {
+                  // Crystal Aura was aiming: go on from its look instead of jumping back to the camera first.
+                  float[] look = dev.koth.module.combat.CrystalAura.takeLook();
+                  if (look != null) {
+                     this.rotations().continueFrom(new dev.koth.combatengine.client.utils.Rotation(look[0], look[1]));
+                  }
+               }
+
                if (!this.rotations().aim(this, RotationPriority.HIGH, point, settings)) {
                   this.releaseAim();
                }
@@ -738,6 +1118,8 @@ public class AutoAnchor extends Module {
    private void beginSequence(BlockPos position, int desiredCharges) {
       this.anchorPosition = position;
       this.chargesRemaining = Math.max(0, desiredCharges - this.chargeCount(position));
+      this.coveredAgain = false;
+      this.coverMissing = 0;
       FloatRangeSetting delay;
       if (safeAnchor.getValue() && this.needsSafety(this.rankedSafetyCandidates())) {
          this.phase = AutoAnchor.Phase.PLACE_SAFETY;
@@ -760,7 +1142,7 @@ public class AutoAnchor extends Module {
       if (!this.isAnchor(this.anchorPosition) || !this.canReach(this.anchorPosition)) {
          this.finishSequence();
       } else if (client.player.age >= this.nextActionTick) {
-         if (this.phase != AutoAnchor.Phase.PLACE_SAFETY && client.player.age - this.nextActionTick > 40) {
+         if (this.phase != AutoAnchor.Phase.PLACE_SAFETY && client.player.age - this.nextActionTick > (isAuto() ? AUTO_STUCK_TICKS : 40)) {
             this.finishSequence();
          } else {
             switch (this.phase) {
@@ -779,8 +1161,8 @@ public class AutoAnchor extends Module {
 
    private void finishSequence() {
       this.resetSequence();
-      if (mode.isSelected(modeOption) && activateKey.getKey().isPressed()) {
-         if (!repeat.getValue()) {
+      if (isAuto() || mode.isSelected(modeOption) && activateKey.getKey().isPressed()) {
+         if (!repeats()) {
             this.holdSequenceCompleted = true;
             this.finishWithoutRestore();
             this.releaseAim();
@@ -819,6 +1201,11 @@ public class AutoAnchor extends Module {
    }
 
    private void enterChargePhase() {
+      if (this.coveredAgain && this.chargeCount(this.anchorPosition) > 0) {
+         this.enterExplodePhase();
+         return;
+      }
+
       this.phase = AutoAnchor.Phase.CHARGE;
       this.nextActionTick = client.player.age + this.sampleDelay(chargeDelay);
    }
@@ -842,14 +1229,18 @@ public class AutoAnchor extends Module {
             this.useSafetyPlacement(placement);
          }
 
-         if (this.phase == AutoAnchor.Phase.PLACE_SAFETY && this.safetyTimedOut() && this.anchorHit(this.anchorPosition) != null) {
+         // Auto: no place for the block around you now. You move, so it gets one more tick, but not the whole timeout.
+         this.coverMissing = isAuto() && this.firstSafetyPlacement(candidates) == null ? this.coverMissing + 1 : 0;
+         if (this.phase == AutoAnchor.Phase.PLACE_SAFETY && this.coverMissing > COVER_MISSING_TICKS) {
+            this.enterChargePhase();
+         } else if (this.phase == AutoAnchor.Phase.PLACE_SAFETY && this.safetyTimedOut() && this.anchorHit(this.anchorPosition) != null) {
             this.enterChargePhase();
          }
       }
    }
 
    private PlacementTarget safetyPlacement(List<BlockPos> candidates) {
-      if (autoAim.getValue()) {
+      if (aims()) {
          PlacementTarget placement = this.firstSafetyPlacement(candidates);
          return placement != null && this.canUsePlacement(placement) ? placement : null;
       } else {
@@ -902,6 +1293,34 @@ public class AutoAnchor extends Module {
       }
    }
 
+   /** Where you are when the anchor goes off, if you go on as you do now. */
+   private Box boxAtBlast() {
+      int ticks = Math.max(1, this.phase == AutoAnchor.Phase.EXPLODE ? 1 : COVER_AHEAD_TICKS);
+      Vec3d step = new Vec3d(client.player.getX() - client.player.lastX, 0.0, client.player.getZ() - client.player.lastZ);
+      Box box = client.player.getBoundingBox();
+      Vec3d from = new Vec3d(box.getCenter().x, box.minY + 0.6, box.getCenter().z);
+      HitResult hit = client.world
+         .raycast(new RaycastContext(from, from.add(step.multiply(ticks)), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, client.player));
+      Vec3d moved = hit.getPos().subtract(from);
+      return box.offset(moved.x, 0.0, moved.z);
+   }
+
+   /** Auto: the blast would reach you in full although you wanted cover, and there is a place for one more block. Once per anchor. */
+   private boolean coverAgain() {
+      if (!isAuto() || !safeAnchor.getValue() || this.coveredAgain) {
+         return false;
+      }
+
+      double own = blastOn(client.player, client.player.getBoundingBox(), this.anchorPosition);
+      if (own < BLAST_MAX * OPEN_SHARE) {
+         return false;
+      }
+
+      List<BlockPos> candidates = this.rankedSafetyCandidates();
+      PlacementTarget placement = this.needsSafety(candidates) ? this.firstSafetyPlacement(candidates) : null;
+      return placement != null && blastOn(client.player, client.player.getBoundingBox(), this.anchorPosition, placement.position()) < own * 0.5;
+   }
+
    private boolean needsSafety(List<BlockPos> candidates) {
       if (safeAnchor.getValue() && client.player != null && client.world != null && this.anchorPosition != null) {
          float minimum = minDamage.getValue();
@@ -940,7 +1359,10 @@ public class AutoAnchor extends Module {
          }
 
          List<BlockPos> ranked = new ArrayList<>(candidates);
-         ranked.sort(Comparator.comparingDouble(positionx -> ExplosionDamage.anchorDamage(client.player, this.anchorPosition, positionx)));
+         Box now = client.player.getBoundingBox();
+         Box later = this.boxAtBlast();
+         ranked.sort(Comparator.comparingDouble(positionx -> blastOn(client.player, now, this.anchorPosition, positionx) * NOW_SHARE
+            + blastOn(client.player, later, this.anchorPosition, positionx)));
          return ranked;
       } else {
          return List.of();
@@ -988,7 +1410,8 @@ public class AutoAnchor extends Module {
       } else if (BlockPlacement.isReplaceable(position)
          && BlockPlacement.hasSupport(position)
          && !BlockPlacement.intersectsPlayer(position)
-         && !BlockPlacement.hasBlockingEntity(position)) {
+         && !BlockPlacement.hasBlockingEntity(position)
+         && !(dev.koth.module.combat.CrystalAura.serverStandsIn(this.anchorTarget(client.player.getCameraPosVec(1.0F), 1.0F), position))) {
          PlacementTarget placement = BlockPlacement.find(position, canPlaceLegit.getValue());
          if (placement != null
             && !placement.hitResult().getBlockPos().equals(this.anchorPosition)
@@ -1062,8 +1485,18 @@ public class AutoAnchor extends Module {
          if (!this.glowstoneStartActive) {
             this.finishSequence();
          }
-      } else {
-         int slot = explodeSlot.getValue() - 1;
+      } else if (isAuto() && (this.wouldKillYou(this.anchorPosition) || this.isPointless()
+         || dev.koth.combat.Loot.threatened(Vec3d.ofCenter(this.anchorPosition), dev.koth.combat.Loot.ANCHOR, this.anchorPosition))) {
+         if (client.player.age - this.nextActionTick > AUTO_POINTLESS_TICKS) {
+            this.finishSequence(); // it stays there, and is used as soon as it is worth it
+         }
+      } else if (this.coverAgain()) {
+         this.phase = AutoAnchor.Phase.PLACE_SAFETY; // you have moved out from behind the block
+         this.coveredAgain = true;
+         this.safetyStartMillis = System.currentTimeMillis();
+         this.nextActionTick = client.player.age + 1;
+      } else if (!isAuto() || client.player.age - this.nextActionTick > AUTO_HOLD_TICKS || !this.isTargetCovered()) {
+         int slot = this.explodingSlot(existingCharges);
          if (DeferredActionQueue.ensureSelected(this, slot, -1, false)) {
             if (client.player.getInventory().getStack(slot).isOf(Items.GLOWSTONE) && existingCharges < 4) {
                this.finishSequence();
@@ -1076,11 +1509,27 @@ public class AutoAnchor extends Module {
                      this.useCooldownTicks = 4;
                      this.recentlyExplodedAnchor = this.anchorPosition;
                      this.explodedAtTick = client.player.age;
+                     dev.koth.combat.Loot.blast(Vec3d.ofCenter(this.anchorPosition), dev.koth.combat.Loot.ANCHOR, this.anchorPosition);
                      this.finishSequence();
                   }
                }
             }
          }
+      }
+   }
+
+   /** Explode Slot, unless it holds glowstone (that click would charge): then the totem, or any slot without glowstone. */
+   private int explodingSlot(int existingCharges) {
+      int slot = explodeSlot.getValue() - 1;
+      if (existingCharges >= MAX_CHARGES || !client.player.getInventory().getStack(slot).isOf(Items.GLOWSTONE)) {
+         return slot;
+      } else {
+         int other = InventoryItems.findStackInHotbar(stack -> stack.isOf(Items.TOTEM_OF_UNDYING));
+         if (other == -1) {
+            other = InventoryItems.findStackInHotbar(stack -> !stack.isOf(Items.GLOWSTONE));
+         }
+
+         return other == -1 ? slot : other;
       }
    }
 
@@ -1098,7 +1547,7 @@ public class AutoAnchor extends Module {
 
          return this.anchorAimPoint(this.anchorPosition);
       } else {
-         BlockHitResult hit = this.crosshairBlock();
+         BlockHitResult hit = isAuto() ? null : this.crosshairBlock();
          if (hit != null && this.isAnchor(hit.getBlockPos())) {
             return hit.getPos();
          } else {
@@ -1106,7 +1555,7 @@ public class AutoAnchor extends Module {
             if (placement != null) {
                return placement.hitResult().getPos();
             } else {
-               hit = this.crosshairBlock();
+               hit = isAuto() ? null : this.crosshairBlock();
                return hit != null ? hit.getPos() : null;
             }
          }
@@ -1175,7 +1624,7 @@ public class AutoAnchor extends Module {
 
    private PlacementTarget findAnchorPlacement(float partialTick) {
       Vec3d eye = client.player.getCameraPosVec(partialTick);
-      LivingEntity target = TargetSelection.findNearestTarget(eye, partialTick);
+      LivingEntity target = this.anchorTarget(eye, partialTick);
       if (target == null) {
          return null;
       } else {
@@ -1189,8 +1638,9 @@ public class AutoAnchor extends Module {
          int x = MathHelper.floor(feet.x);
          int y = MathHelper.floor(feet.y);
          int z = MathHelper.floor(feet.z);
+         Box aheadBox = aheadBox(target, targetBox);
          PlacementTarget best = null;
-         double bestScore = Double.MAX_VALUE;
+         double bestValue = -Double.MAX_VALUE;
 
          for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
@@ -1202,13 +1652,17 @@ public class AutoAnchor extends Module {
                         && !this.isRecentlyExploded(placement.hitResult().getBlockPos())
                         && !BlockPlacement.intersectsPlayer(position)
                         && !BlockPlacement.hasBlockingEntity(new Box(position))
+                        && !dev.koth.module.combat.CrystalAura.serverStandsIn(target, position)
                         && !(currentEye.squaredDistanceTo(placement.hitResult().getPos()) > reachSquared)) {
-                        Vec3d center = Vec3d.ofCenter(position);
-                        float exposure = ExplosionDamage.exposure(center, targetBox, target, null, null);
-                        double distanceSquared = feet.squaredDistanceTo(center);
-                        double score = (1.0 - exposure) * 100.0 + distanceSquared * 0.01;
-                        if (score < bestScore) {
-                           bestScore = score;
+                        // A moving target would make the aim jump between places that are as good.
+                        double keep = position.equals(this.preferredPosition) ? KEEP_PLACE_BONUS : 0.0;
+                        double value = this.placeValue(position, target, aheadBox, bestValue - keep) + keep;
+                        if (value > bestValue && this.wouldKillYou(position)) {
+                           value = isAuto() ? -Double.MAX_VALUE : value - 10.0 * BLAST_MAX; // with the key: only if there is no other place
+                        }
+
+                        if (value > bestValue) {
+                           bestValue = value;
                            best = placement;
                         }
                      }
@@ -1217,6 +1671,7 @@ public class AutoAnchor extends Module {
             }
          }
 
+         this.preferredPosition = best == null ? null : best.position();
          return best;
       }
    }
@@ -1302,15 +1757,15 @@ public class AutoAnchor extends Module {
    }
 
    private boolean wantsSequence() {
-      if (mode.isSelected(modeOption)) {
-         return !activateKey.getKey().isPressed() ? false : repeat.getValue() || !this.holdSequenceCompleted || this.hasSequence();
+      if (isContinuous()) {
+         return !this.activatePressed() ? this.finishesAfterRelease() : repeats() || !this.holdSequenceCompleted || this.hasSequence();
       } else {
          return this.sequenceRequested || this.hasSequence();
       }
    }
 
    private boolean activationUsesUseKey() {
-      if (client != null && client.options != null && client.options.useKey != null) {
+      if (!isAuto() && client != null && client.options != null && client.options.useKey != null) {
          return activateKey.getKey() == InputKey.NONE ? false : activateKey.getKey() == KeybindingCache.getKey(client.options.useKey);
       } else {
          return false;
@@ -1331,7 +1786,7 @@ public class AutoAnchor extends Module {
    }
 
    private boolean handleGlowstoneStart(ItemUseEvent.Pre event) {
-      if (glowstoneStart.getValue() && event.getStack().isOf(Items.GLOWSTONE) && activateKey.getKey().isPressed()) {
+      if (startsWithGlowstone() && event.getStack().isOf(Items.GLOWSTONE) && activateKey.getKey().isPressed()) {
          BlockPos position = this.anchorFromHit(event.getHit());
          if (position != null && this.canReach(position)) {
             if (!this.hasSequence()) {
@@ -1422,7 +1877,11 @@ public class AutoAnchor extends Module {
       if (hadSequence) {
          this.finishWithoutRestore();
       } else if (DeferredActionQueue.contains(this) && !this.restorePending) {
-         this.scheduleRestore(1);
+         if (isAuto()) {
+            DeferredActionQueue.finish(this, true); // your slot back at once: Crystal Aura may go on in the next tick
+         } else {
+            this.scheduleRestore(1);
+         }
       }
 
       this.releaseAim();
@@ -1450,6 +1909,10 @@ public class AutoAnchor extends Module {
       if (this.rotations().isOwnedBy(this)) {
          if (!this.rotations().isSilentRotationActive() && !silentAim.getValue()) {
             this.rotations().cancel(this);
+         } else if (silentAim.getValue() && !wantsHands() && dev.koth.module.combat.CrystalAura.canTakeBack()) {
+            // Crystal Aura goes on from this look; turning back to the camera first would only hold it up.
+            this.rotations().cancel(this);
+            dev.koth.module.combat.CrystalAura.takeBack();
          } else {
             this.rotations().beginReturn(this);
          }
@@ -1457,7 +1920,7 @@ public class AutoAnchor extends Module {
    }
 
    private static float rotationSpeed() {
-      return rotationSpeed.getValue() * 20.0F;
+      return rotationSpeed.getValue() * TURN_PER_POINT;
    }
 
    private int requestedCharges() {
@@ -1537,6 +2000,10 @@ public class AutoAnchor extends Module {
 
    public static CharSequence bootstrapModeOption2() {
       return modeOption2;
+   }
+
+   public static CharSequence bootstrapModeOption3() {
+      return modeOption3;
    }
 
    public static CharSequence bootstrapStyleOption() {

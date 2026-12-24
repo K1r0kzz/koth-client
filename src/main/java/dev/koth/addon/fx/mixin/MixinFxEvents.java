@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = MinecraftClient.class)
 abstract class MixinFxEvents {
    @Inject(method = "tick", at = @At("HEAD"))
-   private void kothFx$tickHead(CallbackInfo ci) { KothFxVisuals.tickHead(); }
+   private void kothFx$tickHead(CallbackInfo ci) { KothFxVisuals.tickHead(); dev.koth.addon.fx.KothPortedVisuals.tick(); }
 
    @Inject(method = "tick", at = @At("RETURN"))
    private void kothFx$tickPost(CallbackInfo ci) { KothFxVisuals.tickPost(); }

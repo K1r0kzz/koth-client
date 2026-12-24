@@ -62,6 +62,7 @@ public final class KothPauseOverlay {
         m.translate(-16 * (1 - in), 0);
         paint.fadingPanel(g, cx, cy, cw, ch, 10, 0xCC0E0A16, 0x26FFFFFF, Math.round(255 * in));
         g.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, cx + 10, cy + 10, 0, 0, 18, 18, 128, 128, 128, 128, alpha(0xFFFFFFFF, in));
+        dev.koth.ui.KothFestiveLogo.hat(g, cx + 10, cy + 10, 18, in);
         type.draw(g, "Paused", cx + 34, cy + 10, 12, alpha(INK, in), true);
         type.draw(g, "KOTH Client", cx + 34, cy + 23, 7, alpha(mix(accent, INK, .3f), in), false);
         for (int i = 0; i < rows.size(); i++) {

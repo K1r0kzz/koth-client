@@ -1,11 +1,6 @@
 package dev.koth.engine.skylyrics;
 
-import java.awt.Color;
 import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.EnumMap;
 import java.util.Locale;
@@ -28,21 +23,20 @@ public final class SkyLyrics {
    private static final SkyLyrics INSTANCE = new SkyLyrics();
    private static final String FONT = "/assets/kothsky/fonts/manrope-bold.ttf";
    private static final long LEAD_MS = 200L;
-   private static final float LINE_DEGREES = 7.0F;
-   private static final float TITLE_DEGREES = 4.0F;
-   private static final float TITLE_GAP_DEGREES = 0.6F;
-   private static final float MAX_WIDTH_DEGREES = 140.0F;
+   /** Size of the letters, in degrees per em. */
+   private static final float LINE_DEGREES = 3.6F;
+   private static final float TITLE_DEGREES = 1.7F;
+   private static final float TITLE_GAP_DEGREES = 1.3F;
+   private static final float MAX_WIDTH_DEGREES = 100.0F;
    private static final float RISE_DEGREES = 1.6F;
-   private static final float FADE_RATE = 2.6F;
+   private static final float FADE_RATE = 2.0F;
    private static final float FOLLOW_RATE = 2.2F;
-   private static final float LINE_PX = 96.0F;
+   private static final float LINE_PX = 120.0F;
    private static final float TITLE_PX = 64.0F;
-   private static final float GLOW_ALPHA = 0.8F;
-   private static final int PAD = 28;
-   private static final int MAX_TEXTURE = 4096;
-   private static final int BLUR = 10;
-   private static final int SEGMENTS = 32;
-   private static final int FALLBACK_GLOW = 9063935;
+   private static final int SEGMENTS = 64;
+   /** Strength of the part of the line that is not sung yet, and of the dark behind the letters. */
+   private static final float UNSUNG = 0.5F, SHADE = 0.3F;
+   private static final int FALLBACK_GLOW = 0xFFF4E6;
    private static final float EMOJI_SCALE = 1.0F;
    private static final float EMOJI_GAP_DEGREES = 0.8F;
    private static final long EMOJI_COOLDOWN_NS = 5000000000L;
@@ -61,8 +55,8 @@ public final class SkyLyrics {
       thread.setDaemon(true);
       return thread;
    });
-   private final SkyLyrics.Slot line = new SkyLyrics.Slot(7.0F, 96.0F);
-   private final SkyLyrics.Slot title = new SkyLyrics.Slot(4.0F, 64.0F);
+   private final SkyLyrics.Slot line = new SkyLyrics.Slot(LINE_DEGREES, LINE_PX);
+   private final SkyLyrics.Slot title = new SkyLyrics.Slot(TITLE_DEGREES, TITLE_PX);
    private SkyCanvas canvas;
    private Font font;
    private boolean fontMissing;
@@ -74,7 +68,9 @@ public final class SkyLyrics {
    private long lastEmojiAt;
    private boolean emojiRight = true;
    private float emojiScale = 1.0F;
-   private float glowAlpha = 0.8F;
+   private float glowAlpha = 0.6F;
+   /** Height of the line on show without its room, in ems: the title sits on top of it. */
+   private float lineEms = 1.16F;
    private int serial;
 
    private SkyLyrics() {
@@ -116,6 +112,7 @@ public final class SkyLyrics {
                   );
                this.title.want(on && module.playing() && module.skyTitle() ? module.title().strip() : "", null, 1.0F);
                this.line.step(dt, this.viewU);
+               this.line.sing(on && module.playing() ? module.sung() : 1.0F, dt);
                this.title.step(dt, this.viewU);
                if (this.line.idle() && this.title.idle()) {
                   return;
@@ -125,14 +122,16 @@ public final class SkyLyrics {
                float size = on ? module.skySize() : 1.0F;
                float titleSize = on ? module.skyTitleSize() : 1.0F;
                this.emojiScale = on ? module.skyEmojiSize() : 1.0F;
-               this.glowAlpha = on ? module.skyGlow() : 0.8F;
+               this.glowAlpha = on ? module.skyGlow() : 0.6F;
                float height = on ? module.skyHeight() : 28.0F;
                float opacity = on ? module.skyOpacity() : 0.9F;
                int lineColor = on ? module.skyTextColor() : -1;
                int titleColor = on ? module.skyTitleColor() : -1;
-               int glow = on ? module.skyGlowColor() : 9063935;
+               int glow = on ? module.skyGlowColor() : FALLBACK_GLOW;
                this.drawSlot(this.line, follow, height, size, lineColor, glow);
-               this.drawSlot(this.title, follow, titleElevation(height, size, titleSize), titleSize, titleColor, glow);
+               float ems = this.line.current != null ? this.line.current.ems - SkySheet.PAD * 2.0F : this.lineEms;
+               this.lineEms += (ems - this.lineEms) * (1.0F - (float)Math.exp(-dt * 7.0F));
+               this.drawSlot(this.title, follow, titleElevation(height, size, titleSize, this.lineEms), titleSize, titleColor, glow);
                this.canvas.flush(opacity);
             } catch (RuntimeException | LinkageError | InternalError var16) {
                this.failed = true;
@@ -148,36 +147,43 @@ public final class SkyLyrics {
       }
    }
 
-   private static float titleElevation(float height, float size, float titleSize) {
-      return height + (7.0F * size + 4.0F * titleSize) * 0.5F + 0.6F * Math.max(size, titleSize);
+   private static float titleElevation(float height, float size, float titleSize, float lineEms) {
+      return height + (lineEms * LINE_DEGREES * size + 1.16F * TITLE_DEGREES * titleSize) * 0.5F + TITLE_GAP_DEGREES * Math.max(size, titleSize);
    }
 
    private void drawSlot(SkyLyrics.Slot slot, boolean follow, float elevation, float size, int color, int glow) {
       SkyLyrics.Shown leaving = slot.leaving;
       SkyLyrics.Shown current = slot.current;
       if (leaving != null) {
-         this.drawShown(leaving, follow, elevation + (1.0F - leaving.alpha) * 1.6F * size, slot.degrees * size, color, glow);
+         float gone = 1.0F - leaving.alpha;
+         this.drawShown(leaving, follow, elevation + gone * gone * RISE_DEGREES * size, slot.degrees * size, color, glow);
       }
 
       if (current != null) {
          float settle = 1.0F - current.alpha;
-         this.drawShown(current, follow, elevation - settle * settle * 1.6F * size, slot.degrees * size, color, glow);
+         this.drawShown(current, follow, elevation - settle * settle * settle * RISE_DEGREES * size, slot.degrees * size, color, glow);
       }
    }
 
    private void drawShown(SkyLyrics.Shown shown, boolean follow, float elevation, float degrees, int color, int glow) {
-      float alpha = MathHelper.clamp(shown.alpha, 0.0F, 1.0F);
+      float shownFor = MathHelper.clamp(shown.alpha, 0.0F, 1.0F);
+      float alpha = shownFor * shownFor * (3.0F - 2.0F * shownFor);
       if (!(alpha <= 0.003F)) {
-         float tall = degrees;
-         float wide = degrees * shown.aspect;
-         if (wide > 140.0F) {
-            tall = degrees * (140.0F / wide);
-            wide = 140.0F;
+         float sheet = degrees * shown.ems;
+         float wide = sheet * shown.aspect;
+         if (wide > MAX_WIDTH_DEGREES) {
+            float fit = MAX_WIDTH_DEGREES / wide;
+            sheet *= fit;
+            degrees *= fit;
+            wide = MAX_WIDTH_DEGREES;
          }
+
+         // Emojis go by the size of one row, however many the line has.
+         float tall = degrees * 1.95F;
 
          float e = elevation * (float) (Math.PI / 180.0);
          float centre = 0.72F - e / (float) (Math.PI / 3);
-         float halfY = tall * (float) (Math.PI / 180.0) / (float) (Math.PI / 3) * 0.5F;
+         float halfY = sheet * (float) (Math.PI / 180.0) / (float) (Math.PI / 3) * 0.5F;
          float halfU = wide / (360.0F * Math.max(0.2F, MathHelper.cos(e))) * 0.5F;
          float u = follow ? this.viewU : shown.u;
          float top = centre - halfY;
@@ -190,11 +196,16 @@ public final class SkyLyrics {
                .sprite(shown.emoji, u, centre, sizeH, sizeH, MathHelper.sin(time * 0.9F + shown.phase) * 0.05F, withAlpha(16777215, alpha * 0.32F), false);
          }
 
+         float strength = alpha * (color >>> 24) / 255.0F;
+         // A new line writes itself in from its first letter; one that leaves fades as a whole.
+         float reveal = shown.leaving ? 2.0F : (1.0F - (1.0F - shownFor) * (1.0F - shownFor)) * 1.3F;
+         // A dark breath behind the letters keeps white text readable on a bright sky.
+         this.rows(shown, shown.glow, u - halfU, u + halfU, top, bottom, 0, strength * SHADE, reveal, false);
          if (this.glowAlpha > 0.0F) {
-            this.canvas.band(shown.glow, u - halfU, u + halfU, top, bottom, withAlpha(glow, alpha * this.glowAlpha), true, 32);
+            this.rows(shown, shown.glow, u - halfU, u + halfU, top, bottom, glow, strength * this.glowAlpha * 0.55F, reveal, true);
          }
 
-         this.canvas.band(shown.fill, u - halfU, u + halfU, top, bottom, withAlpha(color, alpha * (color >>> 24) / 255.0F), false, 32);
+         this.rows(shown, shown.fill, u - halfU, u + halfU, top, bottom, color, strength, reveal, false);
          if (shown.emoji != null && shown.style != SkyLyricsSource.SkyEmojiStyle.BEHIND) {
             if (shown.style == SkyLyricsSource.SkyEmojiStyle.REPLACE_WORD) {
                float bob = MathHelper.sin(time * 2.2F + shown.phase) * tall * 0.03F * (float) (Math.PI / 180.0) / (float) (Math.PI / 3);
@@ -224,11 +235,23 @@ public final class SkyLyrics {
       }
    }
 
+   private void rows(SkyLyrics.Shown shown, SkyTexture texture, float left, float right, float top, float bottom, int rgb, float alpha, float reveal, boolean additive) {
+      for (SkySheet.Row row : shown.rows) {
+         float share = MathHelper.clamp((shown.sung - row.t0()) / Math.max(1.0E-4F, row.t1() - row.t0()), 0.0F, 1.0F);
+         // A little past both ends, so the soft edge starts and ends outside the letters.
+         float sweep = MathHelper.lerp(share, row.s0() - 0.04F, row.s1() + 0.04F);
+         float dim = additive ? 0.12F : UNSUNG;
+         this.canvas.row(texture, left, right, MathHelper.lerp(row.v0(), top, bottom), MathHelper.lerp(row.v1(), top, bottom), row.v0(), row.v1(),
+            rgb & 0xFFFFFF, alpha, dim, share >= 1.0F ? 2.0F : sweep, reveal, shown.rightToLeft, additive, SEGMENTS);
+      }
+   }
+
    private SkyLyrics.Shown show(SkyLyrics.Raster made, float u) {
       int id = this.serial++;
-      SkyTexture fill = SkyTexture.upload("sky_lyrics_" + id, made.width(), made.height(), made.fill());
-      SkyTexture glow = SkyTexture.upload("sky_lyrics_glow_" + id, made.width(), made.height(), made.glow());
-      SkyLyrics.Shown shown = new SkyLyrics.Shown(fill, glow, (float)made.width() / made.height(), u);
+      SkySheet sheet = made.sheet();
+      SkyTexture fill = SkyTexture.upload("sky_lyrics_" + id, sheet.width, sheet.height, sheet.letters);
+      SkyTexture glow = SkyTexture.upload("sky_lyrics_glow_" + id, sheet.glowWidth, sheet.glowHeight, sheet.glow);
+      SkyLyrics.Shown shown = new SkyLyrics.Shown(fill, glow, sheet, u);
       SkyEmoji emoji = made.emoji();
       if (emoji == null) {
          return shown;
@@ -245,9 +268,9 @@ public final class SkyLyrics {
          } else {
             shown.emoji = texture;
             shown.style = made.style();
-            shown.emojiX = made.emojiX();
-            shown.emojiY = made.emojiY();
-            shown.emojiSize = made.emojiSize();
+            shown.emojiX = sheet.gapX;
+            shown.emojiY = sheet.gapY;
+            shown.emojiSize = sheet.gapSize;
             if (made.style() == SkyLyricsSource.SkyEmojiStyle.BESIDE) {
                shown.right = this.emojiRight;
                this.emojiRight = !this.emojiRight;
@@ -276,44 +299,8 @@ public final class SkyLyrics {
       boolean replace = emoji != null && style == SkyLyricsSource.SkyEmojiStyle.REPLACE_WORD;
       String before = replace ? text.substring(0, match.start()) : text;
       String after = replace ? text.substring(match.end()) : "";
-      Font base = this.fontFor(text);
-      BufferedImage probe = new BufferedImage(1, 1, 2);
-      Graphics2D measure = probe.createGraphics();
-      hints(measure);
-      Font sized = base.deriveFont(pixels);
-      FontMetrics metrics = measure.getFontMetrics(sized);
-      float gap = replace ? pixels * 1.6F * emojiScale : 0.0F;
-      int width = Math.max(1, metrics.stringWidth(before) + Math.round(gap) + metrics.stringWidth(after));
-      if (width + 56 > 4096) {
-         float shrink = 4040.0F / width;
-         sized = base.deriveFont(pixels * shrink);
-         metrics = measure.getFontMetrics(sized);
-         gap *= shrink;
-         width = Math.max(1, Math.min(4040, metrics.stringWidth(before) + Math.round(gap) + metrics.stringWidth(after)));
-      }
-
-      measure.dispose();
-      int w = width + 56;
-      int h = metrics.getAscent() + metrics.getDescent() + 56;
-      int baseline = 28 + metrics.getAscent();
-      int lead = metrics.stringWidth(before);
-      BufferedImage image = new BufferedImage(w, h, 2);
-      Graphics2D g = image.createGraphics();
-      hints(g);
-      g.setFont(sized);
-      g.setColor(Color.WHITE);
-      g.drawString(before, 28, baseline);
-      if (!after.isEmpty()) {
-         g.drawString(after, 28 + lead + Math.round(gap), baseline);
-      }
-
-      float capHeight = (float)sized.createGlyphVector(g.getFontRenderContext(), "H").getVisualBounds().getHeight();
-      g.dispose();
-      int[] fill = image.getRGB(0, 0, w, h, null, 0, w);
-      int[] glow = glow(fill, w, h);
-      float emojiX = replace ? (28 + lead + gap * 0.5F) / w : 0.0F;
-      float emojiY = replace ? (baseline - capHeight * 0.5F) / h : 0.0F;
-      return new SkyLyrics.Raster(id, w, h, fill, glow, emoji, emojiPixels, emoji != null ? style : null, emojiX, emojiY, replace ? gap / h : 0.0F);
+      SkySheet sheet = SkySheet.of(before, after, replace ? WORD_EMOJI_EM * emojiScale : 0.0F, this.fontFor(text), pixels);
+      return new SkyLyrics.Raster(id, sheet, emoji, emojiPixels, emoji != null ? style : null);
    }
 
    private Font fontFor(String text) {
@@ -333,87 +320,6 @@ public final class SkyLyrics {
       return this.font != null && this.font.canDisplayUpTo(text) == -1 ? this.font : new Font("SansSerif", 1, 1);
    }
 
-   private static void hints(Graphics2D g) {
-      g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-      g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-      g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-   }
-
-   private static int[] glow(int[] fill, int w, int h) {
-      float[] alpha = new float[w * h];
-
-      for (int i = 0; i < alpha.length; i++) {
-         alpha[i] = (fill[i] >>> 24) / 255.0F;
-      }
-
-      float[] scratch = new float[alpha.length];
-
-      for (int pass = 0; pass < 2; pass++) {
-         blurRows(alpha, scratch, w, h);
-         blurColumns(scratch, alpha, w, h);
-      }
-
-      int[] out = new int[alpha.length];
-
-      for (int i = 0; i < out.length; i++) {
-         out[i] = Math.min(255, Math.round(alpha[i] * 400.0F)) << 24 | 16777215;
-      }
-
-      return out;
-   }
-
-   private static void blurRows(float[] from, float[] to, int w, int h) {
-      float scale = 0.04761905F;
-
-      for (int y = 0; y < h; y++) {
-         int row = y * w;
-         float sum = 0.0F;
-
-         for (int x = 0; x <= Math.min(10, w - 1); x++) {
-            sum += from[row + x];
-         }
-
-         for (int x = 0; x < w; x++) {
-            to[row + x] = sum * scale;
-            int add = x + 10 + 1;
-            int drop = x - 10;
-            if (add < w) {
-               sum += from[row + add];
-            }
-
-            if (drop >= 0) {
-               sum -= from[row + drop];
-            }
-         }
-      }
-   }
-
-   private static void blurColumns(float[] from, float[] to, int w, int h) {
-      float scale = 0.04761905F;
-
-      for (int x = 0; x < w; x++) {
-         float sum = 0.0F;
-
-         for (int y = 0; y <= Math.min(10, h - 1); y++) {
-            sum += from[y * w + x];
-         }
-
-         for (int y = 0; y < h; y++) {
-            to[y * w + x] = sum * scale;
-            int add = y + 10 + 1;
-            int drop = y - 10;
-            if (add < h) {
-               sum += from[add * w + x];
-            }
-
-            if (drop >= 0) {
-               sum -= from[drop * w + x];
-            }
-         }
-      }
-   }
-
    private static int withAlpha(int rgb, float alpha) {
       return Math.round(MathHelper.clamp(alpha, 0.0F, 1.0F) * 255.0F) << 24 | rgb & 16777215;
    }
@@ -429,16 +335,10 @@ public final class SkyLyrics {
    @Environment(EnvType.CLIENT)
    private record Raster(
       int id,
-      int width,
-      int height,
-      int[] fill,
-      int[] glow,
+      SkySheet sheet,
       SkyEmoji emoji,
       int[] emojiPixels,
-      SkyLyricsSource.SkyEmojiStyle style,
-      float emojiX,
-      float emojiY,
-      float emojiSize
+      SkyLyricsSource.SkyEmojiStyle style
    ) {
    }
 
@@ -447,6 +347,13 @@ public final class SkyLyrics {
       final SkyTexture fill;
       final SkyTexture glow;
       final float aspect;
+      final float ems;
+      final java.util.List<SkySheet.Row> rows;
+      final boolean rightToLeft;
+      boolean leaving;
+      boolean singing;
+      int id;
+      float sung = 1.0F;
       final float u;
       final float phase = (float)(Math.random() * Math.PI * 2.0);
       float alpha;
@@ -457,10 +364,13 @@ public final class SkyLyrics {
       float emojiY;
       float emojiSize;
 
-      Shown(SkyTexture fill, SkyTexture glow, float aspect, float u) {
+      Shown(SkyTexture fill, SkyTexture glow, SkySheet sheet, float u) {
          this.fill = fill;
          this.glow = glow;
-         this.aspect = aspect;
+         this.aspect = (float)sheet.width / sheet.height;
+         this.ems = sheet.ems;
+         this.rows = sheet.rows;
+         this.rightToLeft = sheet.rightToLeft;
          this.u = u;
       }
 
@@ -514,19 +424,34 @@ public final class SkyLyrics {
             this.ready = null;
             this.retire();
             this.current = SkyLyrics.this.show(made, u);
+            this.current.id = made.id();
          } else if (this.wanted.isEmpty()) {
             this.retire();
          }
 
          if (this.current != null) {
-            this.current.alpha = Math.min(1.0F, this.current.alpha + dt * 2.6F);
+            this.current.alpha = Math.min(1.0F, this.current.alpha + dt * FADE_RATE);
          }
 
          if (this.leaving != null) {
-            this.leaving.alpha -= dt * 2.6F;
+            this.leaving.alpha -= dt * FADE_RATE;
             if (this.leaving.alpha <= 0.0F) {
                this.leaving.close();
                this.leaving = null;
+            }
+         }
+      }
+
+      /** Moves the sung part on; small steps back in the reported time are not shown. */
+      void sing(float sung, float dt) {
+         SkyLyrics.Shown shown = this.current;
+         // While the next line is being drawn, the time already belongs to it.
+         if (shown != null && shown.id == this.request) {
+            if (!shown.singing) {
+               shown.singing = true;
+               shown.sung = sung;
+            } else if (sung > shown.sung || shown.sung - sung > 0.15F) {
+               shown.sung += (sung - shown.sung) * (1.0F - (float)Math.exp(-dt * 14.0F));
             }
          }
       }
@@ -542,6 +467,7 @@ public final class SkyLyrics {
             }
 
             this.leaving = this.current;
+            this.leaving.leaving = true;
             this.current = null;
          }
       }

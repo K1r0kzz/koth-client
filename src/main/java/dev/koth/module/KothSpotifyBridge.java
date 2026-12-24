@@ -12,6 +12,7 @@ import dev.koth.ui.*;
 import dev.koth.ui.screen.*;
 
 import dev.koth.client.KothClient;
+import dev.koth.visuals.hud.music.media.SpotifySession;
 
 import java.lang.reflect.*;
 import java.util.concurrent.*;
@@ -51,12 +52,13 @@ public final class KothSpotifyBridge {
         currentCoverKey=field(source,"CURRENT_COVER_KEY");coverKey=method(cover,"key");coverWidth=method(cover,"w");coverHeight=method(cover,"h");coverPixels=method(cover,"px");setIdentifier=method(source,"handleIdentifier",Identifier.class);
         initialized=true;
     }
-    public static void observe(String line){observed=System.nanoTime();session=line!=null&&line.startsWith("T\u001f");}
+    /** The detector looked at Windows' media controls just now; {@code live} when a player is there. */
+    public static void observe(boolean live){observed=System.nanoTime();session=live;}
     public static void request(boolean enabled){
         if(requested==enabled)return;requested=enabled;
         if(enabled)warmCommander();
         WORKER.execute(()->{try{init();if(enabled){
-            var current=(Process)process.get(null);startedHere=current==null||!current.isAlive();start.invoke(null);
+            var current=(Thread)process.get(null);startedHere=current==null||!current.isAlive();start.invoke(null);
         }else if(startedHere&&!KothRuntimeModules.mediaServiceEnabled()){stop.invoke(null);startedHere=false;session=false;}
         }catch(ReflectiveOperationException|RuntimeException error){warn(error);}});
     }
@@ -66,7 +68,7 @@ public final class KothSpotifyBridge {
         if(!requested){snapshot=new Song("Spotify","No active session",0,0,false,null);return;}
         try{
             long now=System.nanoTime();
-            var current=(Process)process.get(null);
+            var current=(Thread)process.get(null);
             if((current==null||!current.isAlive()||observed!=0&&now-observed>8_000_000_000L)&&now>=nextRestart){
                 nextRestart=now+5_000_000_000L;
                 WORKER.execute(()->{try{if(requested){if(startedHere)stop.invoke(null);start.invoke(null);}}catch(ReflectiveOperationException error){warn(error);}});
@@ -79,6 +81,7 @@ public final class KothSpotifyBridge {
             long position=live?(long)elapsed.invoke(value,System.currentTimeMillis()):0;
             boolean isPlaying=live&&(boolean)playing.invoke(value);
             if(live){
+                askRepeat(now);
                 // A seek shows at once; the detector's own position takes over once it has caught up.
                 long since=now-seekAt;
                 if(seekAt!=0&&since<3_000_000_000L){
@@ -127,51 +130,27 @@ public final class KothSpotifyBridge {
         if(!key.equals(artRequested)&&!ART_MISSES.containsKey(key)){artRequested=key;ART.execute(()->fetchArt(key,title,by));}
         return null;
     }
+    /** Only the album art thread uses it. */
+    private static final SpotifySession COVERS=new SpotifySession();
     /**
-     * Reads the cover the Spotify app itself publishes to Windows' media controls (the same thumbnail Windows
-     * shows in its volume flyout). Prints the title and the image as base64; Java checks the title still matches.
+     * The cover the Spotify app itself publishes to Windows' media controls (the same thumbnail Windows shows in its
+     * volume flyout), or null; "changed" when Spotify already moved to another song.
      */
-    private static final String SPOTIFY_ART_SCRIPT=String.join(System.lineSeparator(),
-        "$ErrorActionPreference = 'SilentlyContinue'",
-        "Add-Type -AssemblyName System.Runtime.WindowsRuntime",
-        "$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]",
-        "function Await($op, $type) { $t = $asTaskGeneric.MakeGenericMethod($type).Invoke($null, @($op)); $t.Wait(-1) | Out-Null; $t.Result }",
-        "$null = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType=WindowsRuntime]",
-        "$mgrType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]",
-        "$mgr = Await ($mgrType::RequestAsync()) $mgrType",
-        "$s = $mgr.GetSessions() | Where-Object { $_.SourceAppUserModelId -like '*Spotify*' } | Select-Object -First 1",
-        "if (-not $s) { $s = $mgr.GetCurrentSession() }",
-        "if ($s) {",
-        "  $m = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])",
-        "  if ($m.Thumbnail) {",
-        "    $st = Await ($m.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])",
-        "    $read = [System.IO.WindowsRuntimeStreamExtensions].GetMethod('AsStreamForRead', [type[]]@([Windows.Storage.Streams.IInputStream, Windows.Storage.Streams, ContentType=WindowsRuntime]))",
-        "    $io = $read.Invoke($null, @($st)); $ms = New-Object System.IO.MemoryStream; $io.CopyTo($ms)",
-        "    [Console]::Out.Write('A' + [char]31 + $m.Title + [char]31 + [Convert]::ToBase64String($ms.ToArray()))",
-        "  }",
-        "}");
-    /** The cover from the Spotify app, or null; "changed" when Spotify already moved to another song. */
     private static java.awt.image.BufferedImage spotifyArt(String title)throws Exception{
         if(!System.getProperty("os.name","").toLowerCase(java.util.Locale.ROOT).contains("win"))return null;
-        Process child=new ProcessBuilder("powershell","-NoProfile","-NonInteractive","-WindowStyle","Hidden","-Command",SPOTIFY_ART_SCRIPT).redirectErrorStream(true).start();
-        byte[] out;
-        try{
-            if(!child.waitFor(10,TimeUnit.SECONDS)){child.destroyForcibly();return null;}
-            out=child.getInputStream().readAllBytes();
-        }finally{if(child.isAlive())child.destroyForcibly();}
-        String text=new String(out,java.nio.charset.StandardCharsets.UTF_8).trim();
-        int start=text.lastIndexOf("A\u001f");if(start<0)return null;
-        String[] parts=text.substring(start).split("\u001f",3);if(parts.length<3||parts[2].isBlank())return null;
-        if(!parts[1].strip().equalsIgnoreCase(title.strip()))throw new IllegalStateException("changed");
-        return javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(java.util.Base64.getDecoder().decode(parts[2].strip())));
+        var cover=COVERS.cover();
+        if(cover==null)return null;
+        if(!cover.title().strip().equalsIgnoreCase(title.strip()))throw new IllegalStateException("changed");
+        return javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(cover.image()));
     }
     private static void fetchArt(String key,String title,String by){
         try{
             // 1. The Spotify app's own cover.
             java.awt.image.BufferedImage own=null;
-            // Right after a track change Spotify may publish the cover a moment later, so try twice.
+            // Right after a track change Spotify may publish the cover a moment later (the last song's until then), so
+            // wait a little and try twice.
             for(int attempt=0;attempt<2&&own==null;attempt++){
-                if(attempt>0)Thread.sleep(1500);
+                Thread.sleep(attempt>0?1500:1000);
                 try{own=spotifyArt(title);}
                 catch(IllegalStateException changed){return;}   // the song changed meanwhile: the next tick asks again
                 catch(Exception error){org.slf4j.LoggerFactory.getLogger("KOTH").debug("Spotify cover unavailable",error);}
@@ -209,7 +188,7 @@ public final class KothSpotifyBridge {
         int accent=dev.koth.config.KothAdaptiveAccent.dominant(picture.getRGB(0,0,picture.getWidth(),picture.getHeight(),null,0,picture.getWidth()),picture.getWidth(),picture.getHeight());
         if(key.equals(artRequested)){var old=artReady;artReadyAccent=accent;artReady=image;artReadyKey=key;if(old!=null)old.close();}else image.close();
     }
-    public enum Control{PREVIOUS,TOGGLE,NEXT,PAUSE,PLAY}
+    public enum Control{PREVIOUS,TOGGLE,NEXT,PAUSE,PLAY,REPEAT}
     // ---- Track changes and seeking ----------------------------------------------------------------------------
     private static volatile String trackKey;
     private static volatile long trackChangedAt,seekAt,seekTarget;
@@ -224,27 +203,21 @@ public final class KothSpotifyBridge {
         seekTarget=target;seekAt=System.nanoTime();
         var result=new CompletableFuture<Boolean>();
         CONTROL.execute(()->{
-            try{
-                if(!commanderReady())startCommander();
-                pending.add(result);
-                commandInput.write("seek "+target+System.lineSeparator());commandInput.flush();
-            }catch(Exception error){
-                pending.remove(result);result.complete(false);stopCommander();
-                org.slf4j.LoggerFactory.getLogger("KOTH").warn("Media seek failed",error);
-            }
+            boolean accepted=false;
+            try{accepted=COMMANDS.seek(target);}
+            catch(java.io.IOException error){org.slf4j.LoggerFactory.getLogger("KOTH").warn("Media seek failed",error);}
+            result.complete(accepted);
         });
         result.completeOnTimeout(false,6,TimeUnit.SECONDS);
         result.thenAccept(accepted->{if(!accepted)seekAt=0;});
         return result;
     }
     // ---- Media controls -------------------------------------------------------------------------------------
-    // One PowerShell stays open with the media manager already loaded and reads one command per line, so a
-    // click reaches Spotify in a few milliseconds instead of waiting 1-2 s for a new PowerShell every time.
-    // It is started as soon as a Spotify HUD is enabled, so even the first click is fast.
+    // The buttons call Windows' media controls directly, on their own thread. The connection is made as soon as a
+    // Spotify HUD is enabled, so even the first click is fast.
     private static final ExecutorService CONTROL=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"KOTH media controls");t.setDaemon(true);return t;});
-    private static volatile Process commandProcess;
-    private static java.io.Writer commandInput;
-    private static final java.util.concurrent.ConcurrentLinkedQueue<CompletableFuture<Boolean>> pending=new java.util.concurrent.ConcurrentLinkedQueue<>();
+    /** Only the media controls thread uses it. */
+    private static final SpotifySession COMMANDS=new SpotifySession();
     /** Kept for the HUD: commands are never refused now, so the buttons are never greyed out. */
     public static boolean controlBusy(){return false;}
     /** Play state shown right after a click, until the detector catches up. */
@@ -260,70 +233,38 @@ public final class KothSpotifyBridge {
         lastControl=action;lastControlAt=System.nanoTime();
         if(action==Control.TOGGLE){toggledPlaying=!playing(snapshot.playing());toggledAt=System.nanoTime();}
         else if(action==Control.PAUSE||action==Control.PLAY){toggledPlaying=action==Control.PLAY;toggledAt=System.nanoTime();}
-        String command=switch(action){case PREVIOUS->"prev";case TOGGLE->"toggle";case NEXT->"next";case PAUSE->"pause";case PLAY->"play";};
         CONTROL.execute(()->{
+            boolean accepted=false;
             try{
-                if(!commanderReady())startCommander();
-                pending.add(result);
-                commandInput.write(command+System.lineSeparator());commandInput.flush();
-            }catch(Exception error){
-                pending.remove(result);result.complete(false);stopCommander();
-                org.slf4j.LoggerFactory.getLogger("KOTH").warn("Media command failed",error);
-            }
+                if(action==Control.REPEAT){
+                    int mode=COMMANDS.nextRepeatMode();
+                    if(mode>=0){repeatMode=mode;accepted=true;}
+                }else accepted=COMMANDS.press(switch(action){
+                    case PREVIOUS->SpotifySession.Button.PREVIOUS;
+                    case NEXT->SpotifySession.Button.NEXT;
+                    case PAUSE->SpotifySession.Button.PAUSE;
+                    case PLAY->SpotifySession.Button.PLAY;
+                    default->SpotifySession.Button.TOGGLE;
+                });
+            }catch(java.io.IOException error){org.slf4j.LoggerFactory.getLogger("KOTH").warn("Media command failed",error);}
+            result.complete(accepted);
         });
         // A command Windows never answers must not stay pending forever.
         result.completeOnTimeout(false,6,TimeUnit.SECONDS);
         return result;
     }
-    /** Starts the media command process ahead of the first click. */
-    private static void warmCommander(){CONTROL.execute(()->{try{if(!commanderReady())startCommander();}catch(Exception error){org.slf4j.LoggerFactory.getLogger("KOTH").debug("Media controls not started",error);}});}
-    private static boolean commanderReady(){var child=commandProcess;return child!=null&&child.isAlive()&&commandInput!=null;}
-    /** Runs on the CONTROL thread only. */
-    private static void startCommander()throws Exception{
-        stopCommander();
-        init();String script=(String)field(detector,"ERROR_ACTION_PREFERENCE").get(null);
-        String setup=script.substring(0,script.indexOf("$sep ="));
-        String loop=String.join(System.lineSeparator(),
-            "while ($null -ne ($line = [Console]::In.ReadLine())) {",
-            "  $ok = $false",
-            "  try {",
-            "    $s = $mgr.GetSessions() | Where-Object { $_.SourceAppUserModelId -like '*Spotify*' } | Select-Object -First 1",
-            "    if (-not $s) { $s = $mgr.GetCurrentSession() }",
-            "    if ($s) {",
-            "      $cmd = $line.Trim()",
-            "      if ($cmd.StartsWith('seek ')) { $op = $s.TryChangePlaybackPositionAsync([long]$cmd.Substring(5) * 10000) }",
-            "      else { $op = switch ($cmd) { 'prev' { $s.TrySkipPreviousAsync() } 'toggle' { $s.TryTogglePlayPauseAsync() } 'next' { $s.TrySkipNextAsync() } 'pause' { $s.TryPauseAsync() } 'play' { $s.TryPlayAsync() } } }",
-            "      if ($op) { $ok = Await $op ([bool]) }",
-            "    }",
-            "  } catch { $ok = $false }",
-            "  [Console]::Out.WriteLine('R' + [string]$ok)",
-            "  [Console]::Out.Flush()",
-            "}","");
-        // The script runs from a file so stdin carries only the commands.
-        var file=java.nio.file.Files.createTempFile("koth_media",".ps1");file.toFile().deleteOnExit();
-        java.nio.file.Files.writeString(file,setup+loop,java.nio.charset.StandardCharsets.UTF_8);
-        Process child=new ProcessBuilder("powershell","-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",file.toString()).redirectErrorStream(true).start();
-        commandProcess=child;
-        commandInput=new java.io.OutputStreamWriter(child.getOutputStream(),java.nio.charset.StandardCharsets.US_ASCII);
-        var reader=new Thread(()->readAnswers(child),"KOTH media answers");reader.setDaemon(true);reader.start();
+    /** Spotify's repeat mode: 0 off, 1 this song, 2 the whole list, or -1 while unknown. */
+    public static int repeatMode(){return repeatMode;}
+    private static volatile int repeatMode=-1; private static long repeatAskedAt;
+    /** Asks for the repeat mode now and then: it can also be changed in Spotify itself. */
+    private static void askRepeat(long now){
+        if(now-repeatAskedAt<4_000_000_000L)return;repeatAskedAt=now;
+        CONTROL.execute(()->{try{int mode=COMMANDS.repeatMode();if(mode>=0)repeatMode=mode;}
+            catch(java.io.IOException error){org.slf4j.LoggerFactory.getLogger("KOTH").debug("Repeat mode unknown",error);}});
     }
-    private static void readAnswers(Process child){
-        try(var in=new java.io.BufferedReader(new java.io.InputStreamReader(child.getInputStream(),java.nio.charset.StandardCharsets.UTF_8))){
-            for(String line;(line=in.readLine())!=null;){
-                if(!line.startsWith("R"))continue;
-                var next=pending.poll();if(next!=null)next.complete(line.equalsIgnoreCase("RTrue"));
-            }
-        }catch(java.io.IOException ignored){}
-        finally{if(commandProcess==child){for(CompletableFuture<Boolean> left;(left=pending.poll())!=null;)left.complete(false);}}
-    }
-    private static void stopCommander(){
-        var child=commandProcess;commandProcess=null;
-        try{if(commandInput!=null)commandInput.close();}catch(java.io.IOException ignored){}
-        commandInput=null;
-        if(child!=null)child.destroyForcibly();
-        for(CompletableFuture<Boolean> left;(left=pending.poll())!=null;)left.complete(false);
-    }
-    public static void close(){request(false);CONTROL.execute(KothSpotifyBridge::stopCommander);if(ownedCover){MinecraftClient.getInstance().getTextureManager().destroyTexture(OWN_COVER);ownedCover=false;}if(lookupOwned){MinecraftClient.getInstance().getTextureManager().destroyTexture(LOOKUP_COVER);lookupOwned=false;artShownKey=null;}}
+    /** Connects to the media controls ahead of the first click. */
+    private static void warmCommander(){CONTROL.execute(()->{try{COMMANDS.open();}catch(java.io.IOException error){org.slf4j.LoggerFactory.getLogger("KOTH").debug("Media controls not started",error);}});}
+    public static void close(){request(false);CONTROL.execute(COMMANDS::close);ART.execute(COVERS::close);if(ownedCover){MinecraftClient.getInstance().getTextureManager().destroyTexture(OWN_COVER);ownedCover=false;}if(lookupOwned){MinecraftClient.getInstance().getTextureManager().destroyTexture(LOOKUP_COVER);lookupOwned=false;artShownKey=null;}}
     private static Field field(Class<?> owner,String name)throws ReflectiveOperationException{var f=owner.getDeclaredField(name);f.setAccessible(true);return f;}
     private static Method method(Class<?> owner,String name,Class<?>... parameters)throws ReflectiveOperationException{var m=owner.getDeclaredMethod(name,parameters);m.setAccessible(true);return m;}
     private static void warn(Throwable error){if(!failed)org.slf4j.LoggerFactory.getLogger("KOTH").warn("Existing Spotify bridge unavailable",error);failed=true;}

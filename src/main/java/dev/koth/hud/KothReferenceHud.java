@@ -46,7 +46,10 @@ public final class KothReferenceHud {
             ||dev.koth.hud.pill.PillHud.enabled()&&!settings.preferences.hud.get(KothHud.Widget.ISLAND).hidden);
         boolean detect=KothRuntimeModules.settingValue("Spotify HUD","Auto Detect",new com.google.gson.JsonPrimitive(true)).getAsBoolean();
         boolean albumAccent=KothAdaptiveAccent.ALBUM.equals(KothAdaptiveAccent.mode(settings.preferences))&&KothRuntimeModules.mediaServiceEnabled();
-        KothSpotifyBridge.request((media||albumAccent)&&detect);KothSpotifyBridge.tick();
+        // World Lyrics needs the song too, even with the HUD hidden.
+        String lyrics=dev.koth.addon.fx.module.impl.render.WorldLyricsModule.NAME;
+        boolean worldLyrics=client.player!=null&&dev.koth.module.combat.KothPvpCombat.owns(lyrics)&&dev.koth.module.combat.KothPvpCombat.enabled(lyrics);
+        KothSpotifyBridge.request((media||albumAccent||worldLyrics)&&detect);KothSpotifyBridge.tick();
         if(media)nowPlayingToast();
         KothGpuTelemetry.request(client.player!=null&&settings.preferences.showHud&&!settings.preferences.hud.get(KothHud.Widget.GPU).hidden);
         KothConnection.tick(client,client.player!=null&&!dev.koth.hud.pill.PillHud.enabled()&&settings.preferences.showHud&&!settings.preferences.hud.get(KothHud.Widget.NETWORK).hidden);

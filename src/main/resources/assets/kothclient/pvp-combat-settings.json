@@ -35,6 +35,18 @@
         "Press to place an anchor at the crosshair."
       ],
       [
+        "Repeat While Held",
+        "check",
+        true,
+        "While Place Bind is held: anchor slot, place, glowstone, totem slot and explode, one action a tick, then the next anchor as soon as this one is gone."
+      ],
+      [
+        "Turn Camera",
+        "check",
+        false,
+        "With Repeat While Held: turn the camera to the anchor when the crosshair is not on it. Off: only click what the crosshair is already on."
+      ],
+      [
         "Place Swap",
         "select",
         "None",

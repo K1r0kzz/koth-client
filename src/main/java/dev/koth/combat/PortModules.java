@@ -73,6 +73,8 @@ final class PortModules {
         register.accept(dev.koth.module.mace.EngineModule.anchorAura());
         // Displace runs the combat engine's original Displace.
         register.accept(dev.koth.module.mace.EngineModule.displace());
+        // Surround: one press, a block on all four sides of your feet, with the engine's Silent Aim.
+        register.accept(dev.koth.module.mace.EngineModule.surround());
         register.accept(new dev.koth.module.combat.SilentAim());
         register.accept(new dev.koth.module.combat.Triggerbot());
         // Safe Anchor: uses the unmodified engine Client module (KothPvpCombat.REPLACED no longer lists it).

@@ -1,0 +1,10 @@
+lamps.bin: the street and wall lamps of Fullbright (dev.koth.visuals.fullbright.LampModels).
+
+Made from "simple collection of low poly street lights v2" by lupas
+(https://sketchfab.com/ivan.anton.albarracin), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/).
+Source: https://sketchfab.com/3d-models/simple-collection-of-low-poly-street-lights-v2-9fefa9c1c83448569585413129d1a3e4
+
+Changes: scaled to blocks, stood on their foot (street lamps) or wall plate (wall lamps), turned so their arm reaches
+along +Z, recoloured (graphite metal, warm glass) and baked into one binary mesh with the light of their own heads on
+them, by tools/fullbright/bake_lamps.py.

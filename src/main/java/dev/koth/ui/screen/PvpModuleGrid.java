@@ -363,8 +363,9 @@ final class PvpModuleGrid {
         }
 
         // ---- name (search match in the accent) ----
-        String shownName = gui.fit(KothCatalog.displayName(name), Math.max(0, nameRight - nameX), TYPE_HEADING, true);
+        String shownName = gui.fit(KothCatalog.displayName(name), Math.max(0, nameRight - nameX - gui.betaRoom(name)), TYPE_HEADING, true);
         drawMarked(shownName, nameX, nameCy, TYPE_HEADING, true, fade(gui.ink, textAlpha), needle, textAlpha, true);
+        gui.drawBeta(name, nameX + gui.textWidth(shownName, TYPE_HEADING, true), nameCy, textAlpha);
 
         // ---- description, at most two lines ----
         String[] description = descLines(entry, Math.max(0, card.w - CARD_PAD * 2));

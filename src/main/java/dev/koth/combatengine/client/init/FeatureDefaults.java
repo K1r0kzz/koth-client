@@ -26,7 +26,6 @@ import dev.koth.combatengine.client.modules.impl.combat.TriggerBot;
 import dev.koth.combatengine.client.modules.impl.combat.XBow;
 import dev.koth.combatengine.client.modules.impl.internals.Prevent;
 import dev.koth.combatengine.client.modules.impl.internals.Protect;
-import dev.koth.combatengine.client.modules.impl.internals.SelfDestruct;
 import dev.koth.combatengine.client.modules.impl.internals.Transactions;
 import dev.koth.combatengine.client.modules.impl.movement.AutoWalk;
 import dev.koth.combatengine.client.modules.impl.movement.DiveBomb;
@@ -87,6 +86,7 @@ import dev.koth.combatengine.client.modules.impl.utility.PearlGrapple;
 import dev.koth.combatengine.client.modules.impl.utility.PotRefill;
 import dev.koth.combatengine.client.modules.impl.utility.Replenish;
 import dev.koth.combatengine.client.modules.impl.utility.SmartPot;
+import dev.koth.combatengine.client.modules.impl.utility.Surround;
 import dev.koth.combatengine.client.modules.impl.utility.TotemHand;
 import dev.koth.combatengine.client.modules.impl.world.AttributeMine;
 import dev.koth.combatengine.client.modules.impl.world.AutoTool;
@@ -270,7 +270,7 @@ public final class FeatureDefaults {
    }
 
    public static void initialize(AutoAnchor Module) {
-      FloatSetting preparedMinDamage = new FloatSetting(CatalogText.literal("Min Damage"), 6.0F, 0.0F, 20.0F, 0.5F, CatalogText.literal(" dmg"));
+      FloatSetting preparedMinDamage = new FloatSetting(CatalogText.literal("Min Damage"), 1.0F, 0.0F, 20.0F, 0.5F, CatalogText.literal(" dmg"));
       BooleanSetting preparedCanPlaceLegit = new BooleanSetting(CatalogText.literal("Can Place Legit"), true);
       FloatRangeSetting preparedSafeBlockDelay = new FloatRangeSetting(
          CatalogText.literal("Safe block delay"), 0.0F, 1.0F, 0.0F, 10.0F, 1.0F, CatalogText.literal(" ticks")
@@ -278,7 +278,7 @@ public final class FeatureDefaults {
       ColorSetting preparedOutlineColor = new ColorSetting(CatalogText.literal("Outline Color"), Color.WHITE.getRGB(), true);
       IntSetting preparedSafetyTimeout = new IntSetting(CatalogText.literal("Safety Timeout"), 200, 0, 1000, CatalogText.literal(" ms"));
       ChoiceSetting preparedMode = new ChoiceSetting(
-         CatalogText.literal("Mode"), AutoAnchor.bootstrapModeOption(), AutoAnchor.bootstrapModeOption2(), AutoAnchor.bootstrapModeOption()
+         CatalogText.literal("Mode"), AutoAnchor.bootstrapModeOption(), AutoAnchor.bootstrapModeOption2(), AutoAnchor.bootstrapModeOption(), AutoAnchor.bootstrapModeOption3()
       );
       BooleanSetting preparedGlowstoneStart = new BooleanSetting(CatalogText.literal("Glowstone Start"), false);
       FloatRangeSetting preparedChargeDelay = new FloatRangeSetting(
@@ -529,6 +529,19 @@ public final class FeatureDefaults {
       AutoTrap.assignBootstrapSettings(Module, preparedSilentRotations, preparedPlaceDelay, preparedOnlyStationary, preparedMode);
       Module.settings.clear();
       AutoTrap.appendBootstrapSettings(Module);
+      Module.postInitialize();
+   }
+
+   public static void initialize(Surround Module) {
+      Surround.assignBootstrapSettings(
+         new BooleanSetting(CatalogText.literal("Silent Aim"), true),
+         new FloatSetting(CatalogText.literal("Rotation Speed"), 10.0F, 1.0F, 10.0F, 0.1F),
+         new IntSetting(CatalogText.literal("Place Delay"), 0, 0, 5, CatalogText.literal(" ticks")),
+         new BooleanSetting(CatalogText.literal("Blast Proof Only"), false),
+         new BooleanSetting(CatalogText.literal("Center"), true)
+      );
+      Module.settings.clear();
+      Surround.appendBootstrapSettings(Module);
       Module.postInitialize();
    }
 
@@ -1094,6 +1107,9 @@ public final class FeatureDefaults {
       BooleanSetting preparedRetry = new BooleanSetting(CatalogText.literal("Retry"), true);
       KeybindSetting preparedHighPearlCatch = new KeybindSetting(CatalogText.literal("High Pearl Catch"), InputKey.NONE);
       BooleanSetting preparedSilentAim = new BooleanSetting(CatalogText.literal("Silent Aim"), true);
+      BooleanSetting preparedSmoothLook = new BooleanSetting(CatalogText.literal("Smooth Look"), false);
+      FloatSetting preparedLookTime = new FloatSetting(CatalogText.literal("Look Time"), 10.0F, 3.0F, 20.0F, 1.0F, CatalogText.literal(" ticks"));
+      FloatSetting preparedLookAngle = new FloatSetting(CatalogText.literal("Look Angle"), 76.0F, 45.0F, 88.0F, 1.0F, CatalogText.literal(" deg"));
       PearlCatch.assignBootstrapSettings(
          Module,
          preparedLowPearlCatch,
@@ -1103,7 +1119,10 @@ public final class FeatureDefaults {
          preparedSwitchBack,
          preparedRetry,
          preparedHighPearlCatch,
-         preparedSilentAim
+         preparedSilentAim,
+         preparedSmoothLook,
+         preparedLookTime,
+         preparedLookAngle
       );
       Module.settings.clear();
       PearlCatch.appendBootstrapSettings(Module);
@@ -1264,15 +1283,6 @@ public final class FeatureDefaults {
       Scaffold.assignBootstrapSettings(Module, preparedPitchCheck, preparedMode, preparedListType);
       Module.settings.clear();
       Scaffold.appendBootstrapSettings(Module);
-      Module.postInitialize();
-   }
-
-   public static void initialize(SelfDestruct Module) {
-      BooleanSetting preparedReplaceMods = new BooleanSetting(CatalogText.literal("Replace Mods"), false);
-      TextSetting preparedUrl = new TextSetting(CatalogText.literal("URL"), "");
-      SelfDestruct.assignBootstrapSettings(Module, preparedReplaceMods, preparedUrl);
-      Module.settings.clear();
-      SelfDestruct.appendBootstrapSettings(Module);
       Module.postInitialize();
    }
 

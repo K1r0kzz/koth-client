@@ -2323,6 +2323,27 @@
    }
   ]
  },
+ "Surround": {
+  "level": 6,
+  "description": "One press puts a block on all four sides of your feet",
+  "why": "Four blocks in a few ticks with an aim that is not your camera is faster than hands can do it.",
+  "adjust": [
+   {
+    "setting": "Silent Aim",
+    "op": "=",
+    "value": false,
+    "add": 1,
+    "why": "Without silent aim your camera snaps around visibly."
+   },
+   {
+    "setting": "Place Delay",
+    "op": ">",
+    "value": 1,
+    "add": -1,
+    "why": "Slower placing looks more like a player."
+   }
+  ]
+ },
  "Displace": {
   "level": 6,
   "description": "Delays knockback hits by one tick to redirect knockback",

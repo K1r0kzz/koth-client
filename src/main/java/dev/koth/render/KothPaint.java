@@ -687,17 +687,14 @@ public final class KothPaint implements AutoCloseable {
 
     private KothUiAtlas.Slot place(BufferedImage bitmap) {
         int w = bitmap.getWidth(), h = bitmap.getHeight();
-        var slot = atlas ? KothUiAtlas.place(textures, bitmap.getRGB(0, 0, w, h, null, 0, w), w, h) : null;
+        var slot = atlas ? KothUiAtlas.place(textures, KothUiAtlas.pixels(bitmap), w, h) : null;
         return slot != null ? slot : KothUiAtlas.Slot.alone(upload(bitmap), w, h);
     }
 
     private Identifier upload(BufferedImage bitmap) {
         int w = bitmap.getWidth(), h = bitmap.getHeight();
         var image = new NativeImage(w, h, false);
-        int[] pixels = bitmap.getRGB(0, 0, w, h, null, 0, w);
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) image.setColorArgb(x, y, pixels[y * w + x]);
-        }
+        KothUiAtlas.fill(image, KothUiAtlas.pixels(bitmap));
         KothUiProfiler.panelUploaded(w * h);
         Identifier id = Identifier.of("kothclient", "ui_paint/" + sequence++);
         textures.registerTexture(id, new KothUiTexture(() -> "KOTH native UI", image));

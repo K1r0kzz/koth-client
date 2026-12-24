@@ -6,6 +6,8 @@ public record SkyLyricsSource(
    String title,
    boolean playing,
    String currentLine,
+   /** How much of the line has been sung, 0 to 1. */
+   float sung,
    boolean skyFollow,
    boolean skyTitle,
    float skyHeight,

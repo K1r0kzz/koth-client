@@ -48,6 +48,8 @@ public final class RotationManager extends ClientHandler {
    private Rotation heldVisualRotation;
    private int visualHoldTicks;
    private boolean snapVisuals;
+   /** A silent turn that is shown as it is in every frame, instead of one position per tick with straight lines between. */
+   private Rotation frameRotation;
    private boolean hasServerRotation;
    private Object trackedPlayer;
    private Object trackedWorld;
@@ -118,12 +120,38 @@ public final class RotationManager extends ClientHandler {
       return acquired.isPresent() && acquired.get().aim(target, targeting, settings);
    }
 
+   /** Shows this rotation on your player in every frame until {@link #stopShowing}. Only what you see, not what is sent. */
+   public void show(Rotation rotation) {
+      this.frameRotation = rotation;
+   }
+
+   /** Back to the usual view, going on from the rotation that was shown last. */
+   public void stopShowing() {
+      if (this.frameRotation != null) {
+         this.visualYaw = this.frameRotation.yaw();
+         this.visualPitch = this.frameRotation.pitch();
+         this.previousVisualPitch = this.visualPitch;
+         this.visualHoldTicks = 0;
+         this.visualActive = true;
+         this.frameRotation = null;
+      }
+   }
+
    public boolean isSilentRotationActive() {
       return this.silentActive;
    }
 
    public Rotation effectiveRotation() {
       return this.silentActive ? this.currentRotation : this.playerRotation();
+   }
+
+   /** Starts the next silent turn from this rotation, the last one sent, when nothing else is turning. */
+   public void continueFrom(Rotation rotation) {
+      if (this.hasPlayerAndWorld() && this.activeScope == null && !this.silentActive && (this.activeRequest == null || !this.activeRequest.isActive())) {
+         this.prepareSilentRotation();
+         this.updateCurrent(rotation);
+         this.silentActive = true;
+      }
    }
 
    public boolean beginReturn(Module owner) {
@@ -199,6 +227,7 @@ public final class RotationManager extends ClientHandler {
       this.scopeUsed = false;
       this.sensitivity.reset();
       this.visualActive = false;
+      this.frameRotation = null;
       this.visualHoldTicks = 0;
       this.resetMouseInjection();
       this.resetServerTracking(this.playerRotation());
@@ -358,7 +387,9 @@ public final class RotationManager extends ClientHandler {
             }
             break;
          case RENDER_PITCH:
-            if (this.visualActive && SilentAim.renderRotations()) {
+            if (this.frameRotation != null && SilentAim.renderRotations()) {
+               event.setPitch(MathHelper.clamp(this.frameRotation.pitch(), -90.0F, 90.0F));
+            } else if (this.visualActive && SilentAim.renderRotations()) {
                event.setPitch(MathHelper.clamp(MathHelper.lerp(event.getTickDelta(), this.previousVisualPitch, this.visualPitch), -90.0F, 90.0F));
             }
             break;
@@ -377,7 +408,7 @@ public final class RotationManager extends ClientHandler {
       if (!this.hasPlayerAndWorld()) {
          this.visualActive = false;
       } else {
-         boolean holding = this.visualHoldTicks > 0;
+         boolean holding = this.visualHoldTicks > 0 && this.frameRotation == null;
          Rotation target = holding ? this.heldVisualRotation : this.effectiveRotation();
          if (holding) {
             this.visualHoldTicks--;

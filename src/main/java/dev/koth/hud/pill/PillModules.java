@@ -37,7 +37,9 @@ public final class PillModules {
         VANISH("Anti Vanish", PillCards.Glyph.EYE_OFF, 93, 150),
         BOTS("Bots", PillCards.Glyph.BOT, 144, 144),
         PACKETS("Packets", PillCards.Glyph.ACTIVITY, 104, 132),
-        TASKS("Tasks", PillCards.Glyph.CHECKLIST, 132, 132);
+        TASKS("Tasks", PillCards.Glyph.CHECKLIST, 132, 132),
+        ZOOM("Camera", PillCards.Glyph.SEARCH, 104, 104),
+        ESP("ESP", PillCards.Glyph.RADAR, 118, 150);
 
         private final String title;
         private final PillCards.Glyph glyph;
@@ -61,7 +63,8 @@ public final class PillModules {
     /** The card's rows, read again at most ten times a second. */
     public static List<Row> rows(Card card, MinecraftClient mc) {
         long now = System.nanoTime();
-        if (now - card.at < REFRESH_NANOS) return card.rows;
+        // The zoom moves smoothly, so its number has to follow it every frame.
+        if (card != Card.ZOOM && now - card.at < REFRESH_NANOS) return card.rows;
         card.at = now;
         if (mc.player == null || mc.world == null) return card.rows = List.of();
         try {
@@ -71,6 +74,8 @@ public final class PillModules {
                 case BOTS -> BotSuite.rows();
                 case PACKETS -> packets();
                 case TASKS -> tasks();
+                case ZOOM -> zoom();
+                case ESP -> esp(mc);
             };
         } catch (RuntimeException | LinkageError error) {
             return card.rows = List.of();
@@ -116,6 +121,33 @@ public final class PillModules {
             long age = holding ? ConnectionTimeUtils.Outbound.getTime() : 0;
             rows.add(new Row("Fake Lag", holding ? age + " ms" : "Ready", holding ? WORKING : WAITING, "", "", "",
                 holding ? Math.clamp((float)(age / delay), 0f, 1f) : 0));
+        }
+        return rows;
+    }
+
+    /** The magnification while Zoom + is zoomed in, or for a moment the distance Freelook + was scrolled to. */
+    private static List<Row> zoom() {
+        var zoom = dev.koth.visuals.module.ModuleManager.ZOOM;
+        if (zoom.enabled() && zoom.indicator.enabled() && zoom.presence() >= .05f) return List.of(zoomRow(zoom.magnification()));
+        var look = dev.koth.visuals.module.ModuleManager.FREELOOK;
+        if (!look.enabled() || !look.engaged() || look.sinceScroll() > 1.1f) return List.of();
+        double blocks = look.wantedDistance();
+        return List.of(new Row("Distance", String.format(Locale.ROOT, "%.1f m", blocks), WORKING, "", "", "",
+            (float)Math.clamp(Math.log(blocks / 1.5) / Math.log(8), 0, 1)));
+    }
+
+    private static Row zoomRow(double times) {
+        return new Row("Magnification", String.format(Locale.ROOT, "%.1f×", times), WORKING, "", "", "",
+            (float)Math.clamp(Math.log(times) / Math.log(32), 0, 1));
+    }
+
+    /** One line for every ESP that is on: how many it shows right now. */
+    private static List<Row> esp(MinecraftClient mc) {
+        List<Row> rows = new ArrayList<>();
+        var counts = dev.koth.visuals.render.esp.EspCounts.read(mc);
+        for (var count : counts) {
+            rows.add(new Row(count.name(), Integer.toString(count.shown()), count.shown() > 0 ? WORKING : WAITING,
+                count.nearest() < 0 ? "" : "Nearest " + Math.round(count.nearest()) + " m", "", "", -1));
         }
         return rows;
     }
@@ -195,6 +227,8 @@ public final class PillModules {
             case PACKETS -> List.of(new Row("Blink", "34 · 1.7s", WORKING, "", "", "", .34f),
                 new Row("Fake Lag", "82 ms", WORKING, "", "", "", .8f));
             case TASKS -> List.of(task("Auto Sell Chest", "12 stacks", WORKING, "Taking items"));
+            case ZOOM -> List.of(zoomRow(4));
+            case ESP -> List.of(new Row("Players", "3", WORKING, "Nearest 42 m", "", "", -1), new Row("Storage", "18", WORKING, "Nearest 9 m", "", "", -1));
         };
     }
 

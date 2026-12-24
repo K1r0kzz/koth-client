@@ -17,6 +17,30 @@
         "Aims server-side only; your camera doesn't move."
       ],
       [
+        "Smooth Look",
+        "check",
+        false,
+        "High Pearl Catch looks up smoothly, throws, and turns back. Server-side only; your camera doesn't move."
+      ],
+      [
+        "Look Time",
+        "number",
+        10.0,
+        "Ticks the look takes to go up, and again to come back. Higher = softer, but the pearl leaves later.",
+        3.0,
+        20.0,
+        1
+      ],
+      [
+        "Look Angle",
+        "number",
+        76.0,
+        "How far up it looks for the pearl (degrees). 88 = almost straight up; lower = farther forward. While falling or jumping it picks a safer angle by itself.",
+        45.0,
+        88.0,
+        1
+      ],
+      [
         "High Delay",
         "range",
         [
@@ -3004,6 +3028,15 @@
         "Skips targets you cannot see."
       ],
       [
+        "Speed",
+        "number",
+        10.0,
+        "How fast Auto Mace aims and hits. Every turn is smooth; lower turns softer, starts earlier and reacts later.",
+        1.0,
+        10.0,
+        1.0
+      ],
+      [
         "Aim",
         "check",
         false,
@@ -3684,7 +3717,7 @@
       [
         "Aim Speed",
         "number",
-        4.5,
+        8.0,
         "Silent rotation speed towards obsidian and crystals.",
         1.0,
         10.0,
@@ -3703,8 +3736,8 @@
         "Delay",
         "range",
         [
-          50.0,
-          150.0
+          0.0,
+          0.0
         ],
         "Randomized delay between crystal cycles (ms).",
         0.0,
@@ -3735,8 +3768,8 @@
       [
         "Optimization",
         "select",
-        "None",
-        "None: standard; Rapid fire: breaks and replaces crystal in the same tick; Predict: client-side pre-removes broken crystal.",
+        "Rapid fire",
+        "None: standard; Rapid fire: places the next crystal one tick after the hit, on the same block; Predict: client-side pre-removes broken crystal.",
         [
           "None",
           "Rapid fire",
@@ -3757,6 +3790,30 @@
         "check",
         true,
         "Predicts 3 ticks of target movement and knockback velocity after attacking."
+      ],
+      [
+        "Auto Attack",
+        "check",
+        false,
+        "Auto mode: hits the target with your sword, aiming silently, to lift it so the crystals go off under its feet. It does not hit while you have no crystals, or no obsidian and no block nearby to put one on."
+      ],
+      [
+        "Attack Interval",
+        "range",
+        [
+          500.0,
+          600.0
+        ],
+        "Time between two sword hits (ms). It also waits until the target is on the ground and can be hurt again.",
+        0.0,
+        3000.0,
+        50.0
+      ],
+      [
+        "Loot Protect",
+        "check",
+        false,
+        "Auto mode: no crystal goes off where it would destroy what a killed player dropped, for 20 seconds. Anchor Aura holds back too."
       ],
       [
         "Center Screen",
@@ -3820,11 +3877,12 @@
       [
         "Mode",
         "select",
-        "Hold",
-        "Hold runs the sequence while the activate key is held; Click runs one sequence per press.",
+        "Auto",
+        "Auto works by itself, like Crystal Aura, and takes turns with it: whichever hits harder goes first. Hold runs while the activate key is held; Click runs one sequence per press.",
         [
-          "Click",
-          "Hold"
+          "Auto",
+          "Hold",
+          "Click"
         ]
       ],
       [
@@ -3902,7 +3960,7 @@
       [
         "Min Damage",
         "number",
-        6.0,
+        1.0,
         "Skip the safety block if the anchor wouldn't deal at least this much damage to you",
         0.0,
         20.0,
@@ -3970,6 +4028,55 @@
       "crystal"
     ],
     "source": "engine.AutoAnchor"
+  },
+  {
+    "name": "Surround",
+    "category": "Combat",
+    "icon": "⚔",
+    "settings": [
+      [
+        "Silent Aim",
+        "check",
+        true,
+        "Turns to each place on the server only; your camera stays still."
+      ],
+      [
+        "Rotation Speed",
+        "number",
+        10.0,
+        "How fast it turns from one side to the next. 10 places a block in almost every tick.",
+        1.0,
+        10.0,
+        0.1
+      ],
+      [
+        "Place Delay",
+        "number",
+        0.0,
+        "Extra ticks between two blocks. 0 places one per tick at most.",
+        0.0,
+        5.0,
+        1
+      ],
+      [
+        "Blast Proof Only",
+        "check",
+        false,
+        "Uses only blocks that stand up to crystals and anchors, like obsidian. Off takes the toughest full block in your hotbar."
+      ],
+      [
+        "Center",
+        "check",
+        true,
+        "Walks you to the middle of your block for a moment, so all four sides have room. Off leaves a side open while you stand in it."
+      ]
+    ],
+    "modes": [
+      "crystal",
+      "sword",
+      "mace"
+    ],
+    "source": "engine.Surround"
   },
   {
     "name": "Displace",

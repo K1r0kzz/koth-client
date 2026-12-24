@@ -1,0 +1,15 @@
+{
+	"key.category.kothgfx.main": "KOTH",
+	"key.kothgfx.menu": "Открыть меню KOTH",
+	"key.kothgfx.showcase": "Открыть витрину рендерера",
+	"key.kothgfx.mount_action": "Гараж KOTH: газ / вилли / звонок",
+	"key.kothgfx.mount_horn": "Гараж KOTH: гудок",
+	"key.kothgfx.mount_shift_up": "Гараж KOTH: передача вверх",
+	"key.kothgfx.mount_shift_down": "Гараж KOTH: передача вниз",
+	"kothgfx.mount.board": "Сесть",
+	"kothgfx.mount.approach": "Подойдите ближе",
+	"kothgfx.showcase.title": "Рендерер KOTH",
+	"subtitles.kothgfx.uwu": "UwU",
+	"kothgfx.spiderman.mask_distance": "Ваша маска в %s блоках. Подойдите ближе, чтобы подобрать её.",
+	"kothgfx.spiderman.mask_other_dimension": "Маска осталась в том измерении, где вы её бросили."
+}

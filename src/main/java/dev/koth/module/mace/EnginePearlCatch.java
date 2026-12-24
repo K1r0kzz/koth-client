@@ -15,7 +15,7 @@ final class EnginePearlCatch {
     private static final String ENGINE = "dev.koth.combatengine.client.";
     private static boolean loaded, available;
     private static Method find, start, throwPearl;
-    private static Field stage, autoAim, silentAim, highDelay, switchBack;
+    private static Field stage, autoAim, silentAim, smoothLook, highDelay, switchBack;
     private static Object high, idle, type;
     private static Object module;
     private static boolean switchedOn;
@@ -36,9 +36,10 @@ final class EnginePearlCatch {
             stage = catchType.getDeclaredField("normalStage");
             autoAim = catchType.getDeclaredField("autoAim");
             silentAim = catchType.getDeclaredField("silentAim");
+            smoothLook = catchType.getDeclaredField("smoothLook");
             highDelay = catchType.getDeclaredField("highDelay");
             switchBack = catchType.getDeclaredField("switchBack");
-            for (var member : new java.lang.reflect.AccessibleObject[] {start, throwPearl, stage, autoAim, silentAim, highDelay, switchBack})
+            for (var member : new java.lang.reflect.AccessibleObject[] {start, throwPearl, stage, autoAim, silentAim, smoothLook, highDelay, switchBack})
                 member.setAccessible(true);
             high = mode.getField("HIGH").get(null);
             idle = stages.getField("IDLE").get(null);
@@ -69,6 +70,8 @@ final class EnginePearlCatch {
             if (stage.get(pearlCatch) != idle) return false;
             setBoolean(autoAim.get(null), aim);
             setBoolean(silentAim.get(null), silent);
+            // The pearl leaves in this very tick, so there is no time for the look up.
+            setBoolean(smoothLook.get(null), false);
             setBoolean(switchBack.get(null), back);
             setRange(highDelay.get(null), catchDelay);
             if (!(boolean) pearlCatch.getClass().getMethod("isEnabled").invoke(pearlCatch)) {

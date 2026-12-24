@@ -2,11 +2,11 @@ package dev.koth.module;
 
 import dev.koth.client.KothClient;
 import dev.koth.combat.PortModule;
+import dev.koth.util.WindowsClipboard;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.client.MinecraftClient;
@@ -14,8 +14,8 @@ import net.minecraft.util.Util;
 
 /**
  * Screenshot Manager: every screenshot (F2) is copied to the clipboard as an image, ready to paste into Discord,
- * and a notice says so. The copy runs in a short-lived Windows PowerShell (Windows Forms clipboard), so the game
- * never waits for it; Minecraft still saves the file as usual.
+ * and a notice says so. The copy uses Windows' own clipboard functions on its own thread, so the game never waits for
+ * it; Minecraft still saves the file as usual.
  */
 public final class KothScreenshots {
     public static final String NAME = "Screenshot Manager";
@@ -113,20 +113,9 @@ public final class KothScreenshots {
         Thread worker = new Thread(() -> {
             boolean copied = false;
             try {
-                // The path goes in an environment variable, so no quoting of user folders is needed.
-                ProcessBuilder builder = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-STA",
-                    "-ExecutionPolicy", "Bypass", "-Command",
-                    "Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
-                        + "$image=[System.Drawing.Image]::FromFile($env:KOTH_SCREENSHOT);"
-                        + "try{[System.Windows.Forms.Clipboard]::SetImage($image)}finally{$image.Dispose()}");
-                builder.environment().put("KOTH_SCREENSHOT", file.getAbsolutePath());
-                builder.redirectErrorStream(true);
-                builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-                Process process = builder.start();
-                copied = process.waitFor(10, TimeUnit.SECONDS) && process.exitValue() == 0;
-                if (process.isAlive()) process.destroyForcibly();
-            } catch (Exception failed) {
-                copied = false;
+                copied = WindowsClipboard.copyPicture(file);
+            } catch (Exception | LinkageError failed) {
+                org.slf4j.LoggerFactory.getLogger("KOTH").warn("Could not copy the screenshot", failed);
             }
             if (announce) {
                 notice(copied ? "Screenshot copied to clipboard · " + file.getName()

@@ -219,6 +219,37 @@ public class AutoInventoryTotem extends Module {
       return handSwapSlotActive;
    }
 
+   /** Whether the off-hand totem goes out in this tick or the next, so nothing else may use the hotbar (see TotemFirst). */
+   public static boolean needsHands() {
+      AutoInventoryTotem autoInventoryTotem = getActiveInstance();
+      return autoInventoryTotem != null && mc.player != null && mc.player.isAlive() && autoInventoryTotem.isTotemOnItsWay();
+   }
+
+   private boolean isTotemOnItsWay() {
+      if (this.handSwapStage == 1 || this.mouseInventoryScreen != null) {
+         return true; // the totem is the selected item until the next tick, or the inventory is open
+      } else if (this.handSwapStage == 2 || mc.player.getInventory().getStack(40).isOf(Items.TOTEM_OF_UNDYING)) {
+         return false;
+      } else if (this.pendingTargetSlot == 40 && ExtUtils.isAction()) {
+         return ExtUtils.isActionFlag(); // an inventory click: only the tick it goes out in, not the wait until you stand still
+      }
+
+      long timeMillis = System.currentTimeMillis();
+      if (!this.offHandViaHandSwap.isEnabled()
+         || this.isLegitModeActive()
+         || this.findHotbarTotemSlot() == -1
+         || this.offhandSwapInFlight && timeMillis - this.lastSwapSentMs < 400L
+         || this.lastClickSentMs > 0L && timeMillis - this.lastClickSentMs < 150L
+         || mc.player.currentScreenHandler != mc.player.playerScreenHandler) {
+         return false;
+      }
+
+      // A hand swap is held back by any click in its tick, and then a slow inventory click takes its place.
+      return !this.reequipPending
+         || this.tickCount + 1 >= this.reequipAtTick
+         || this.panicReEquip.isEnabled() && hasHealthDropped(mc.player.getHealth() + mc.player.getAbsorptionAmount(), this.lastTotalHealth);
+   }
+
    private void sendSwapAndClose(int reserveNetworkValue, int autoInventoryLimit, int integer) {
       this.sendPredictedSwapClick(reserveNetworkValue, autoInventoryLimit, integer, integer == 40 ? "off-hand" : "reserve");
       if (this.reserve.isEnabled() && mc.getNetworkHandler() != null && !(mc.currentScreen instanceof HandledScreen)) {

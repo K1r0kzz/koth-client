@@ -94,7 +94,7 @@ public final class KothCommunityConfigs {
      */
     public record ImportPlan(String id, String name, String author, String authorRole, int version, String publishedVersion, boolean versionMismatch,
                              List<String> turnOn, List<String> turnOff, List<String> changed, List<String> kept, List<String> risky,
-                             JsonObject profile) {}
+                             JsonObject profile, JsonObject source) {}
     /** What to keep from your own setup when importing. */
     public record KeepMine(boolean keybinds, boolean hud, boolean visuals) {}
     public enum Status { IDLE, LOADING, READY, ERROR }
@@ -110,6 +110,10 @@ public final class KothCommunityConfigs {
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(8);
     /** Option keys and string values that may hold private data; never published. */
     private static final Pattern PRIVATE_KEY = Pattern.compile("(?i).*(webhook|token|password|secret|session|account|e-?mail|cookie|\\bip\\b|server|address|path|file|folder|directory|url|uuid|discord).*");
+    /** Switches about showing your server, address or Discord: a shared config must not change them for others. */
+    private static final Pattern PRIVACY_SWITCH = Pattern.compile("(?i).*(address|discord|show server|server info).*");
+    /** Setting types whose value can't hold text, so a name like "Render Path" is no reason to leave them out. */
+    private static final Set<String> TEXTLESS_KINDS = Set.of("check", "number", "range", "color");
     private static final Pattern PRIVATE_VALUE = Pattern.compile("(?i)^(https?://.*|[a-z]:[\\\\/].*|/.*|.*\\b\\d{1,3}(\\.\\d{1,3}){3}\\b.*|.*\\.(png|jpe?g|gif|json|txt|zip)$)");
 
     private static volatile Status status = Status.IDLE;
@@ -157,6 +161,10 @@ public final class KothCommunityConfigs {
         return url.startsWith("https://") || url.startsWith("http://localhost") || url.startsWith("http://127.0.0.1");
     }
 
+    /** A config the server sent without an id (or one not uploaded yet) has no address: nothing is asked for it. */
+    private static boolean missing(String id) { return id == null || id.isBlank() || id.equals("null"); }
+    private static <T> CompletableFuture<T> noId() { return CompletableFuture.failedFuture(new IOException("This config is not on the server")); }
+
     // ---- browse ---------------------------------------------------------------------------------------------------
 
     /** Loads one page. Results of an older request that finishes late are ignored. */
@@ -177,7 +185,13 @@ public final class KothCommunityConfigs {
             if (sequence != requestSequence.get()) return;
             if (failure != null) {
                 var cached = readCachedListing();
-                if (cached != null && page == 1 && (query == null || query.isBlank())) { listings = cached; hasMore = false; fromCache = true; }
+                if (cached != null && page == 1 && (query == null || query.isBlank())) {
+                    listings = category == null || category.isEmpty() ? cached
+                        : cached.stream().filter(item -> category.equals(item.category())).toList();
+                    fromCache = true;
+                }
+                // The list on screen is not page 1 of what was asked for, so there is no next page to add to it.
+                if (page == 1) hasMore = false;
                 error = message(failure);
                 status = Status.ERROR;
                 return;
@@ -191,7 +205,8 @@ public final class KothCommunityConfigs {
                 fromCache = false;
                 error = "";
                 status = Status.READY;
-                if (page == 1 && (query == null || query.isBlank())) writeAtomic(dir().resolve("listing-cache.json"), GSON.toJson(root));
+                // Only the full list is saved: a category would replace it with fewer configs, or none.
+                if (page == 1 && (query == null || query.isBlank()) && (category == null || category.isEmpty())) writeAtomic(dir().resolve("listing-cache.json"), GSON.toJson(root));
             } catch (RuntimeException | IOException parseError) {
                 error = "The server sent an unexpected answer";
                 status = Status.ERROR;
@@ -216,6 +231,9 @@ public final class KothCommunityConfigs {
             .thenApplyAsync(JsonElement::getAsJsonObject, NETWORK)
             .thenComposeAsync(root -> onClient(() -> plan(settings, root, keep)));
     }
+
+    /** The same downloaded config with other parts of your setup kept (client thread); nothing is downloaded again. */
+    public static ImportPlan replan(KothSettings settings, ImportPlan plan, KeepMine keep) { return plan(settings, plan.source(), keep); }
 
     private static ImportPlan plan(KothSettings settings, JsonObject root, KeepMine keep) {
         JsonObject payload = root.getAsJsonObject("payload");
@@ -254,7 +272,7 @@ public final class KothCommunityConfigs {
         return new ImportPlan(string(root.get("id"), "", 16), string(root.get("name"), "Community config", 40), string(root.get("author"), "Unknown", 24),
             string(root.get("author_role"), "", 16), integer(root.get("version"), integer(root.get("current_version"), 1)), published,
             !published.isEmpty() && !published.equals(clientVersion()), List.copyOf(turnOn), List.copyOf(turnOff), List.copyOf(changed),
-            List.copyOf(kept), List.copyOf(risky), profile);
+            List.copyOf(kept), List.copyOf(risky), profile, root);
     }
 
     /** Module name to on/off, from both the dashboard states and the runtime states of a profile. */
@@ -345,6 +363,7 @@ public final class KothCommunityConfigs {
 
     /** Uploads a saved config as the next version of one of yours; the Quick-Code stays the same. Returns the new number. */
     public static CompletableFuture<Integer> uploadVersion(KothSettings settings, String id, String configName, String note) {
+        if (missing(id)) return noId();
         JsonObject body = new JsonObject();
         try { body.add("payload", payloadOf(settings, configName)); } catch (IOException failure) { return CompletableFuture.failedFuture(failure); }
         body.addProperty("note", note == null || note.isBlank() ? "Updated from " + configName : note.strip());
@@ -422,6 +441,7 @@ public final class KothCommunityConfigs {
 
     /** Players who downloaded one of your configs (owner only). */
     public static CompletableFuture<Downloaders> downloaders(KothSettings settings, String id) {
+        if (missing(id)) return noId();
         return send(HttpRequest.newBuilder(URI.create(baseUrl(settings) + "/api/configs/" + id + "/downloads")).GET())
             .thenApplyAsync(answer -> {
                 JsonObject root = answer.getAsJsonObject();
@@ -436,6 +456,7 @@ public final class KothCommunityConfigs {
 
     /** Version history of a config, newest first (the server keeps the last 10). */
     public static CompletableFuture<List<Version>> versions(KothSettings settings, String id) {
+        if (missing(id)) return noId();
         return send(HttpRequest.newBuilder(URI.create(baseUrl(settings) + "/api/configs/" + id + "/versions")).GET())
             .thenApplyAsync(answer -> {
                 List<Version> out = new ArrayList<>();
@@ -450,6 +471,7 @@ public final class KothCommunityConfigs {
 
     /** Public (listed), unlisted (anyone with the code) or private (you and share codes only). */
     public static CompletableFuture<Listing> setVisibility(KothSettings settings, String id, String visibility) {
+        if (missing(id)) return noId();
         JsonObject body = new JsonObject();
         body.addProperty("visibility", visibility);
         return send(HttpRequest.newBuilder(URI.create(baseUrl(settings) + "/api/configs/" + id))
@@ -466,6 +488,7 @@ public final class KothCommunityConfigs {
 
     /** Active share codes of one of your configs. */
     public static CompletableFuture<List<ShareCode>> shareCodes(KothSettings settings, String id) {
+        if (missing(id)) return noId();
         return send(HttpRequest.newBuilder(URI.create(baseUrl(settings) + "/api/configs/" + id + "/codes")).GET())
             .thenApplyAsync(answer -> {
                 List<ShareCode> out = new ArrayList<>();
@@ -476,6 +499,7 @@ public final class KothCommunityConfigs {
 
     /** A code that opens one of your configs, private ones too. hours 0 = never expires, uses 0 = unlimited. */
     public static CompletableFuture<ShareCode> createShareCode(KothSettings settings, String id, int hours, int uses) {
+        if (missing(id)) return noId();
         JsonObject body = new JsonObject();
         body.addProperty("hours", hours);
         body.addProperty("uses", uses);
@@ -501,6 +525,7 @@ public final class KothCommunityConfigs {
 
     /** Rates 1-10. The vote shows at once (optimistic) and rolls back if the server refuses it. */
     public static CompletableFuture<Listing> rate(KothSettings settings, String id, int score) {
+        if (missing(id)) return noId();
         int clamped = Math.clamp(score, 1, 10);
         int previous;
         synchronized (KothCommunityConfigs.class) { loadVotes(); previous = votes.getOrDefault(id, 0); votes.put(id, clamped); }
@@ -535,6 +560,7 @@ public final class KothCommunityConfigs {
      * the server refuses it (for example on your own config).
      */
     public static CompletableFuture<Listing> like(KothSettings settings, String id, int value) {
+        if (missing(id)) return noId();
         int wanted = Integer.signum(value), previous;
         synchronized (KothCommunityConfigs.class) {
             loadLikes();
@@ -574,6 +600,7 @@ public final class KothCommunityConfigs {
 
     /** Reports a config (one report per player; enough reports hide it from the list until it is reviewed). */
     public static CompletableFuture<Void> report(KothSettings settings, String id, String reason) {
+        if (missing(id)) return noId();
         JsonObject body = new JsonObject();
         body.addProperty("reporterHash", playerHash());
         body.addProperty("reason", REPORT_REASONS.contains(reason) ? reason : "Other");
@@ -611,7 +638,7 @@ public final class KothCommunityConfigs {
     private static CompletableFuture<Void> claimLegacy(KothSettings settings) {
         List<String> pending;
         synchronized (KothCommunityConfigs.class) {
-            pending = tokens().keySet().stream().filter(id -> !owner().claimed.contains(id)).toList();
+            pending = tokens().keySet().stream().filter(id -> !missing(id) && !owner().claimed.contains(id)).toList();
         }
         CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
         for (String id : pending) {
@@ -822,6 +849,12 @@ public final class KothCommunityConfigs {
         return out;
     }
 
+    /** True when a setting named like private data is a plain switch, number or colour that is fine to share. */
+    private static boolean textless(String module, String key, List<JsonElement> row, JsonElement value) {
+        return row != null && row.size() > 2 && TEXTLESS_KINDS.contains(row.get(1).getAsString())
+            && !PRIVACY_SWITCH.matcher(key).matches() && clamp(module, row, value) != null;
+    }
+
     private static JsonObject compactStates(JsonElement value, Map<String, Map<String, List<JsonElement>>> rows, boolean runtime) {
         JsonObject out = new JsonObject();
         if (value == null || !value.isJsonObject()) return out;
@@ -834,7 +867,8 @@ public final class KothCommunityConfigs {
                 for (var option : state.getAsJsonObject("options").entrySet()) {
                     String key = option.getKey();
                     JsonElement current = option.getValue();
-                    if (current == null || current.isJsonNull() || PRIVATE_KEY.matcher(key).matches()) continue;
+                    if (current == null || current.isJsonNull()) continue;
+                    if (PRIVATE_KEY.matcher(key).matches() && !textless(entry.getKey(), key, known.get(key), current)) continue;
                     if (current.isJsonPrimitive() && current.getAsJsonPrimitive().isString() && PRIVATE_VALUE.matcher(current.getAsString()).matches()) continue;
                     var row = known.get(key);
                     if (row != null && row.size() > 2 && row.get(2).equals(current)) continue;
@@ -1089,6 +1123,7 @@ public final class KothCommunityConfigs {
 
     /** Deletes one of your configs from the community server (owner key, or the delete token of an older upload). */
     public static CompletableFuture<Void> unpublish(KothSettings settings, String id) {
+        if (missing(id)) return noId();
         if (!mine(id)) return CompletableFuture.failedFuture(new IOException("Only your own configs can be deleted"));
         String token = tokens().get(id);
         var request = HttpRequest.newBuilder(URI.create(baseUrl(settings) + "/api/configs/" + id)).DELETE();

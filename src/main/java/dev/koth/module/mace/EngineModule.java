@@ -59,6 +59,8 @@ public final class EngineModule extends PortModule {
     public static EngineModule anchorAura() { return new EngineModule("Anchor Aura", "modules.impl.combat.AutoAnchor", false); }
     /** the combat engine's Displace. */
     public static EngineModule displace() { return new EngineModule("Displace", "modules.impl.combat.Displace", false); }
+    /** Surround: a block on all four sides of your feet, then it switches itself off. */
+    public static EngineModule surround() { return new EngineModule("Surround", "modules.impl.utility.Surround", false); }
     /** KOTH's "Auto Pearl Catch", driving the combat engine's Pearl Catch (High / Low / Instant catch keys). */
     public static EngineModule pearlCatch() { return new EngineModule("Auto Pearl Catch", "modules.impl.utility.PearlCatch", false); }
     public static EngineModule speed() { return new EngineModule("Speed", "modules.impl.movement.Speed", false); }

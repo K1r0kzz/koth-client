@@ -102,6 +102,33 @@ final class SkyCanvas implements SkyPaint {
       }
    }
 
+   /**
+    * One row of a line of lyrics. The part before {@code sweep} has full strength and the rest {@code dim}; nothing shows
+    * past {@code reveal}. Both run along the picture, 0 to 1, or from its right end when {@code mirrored}.
+    */
+   void row(SkyTexture texture, float u0, float u1, float top, float bottom, float v0, float v1, int rgb, float alpha, float dim, float sweep, float reveal, boolean mirrored, boolean additive, int pieces) {
+      BufferBuilder out = this.open(texture, additive, pieces);
+      int before = 0;
+      for (int i = 0; i <= pieces; i++) {
+         float s = (float)i / pieces, along = mirrored ? 1.0F - s : s;
+         float lit = MathHelper.lerp(ease((sweep - along) / 0.07F + 0.5F), dim, 1.0F) * ease((reveal - along) / 0.3F);
+         int color = ColorHelper.withAlpha(MathHelper.clamp(alpha * lit, 0.0F, 1.0F), rgb);
+         if (i > 0) {
+            float from = (float)(i - 1) / pieces, left = MathHelper.lerp(from, u0, u1), right = MathHelper.lerp(s, u0, u1);
+            this.onSphere(out, left, top, from, v0, before);
+            this.onSphere(out, right, top, s, v0, color);
+            this.onSphere(out, right, bottom, s, v1, color);
+            this.onSphere(out, left, bottom, from, v1, before);
+         }
+         before = color;
+      }
+   }
+
+   private static float ease(float value) {
+      float t = MathHelper.clamp(value, 0.0F, 1.0F);
+      return t * t * (3.0F - 2.0F * t);
+   }
+
    @Override
    public void sprite(SkyImage texture, float u, float y, float width, float height, float spin, int color, boolean additive) {
       BufferBuilder out = this.open((SkyTexture)texture, additive, 1);

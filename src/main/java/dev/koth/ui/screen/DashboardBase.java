@@ -565,6 +565,7 @@ public abstract class DashboardBase extends Screen {
         float logoAlpha = (float)easeOut(elapsed / 260) * fade;
         graphics.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, cx - size / 2, cy - size / 2, 0, 0, size, size,
             128, 128, 128, 128, alpha(0xFFFFFFFF, logoAlpha));
+        dev.koth.ui.KothFestiveLogo.hat(graphics, cx - size / 2, cy - size / 2, size, logoAlpha);
 
         // KOTH: letters rise one after another.
         String word = "KOTH";

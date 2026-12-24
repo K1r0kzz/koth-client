@@ -67,7 +67,9 @@ public final class KothHud implements AutoCloseable {
         NOTIFICATIONS("Notifications",175,26,.5f,.012f),
         BOTS("Bots",144,57,0f,.6f),
         PACKETS("Blink & Fake Lag",104,56,.35f,.5f),
-        TASKS("Tasks",132,47,.8f,.8f);
+        TASKS("Tasks",132,47,.8f,.8f),
+        ZOOM("Zoom & Freelook",104,34,.5f,.62f),
+        ESP("ESP",118,56,0f,.42f);
 
         public final String title;
         public final int width, height;
@@ -244,6 +246,8 @@ public final class KothHud implements AutoCloseable {
                 Bounds box = bounds.get(widget);
                 if (widget == Widget.MEDIA && !PillHud.enabled() && reference.mediaScroll((x - box.x) / (box.w / Widget.MEDIA.width),
                     (y - box.y) / (box.h / Widget.MEDIA.height), vertical)) return false;
+                if (widget == Widget.MEDIA && PillHud.enabled() && PillMusic.sample() != null
+                    && PillMusic.scroll((x - box.x) / (box.w / PillMusic.width()), (y - box.y) / (box.h / PillMusic.height()), vertical)) return false;
                 float requested = placement(widget).scale + (float)Math.copySign(.08, vertical);
                 float ratio = scale(widget, requested) * contentWidth(widget) / box.w;
                 boolean changed = place(widget, x - (x - box.x) * ratio, y - (y - box.y) * ratio, requested)
@@ -495,6 +499,7 @@ public final class KothHud implements AutoCloseable {
                 pose.scale(widgetScale*settle, widgetScale*settle);
                 if (widget == Widget.MEDIA) reference.mediaHover(chat ? (mouseX - box.x) / (box.w / Widget.MEDIA.width) : -1,
                     chat ? (mouseY - box.y) / (box.h / Widget.MEDIA.height) : -1);
+                if (widget == Widget.MEDIA && PillHud.enabled()) PillMusic.hover(chat ? (mouseX - box.x) / widgetScale : -1, chat ? (mouseY - box.y) / widgetScale : -1);
                 draw(graphics, client, widget, editing && grabbed == widget);
             } finally {
                 pose.popMatrix();
@@ -689,6 +694,7 @@ public final class KothHud implements AutoCloseable {
             case PREVIOUS -> dev.koth.module.KothSpotifyBridge.control(dev.koth.module.KothSpotifyBridge.Control.PREVIOUS);
             case TOGGLE -> dev.koth.module.KothSpotifyBridge.control(dev.koth.module.KothSpotifyBridge.Control.TOGGLE);
             case NEXT -> dev.koth.module.KothSpotifyBridge.control(dev.koth.module.KothSpotifyBridge.Control.NEXT);
+            case REPEAT -> dev.koth.module.KothSpotifyBridge.control(dev.koth.module.KothSpotifyBridge.Control.REPEAT);
             case SEEK -> dev.koth.module.KothSpotifyBridge.seek(PillMusic.seekPosition(song, x));
             default -> { return false; }
         }

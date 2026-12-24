@@ -1,5 +1,21 @@
 # KOTH Client changelog
 
+## 0.3.0-beta.4 (Beta v4, the Christmas Update)
+
+- Christmas Hat: Santa, Elf, Frost, Reindeer or Beanie, on your head
+- Snowy Menus: snow falls in the menus, the PvP GUI included, settles on them and drops off when they move
+- The KOTH logo wears a Santa hat in the menus until 10 January
+- World Lyrics: the lyrics of your Spotify song, standing in the world ahead of you
+- Surround: one press puts a block on all four sides of your feet
+- Crystal Aura is faster and picks better spots. New: Auto Attack and Loot Protect. Auto Attack does not hit while you have no crystals, or nothing to put one on
+- Anchor Aura is faster, and takes turns with Crystal Aura: the one that does more damage goes first
+- Crystal Aura no longer stops for up to a second after Auto Totem swaps your hotbar, and gives your slot back afterwards
+- Fewer ghost blocks with Crystal Aura and Anchor Aura
+- Auto Mace: new Speed setting and a smoother turn
+- Auto Pearl Catch: Smooth Look
+- The Spotify, clipboard and screenshot features no longer start PowerShell, which antivirus programs flagged
+- Self Destruct was removed from the combat modules
+
 ## 0.3.0-beta.3 (Beta v3)
 
 - Hand Aura redone: a soft glow with cold smoke and light trails. Glow, Trails, Smoke and Inner Light can each be switched off

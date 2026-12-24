@@ -61,6 +61,23 @@ public final class AutoTotem extends PortModule {
         actionTimer.reset();
         return true;
     }
+    /** Whether a totem goes into your hands now, so nothing else may use the hotbar (see TotemFirst). */
+    public static boolean needsHands() {
+        return dev.koth.combat.Port.module("Auto Totem") instanceof AutoTotem module && module.isEnabled() && inGame() && module.totemOnItsWay();
+    }
+    private boolean totemOnItsWay() {
+        boolean offhandReady = Inv.offhand(Items.TOTEM_OF_UNDYING);
+        if (is("Mode", "SMP")) {
+            if (restoreSlot != -1) return true;
+            if (waiting() || bool("Wait When Shielding") && Inv.blocking()) return false;
+            if (mc.player.getHealth() + mc.player.getAbsorptionAmount() > num("Health")) return offhandFrom != -1 && !mc.player.isUsingItem();
+            return !offhandReady && offhandFrom == -1 && !Inv.all(Items.TOTEM_OF_UNDYING, true).isEmpty();
+        }
+        if (opened != null && mc.currentScreen == opened) return true;
+        if (!popped || offhandReady || Inv.find(Items.TOTEM_OF_UNDYING) == null) return false;
+        if (multi("Actions", "Double Hand") && Inv.holding(Items.TOTEM_OF_UNDYING)) return true; // it is all that keeps you alive now
+        return !waiting() && (multi("Actions", "Double Hand") || multi("Extra", "Only Inventory on Both Pops"));
+    }
     private void closeOwn() {
         InventoryScreen screen = opened;
         opened = null;

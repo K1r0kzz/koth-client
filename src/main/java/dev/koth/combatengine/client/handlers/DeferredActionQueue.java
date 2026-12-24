@@ -242,7 +242,8 @@ public final class DeferredActionQueue extends ClientHandler {
    private static void executePhase(ActionPhase phase) {
       if (CLIENT.player == null) {
          clear();
-      } else {
+      } else if (!dev.koth.engine.categories.combat.AutoInventoryTotem.isHandSwapSlotActive()) {
+         // Auto Inventory Totem has its totem selected for one tick and then puts the slot of before back: not in between.
          while (!actions.isEmpty()) {
             DeferredFeatureAction action = actions.peek();
             if (!action.isDue(CLIENT.player.age, phase)) {

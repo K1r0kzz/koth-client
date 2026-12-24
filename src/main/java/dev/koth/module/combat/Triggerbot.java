@@ -7,11 +7,15 @@ import dev.koth.combat.Targets;
 import dev.koth.combat.Timer;
 import dev.koth.module.spear.ExtendedReach;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.AxeItem;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.EntityHitResult;
@@ -33,6 +37,24 @@ public final class Triggerbot extends PortModule {
     @Override public void onDisable() { stickyId = -1; clearMiss(); }
     @Override public void onJoin() { stickyId = -1; clearMiss(); }
     @Override public boolean onPacketIn(Packet<?> packet) { if (packet instanceof PlayerRespawnS2CPacket) { stickyId = -1; clearMiss(); } return false; }
+    /** Player age at the last click or hit that went out, whoever sent it. */
+    private int clickedAge = -1;
+    @Override public boolean onPacketOut(Packet<?> packet) {
+        if (mc.player != null && (packet instanceof PlayerInteractBlockC2SPacket || packet instanceof PlayerInteractItemC2SPacket
+            || packet instanceof PlayerInteractEntityC2SPacket)) clickedAge = mc.player.age;
+        return false;
+    }
+
+    /**
+     * Crystal Aura or Anchor Aura is at work. A hit in the tick of one of their clicks is out of order (Grim MultiActionsF,
+     * PacketOrderI and J), and a hit at the wrong moment spoils theirs.
+     */
+    private boolean leaveToAuras(Entity target) {
+        if (dev.koth.combatengine.client.modules.impl.combat.AutoAnchor.wantsHands()) return true;
+        LivingEntity theirs = CrystalAura.currentTarget();
+        return theirs != null && (clickedAge == mc.player.age || dev.koth.combat.TotemFirst.needsHands()) || CrystalAura.takesHit(target);
+    }
+
     private void clearMiss() { missedId = -1; missed = false; missedSpear = false; }
 
     private double tpsSynced(float value) {
@@ -64,6 +86,7 @@ public final class Triggerbot extends PortModule {
         if ((hit == null || hit.getType() != HitResult.Type.ENTITY) && spear == null) { clearMiss(); delay.reroll(); delayTimer.reset(); return; }
         Entity target = spear != null ? spear : ((EntityHitResult)hit).getEntity();
         track(target, spear != null);
+        if (leaveToAuras(target)) return;
         if (!valid(target)) { clearMiss(); if (bool("Debug Targets")) debug(target); return; }
         var stack = mc.player.getMainHandStack();
         boolean weapon = Inv.sword(stack) || stack.getItem() instanceof AxeItem || Inv.mace(stack);

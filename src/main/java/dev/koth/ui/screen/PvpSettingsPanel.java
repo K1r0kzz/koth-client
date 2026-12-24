@@ -195,9 +195,9 @@ final class PvpSettingsPanel {
             nameRight = badge.x - 8;
         }
 
-        String title = KothCatalog.displayName(name);
-        gui.text(gui.fit(title, Math.max(24, nameRight - left), TITLE_SIZE, true), left, cy - TITLE_SIZE / 2, TITLE_SIZE,
-            c(gui.ink), true);
+        String title = gui.fit(KothCatalog.displayName(name), Math.max(24, nameRight - left - gui.betaRoom(name)), TITLE_SIZE, true);
+        gui.text(title, left, cy - TITLE_SIZE / 2, TITLE_SIZE, c(gui.ink), true);
+        gui.drawBeta(name, left + gui.textWidth(title, TITLE_SIZE, true), cy + 1, fade);
 
         // Description, or what to do while listening for a key.
         int dy = top + TITLE_H + DESC_GAP;
@@ -438,7 +438,9 @@ final class PvpSettingsPanel {
                 double max = option.get(5).getAsDouble();
                 double step = option.get(6).getAsDouble();
                 Double def = DashboardModules.defaultNumber(fallback, -1);
-                slider(id, key, row, value.getAsDouble(), min, max, step, def, next -> save.accept(new JsonPrimitive(next)));
+                // Latency settings (Back Track, Knockback Delay, Fake Lag) take a typed custom value above the slider's end.
+                double typedMax = dev.koth.module.KothLatencyLimits.typedMax(name, key, max);
+                slider(id, key, row, value.getAsDouble(), min, max, typedMax, step, def, next -> save.accept(new JsonPrimitive(next)));
             }
             case "range" -> {
                 double low = value.getAsJsonArray().get(0).getAsDouble();
@@ -448,7 +450,8 @@ final class PvpSettingsPanel {
                 double step = option.get(6).getAsDouble();
                 Double defLow = DashboardModules.defaultNumber(fallback, 0);
                 Double defHigh = DashboardModules.defaultNumber(fallback, 1);
-                rangeSlider(id, key, row, low, high, min, max, step, defLow, defHigh,
+                double typedMax = dev.koth.module.KothLatencyLimits.typedMax(name, key, max);
+                rangeSlider(id, key, row, low, high, min, max, typedMax, step, defLow, defHigh,
                     (nextLow, nextHigh) -> save.accept(DashboardBase.pair(nextLow, nextHigh)));
             }
             case "select" -> {
@@ -581,7 +584,7 @@ final class PvpSettingsPanel {
     private void fieldShell(DashboardBase.Box field, float h, boolean active) {
         int fill = DashboardBase.mix(controlFill(), gui.ink, .03f * h);
         int border = active ? DashboardBase.alpha(acc, .80f)
-            : DashboardBase.mix(DashboardBase.alpha(gui.ink, gui.light ? .08f : .06f), DashboardBase.alpha(acc, .55f), h);
+            : PvpPages.blend(DashboardBase.alpha(gui.ink, gui.light ? .10f : .08f), DashboardBase.alpha(acc, .55f), h);
         round(field, KothPvpGui.RADIUS_PILL, fill, border);
     }
 
@@ -713,7 +716,7 @@ final class PvpSettingsPanel {
     // =====================================================================
 
     /** Number slider: label left and the live value right on the label line; track, accent fill and knob below. */
-    private void slider(String rowId, String key, DashboardBase.Box row, double value, double min, double max, double step,
+    private void slider(String rowId, String key, DashboardBase.Box row, double value, double min, double max, double typedMax, double step,
                         Double def, Consumer<Double> input) {
         if (max <= min) { label(key, row, row.w); return; }
         String id = "pvpset/num/" + rowId;
@@ -729,7 +732,7 @@ final class PvpSettingsPanel {
         float h = hov("track/" + id, over(trackHit) || dragging);
 
         valueText(id, key, row, formatted, formatted, "Value", dragging, h,
-            () -> gui.commitNumber(min, max, input), reset);
+            () -> gui.commitNumber(min, typedMax, input), reset);
 
         int cy = track.y + SLIDER_H / 2;
         double norm = Math.clamp((value - min) / (max - min), 0, 1);
@@ -750,11 +753,11 @@ final class PvpSettingsPanel {
                 input.accept(next);
             });
             gui.drag.start(gui.mouseX, grabbed);
-        }, () -> startEdit(id, editBox(row, formatted), "", () -> gui.commitNumber(min, max, input)), reset);
+        }, () -> startEdit(id, editBox(row, formatted), "", () -> gui.commitNumber(min, typedMax, input)), reset);
     }
 
     /** Two-knob slider for a min-max pair, on one track. */
-    private void rangeSlider(String rowId, String key, DashboardBase.Box row, double low, double high, double min, double max,
+    private void rangeSlider(String rowId, String key, DashboardBase.Box row, double low, double high, double min, double max, double typedMax,
                              double step, Double defLow, Double defHigh, BiConsumer<Double, Double> onChange) {
         if (max <= min) { label(key, row, row.w); return; }
         String id = "pvpset/rng/" + rowId;
@@ -772,7 +775,7 @@ final class PvpSettingsPanel {
         float h = hov("track/" + id, overTrack || draggingThis);
 
         valueText(id, key, row, formatted, typed, "min-max", draggingThis, h,
-            () -> commitRange(min, max, onChange), reset);
+            () -> commitRange(min, typedMax, onChange), reset);
 
         int cy = track.y + SLIDER_H / 2;
         double nLow = Math.clamp((low - min) / (max - min), 0, 1);
@@ -802,7 +805,7 @@ final class PvpSettingsPanel {
                 onChange.accept(nl, nh);
             });
             gui.rangeDrag.start(gui.mouseX);
-        }, () -> startEdit(id, editBox(row, formatted), "", () -> commitRange(min, max, onChange)), reset);
+        }, () -> startEdit(id, editBox(row, formatted), "", () -> commitRange(min, typedMax, onChange)), reset);
     }
 
     /**
@@ -840,12 +843,14 @@ final class PvpSettingsPanel {
         gui.edit = edit;
     }
 
-    /** Accepts "low-high" (or "low, high") typed into a range value. */
+    /** Accepts "low-high" (or "low, high", or one number for both ends) typed into a range value. */
     private void commitRange(double min, double max, BiConsumer<Double, Double> onChange) {
         var edit = gui.edit;
         if (edit == null) return;
         try {
             String[] parts = edit.text.trim().split("\\s*[–,]\\s*|(?<=\\d)\\s*-\\s*");
+            // One number sets both ends: "5000" means exactly 5000.
+            if (parts.length == 1) parts = new String[] {parts[0], parts[0]};
             if (parts.length == 2) {
                 double a = Double.parseDouble(parts[0]);
                 double b = Double.parseDouble(parts[1]);

@@ -1,0 +1,493 @@
+# Butterfly knife: first-person moves (dev.koth.visuals.knives.motion.Moves). Lengths in blocks, turns in degrees.
+# The model: blade at the root, +Y to the tip, +Z out of the flat, the pins about the origin; handle P swings about its pin
+# by j0 (0..180), handle C about its own by j1 (0..-180); both 0 = open, the handles together under the blade.
+
+fist 0.46 -0.44 -0.95
+forearm 12 28
+twist 0
+reach 0.9
+look 62 20 15
+axes 0 1 0  0 0 1
+hold 0 -0.24 0
+scale 1.15
+spin 0 0 0
+tumble 0 -0.1 0
+roll 0 0 0
+spring 7.5 0.62
+elbow 0.45 0.35 0.45 4.5 0.8
+assembly butterfly 0.0332 -0.0142 -0.0332 0.0142
+rest j0 0 j1 0 hp 0
+
+pose closed j0 180 j1 -180
+
+# ------------------------------------------------------------------------------------------------ draws
+
+clip flip draw 1.0 label Flip open
+0     y -0.52 z 0.06 tw -30 ck -40 @closed
+0.14  y -0.10 tw -38 ck -34 j1 -180
+0.20  j1 -95
+0.26  j1 0 tw -52
+0.32  j0 95
+0.38  j0 0 tw -30 ck -38 y 0.04
+0.48  y 0.05 ck -36 tw -12
+0.75  y 0.012 ck -6 tw -2
+sound 0.02 bfly_draw 0.8 1
+sound 0.26 bfly_clack 0.9 1.05
+sound 0.38 bfly_latch 1 1
+
+clip rollout draw 1.05 label Roll out
+0     y -0.5 x 0.1 tw -60 rl 0 @closed
+0.16  y -0.12 x 0.04 tw -45
+0.22  j1 -180 rl 0
+0.30  j1 -60 rl 120
+0.36  j1 0 rl 220
+0.44  j0 60 rl 300
+0.50  j0 0 rl 360
+0.58  y 0.05 x 0 tw -15 ck -20
+0.85  y 0.01 tw 0 ck -3
+sound 0.02 bfly_draw 0.8 0.95
+sound 0.36 bfly_clack 0.85 1
+sound 0.50 bfly_latch 1 0.97
+
+clip aerial draw 1.7 rare label Aerial
+0     y -0.5 x 0.05 tw -20 ck -30 @closed
+0.14  y -0.14 tw -10 fx 10 ck -20
+0.26  y -0.03 x 0.02 z 0.02 tw -6 fx 24 ck -10
+0.38  y 0.12 x -0.02 z -0.02 tw 6 fx -22 ck -4
+0.48  y 0.16 x -0.03 tw 10 fx -26
+0.68  y 0.10 x -0.05 tw 14 fx -10 ck 0
+0.86  y 0.13 x -0.05 tw 10 fx -6
+0.98  y 0.04 x -0.04 z 0 tw 0 fx 10 j0 180 j1 -180
+1.06  j1 0 tw -20 ck -14
+1.12  j0 95
+1.18  j0 0 tw -8 ck -10 y 0.045 fx 0
+1.32  y 0.05 x -0.02 tw -2 ck -4
+1.60  y 0.003 x 0 tw 0 ck 0
+fly 0.38 0.88 0.42 sp -2 at 0 -0.25 0
+sound 0.02 bfly_draw 0.8 1.05
+sound 0.36 bfly_swing 0.7 1.05
+sound 0.60 bfly_spin 0.45 1.1
+sound 0.88 bfly_catch 1 1
+sound 1.06 bfly_clack 0.8 1.06
+sound 1.18 bfly_latch 1 1
+
+# ------------------------------------------------------------------------------------------------ inspects
+
+# up close: flipped shut and open again, then held by the handle by the pins, the other handle splayed, the blade up and
+# its flat to you; a moment, then the handle swings home and the hand drops back
+clip display inspect 4.4 label Side look
+0.20  y 0.035 x -0.015 tw 10 ck -6
+0.30  j0 0
+0.42  j0 180 tw 22
+0.55  j1 -180
+0.62  tw 8
+0.70  j1 0 tw 26
+0.82  j0 0 tw 14 y 0.04 x -0.02 ck -10 ky 0 fx 0 rl 0
+1.02  j1 -132 tw 0 ck -100 fx -15 rl 15 y 0.08 x -0.04 ky -0.10
+1.12  j1 -126 ck -98
+2.00  j1 -122 ck -101 rl 18 y 0.085 fx -14
+3.00  j1 -125 ck -99 rl 13 y 0.08 x -0.04 ky -0.10 fx -15 tw 0
+3.16  j1 -134 ck -104
+3.32  j1 0 ck -60 tw 20 ky 0 rl 0 fx -4
+3.70  y -0.03 x 0.02 tw 6 ck -4 fx 0
+4.00  y 0.005 tw 1 ck 0
+sound 0.42 bfly_clack 0.8 1.08
+sound 0.55 bfly_clack 0.65 0.95
+sound 0.70 bfly_tick 0.7 1
+sound 0.82 bfly_latch 0.9 1
+sound 0.95 bfly_swing 0.45 1.15
+sound 1.02 bfly_tick 0.6 1.1
+sound 3.32 bfly_clack 0.85 1.02
+sound 3.34 bfly_latch 0.7 1.04
+
+# rollovers: half flips while the knife rolls over the hand, then a look at its other side and a spin home
+clip rollover inspect 4.0 label Rollovers
+0.15  y 0.03 tw -10
+0.25  j0 0 rl 0 x 0 y 0.03 tw -3
+0.277 tw -0.9
+0.305 tw -2.8
+0.313 x 0.01 y 0.0244
+0.333 tw -12.5
+0.36  j0 180 rl 180 tw -17.6
+0.376 x 0.0314 y 0.0343
+0.387 tw -13.1
+0.415 tw -2.4
+0.439 x 0.0203 y 0.053
+0.443 tw 8.3
+0.47  j1 -180 rl 360 tw 12.8
+0.497 tw 8.5
+0.501 x -0.0058 y 0.0585
+0.525 tw -2.1
+0.552 tw -12.6
+0.564 x -0.0283 y 0.048
+0.58  j1 0 rl 540 tw -16.9
+0.607 tw -12.4
+0.627 x -0.0332 y 0.0285
+0.635 tw -1.7
+0.662 tw 9
+0.69  j0 0 rl 720 x -0.0174 y 0.0127 tw 13.5
+0.717 tw 9.2
+0.745 tw -1.3
+0.753 x 0.0092 y 0.0107
+0.772 tw -11.8
+0.80  j0 180 rl 900 tw -16.1
+0.816 x 0.0301 y 0.0243
+0.827 tw -11.6
+0.855 tw -0.9
+0.879 x 0.0322 y 0.0455
+0.882 tw 9.8
+0.91  j1 -180 rl 1080 tw 14.2
+0.937 tw 10
+0.941 x 0.0143 y 0.0614
+0.965 tw -0.6
+0.992 tw -11.1
+1.004 x -0.0116 y 0.0611
+1.02  j1 0 rl 1260 tw -15.4
+1.047 tw -10
+1.067 x -0.012 y 0.043
+1.075 tw -0.2
+1.103 tw 1.9
+1.13  j0 0 rl 1440 x 0 y 0.04 tw 0
+1.30  y 0.08 x -0.04 tw 35 ck -20 rl 1600 fx -8
+2.60  y 0.085 x -0.045 tw 38 ck -21 rl 1590 fx -8
+2.80  rl 1440 tw 20 sp 0
+3.20  sp 360 tw 4 y 0.02
+3.50  y 0 x 0 tw 0 ck 0 fx 0
+sound 0.36 bfly_clack 0.7 1.1
+sound 0.47 bfly_clack 0.6 0.96
+sound 0.58 bfly_tick 0.6 1.05
+sound 0.69 bfly_latch 0.75 1
+sound 0.80 bfly_clack 0.7 1.12
+sound 0.91 bfly_clack 0.6 0.98
+sound 1.02 bfly_tick 0.6 1.07
+sound 1.13 bfly_latch 0.85 1
+sound 2.95 bfly_spin 0.6 1
+sound 3.20 bfly_latch 0.8 1.03
+
+# the open knife round the finger by its pins, twice, the hand driving it, then caught on the latch
+clip fan inspect 2.6 label Fan
+0.18  y 0.03 x -0.02 tw 14 fx 6 sp 0 j1 0
+0.30  y 0.01 x -0.01 z 0.01 tw 22 fx 10 sp 0
+0.42  y 0.06 x -0.035 z 0 tw -8 fx -8 sp -120 j1 -35
+0.58  y 0.08 x -0.045 tw -14 fx -6 sp -360 j1 -15
+0.70  y 0.045 x -0.02 tw 14 fx 8 sp -500 j1 -45
+0.86  y 0.08 x -0.045 tw -12 fx -6 sp -700 j1 -10
+0.94  y 0.07 tw -8 sp -720 j1 0
+1.06  y 0.06 x -0.03 tw -4 fx 0
+1.40  y 0.045 x -0.02 tw 2
+1.90  y 0.003 x 0 tw 0 fx 0 z 0
+sound 0.40 bfly_spin 0.6 1.02
+sound 0.70 bfly_spin 0.55 1.08
+sound 0.94 bfly_latch 0.85 1.02
+
+# rare: a helix round the fingers, tossed up end over end, caught and shown off by the pins, then home
+clip helix inspect 4.8 rare label Helix
+0.20  sp 0 j0 0 j1 0 x 0 y 0.05 tw 15
+0.318 x -0.0046 y 0.0359 tw 13.6
+0.435 x 0.0207 y 0.023 tw 21.2
+0.45  sp 180 j1 -180
+0.553 x 0.0391 y 0.0433 tw 26.7
+0.671 x 0.0331 y 0.068 tw 24.9
+0.70  sp 360 j0 180
+0.788 x 0.0066 y 0.0816 tw 17
+0.906 x -0.0239 y 0.0756 tw 7.8
+0.95  sp 540 j1 0
+1.024 x -0.0397 y 0.0539 tw 3.1
+1.141 x -0.031 y 0.0297 tw 5.7
+1.20  sp 720 j0 0
+1.259 x -0.0031 y 0.0181 tw 14.1
+1.376 x 0.0267 y 0.0262 tw 23
+1.45  sp 900 j1 -180
+1.494 x 0.04 y 0.049 tw 27
+1.612 x 0.0286 y 0.0724 tw 23.6
+1.70  sp 1080 j0 180
+1.729 x -0.0005 y 0.082 tw 14.8
+1.847 x -0.0293 y 0.0718 tw 6.2
+1.95  sp 1260 j1 0
+1.965 x -0.0395 y 0.0482 tw 3.1
+2.082 x -0.0118 y 0.0389 tw 11.5
+2.20  sp 1440 j0 0 x 0 y 0.05 tw 15
+2.30  y -0.03 x 0.01 z 0.02 tw 4 fx 18
+2.42  y 0.11 x -0.02 z -0.02 tw 16 fx -18
+2.50  y 0.14 x -0.03 tw 18 fx -22
+2.66  y 0.12 x -0.04 tw 12 fx -8
+2.76  y 0.05 x -0.03 z 0 tw 6 fx 8
+2.90  j1 -130 tw 0 ck -100 fx -15 rl 15 y 0.08 x -0.04 ky -0.10
+3.70  j1 -124 ck -102 fx -14 rl 18 y 0.085 x -0.04 ky -0.10 tw 0
+3.88  j1 0 ck -60 tw 20 ky 0 rl 0 fx -4
+4.30  y 0 x 0 tw 0 ck 0 fx 0
+fly 2.42 2.70 0.30 sp -1
+sound 0.45 bfly_clack 0.6 1.12
+sound 0.70 bfly_clack 0.6 1
+sound 0.95 bfly_tick 0.55 1.08
+sound 1.20 bfly_latch 0.7 1
+sound 1.45 bfly_clack 0.6 1.14
+sound 1.70 bfly_clack 0.6 1.02
+sound 1.95 bfly_tick 0.55 1.1
+sound 2.10 bfly_latch 0.8 1.02
+sound 2.40 bfly_swing 0.6 1.05
+sound 2.70 bfly_catch 0.9 1
+sound 2.90 bfly_tick 0.6 1.1
+sound 3.90 bfly_clack 0.85 1
+sound 3.92 bfly_latch 0.7 1.03
+
+# rare: flipped shut, tossed up tumbling, caught by a handle and flipped open again
+clip toss inspect 3.0 rare label Toss
+0.15  y 0.02 tw 6 j0 0 j1 0
+0.27  j0 180 j1 0 tw 20
+0.39  j1 -180 tw 8
+0.52  y -0.08 x 0.01 z 0.03 tw -6 fx 22 ck 4
+0.64  y 0.14 x -0.03 z -0.03 tw 6 fx -24 ck -4
+0.74  y 0.20 x -0.05 tw 12 fx -30 ck -2
+0.96  y 0.13 x -0.08 tw 18 fx -10 ck 0
+1.20  y 0.16 x -0.08 tw 14 fx -6
+1.34  y 0.05 x -0.06 z 0 tw 2 fx 12
+1.50  y 0.07 x -0.04 tw -6 fx 2 j0 180 j1 -180
+1.62  j1 0 tw -22 ck -14
+1.70  j0 95
+1.76  j0 0 tw -8 ck -10 y 0.05 fx 0
+1.92  y 0.055 x -0.02 tw -2 ck -4
+2.40  y 0.003 x 0 tw 0 ck 0
+fly 0.64 1.22 0.52 sp -2 at 0 -0.25 0
+sound 0.27 bfly_clack 0.8 1.06
+sound 0.39 bfly_clack 0.7 0.96
+sound 0.62 bfly_swing 0.7 1.02
+sound 0.86 bfly_spin 0.45 1.08
+sound 1.22 bfly_catch 1 1
+sound 1.62 bfly_clack 0.85 1.04
+sound 1.76 bfly_latch 1 1
+
+# ------------------------------------------------------------------------------------------------ idle
+
+clip glance idle 1.9
+0.25  tw 18 rl -25 y 0.015 ck -6
+1.30  tw 20 rl -28 y 0.02 ck -7
+
+clip flick idle 1.3
+0.12  tw -8 j1 0
+0.32  j1 -180 tw 6
+0.44  j1 0 tw -6
+0.60  tw 0
+sound 0.32 bfly_clack 0.55 1.1
+sound 0.44 bfly_latch 0.6 1.05
+
+clip tap idle 1.1
+0.15  j1 -35 tw -4
+0.25  j1 0
+0.35  j1 -30
+0.45  j1 0 tw 0
+sound 0.25 bfly_tick 0.5 1
+sound 0.45 bfly_tick 0.5 1.06
+
+# a forward basic: flipped shut and open again, the wrist working it
+clip basics idle 1.7
+0.12  y 0.015 tw 8 fx -4 j0 0 j1 0
+0.26  j0 180 j1 0 tw 28 ck -8
+0.38  j1 -180 tw 10 ck -4
+0.56  y 0.025 tw 4 j0 180 j1 -180
+0.68  j1 0 tw -24 ck -16
+0.76  j0 95
+0.82  j0 0 tw -10 ck -10 y 0.03
+0.98  y 0.02 tw -4 ck -3
+1.35  y 0.003 tw 0 ck 0 fx 0
+sound 0.26 bfly_clack 0.7 1.08
+sound 0.38 bfly_clack 0.6 0.98
+sound 0.68 bfly_clack 0.7 1.04
+sound 0.82 bfly_latch 0.9 1.02
+
+# a small toss of the open knife, turned once flat, caught by the handles
+clip pop idle 1.6
+0.18  y -0.06 x 0.01 z 0.025 tw -8 fx 18 ck 4
+0.32  y 0.10 x -0.02 z -0.02 tw 6 fx -18 ck -3
+0.40  y 0.13 x -0.03 tw 10 fx -22
+0.58  y 0.08 x -0.04 tw 12 fx -8 ck 0
+0.72  y 0.10 x -0.04 tw 9 fx -6
+0.84  y 0.02 x -0.03 z 0 tw 2 fx 10
+1.00  y 0.045 x -0.02 tw -2 fx 0
+1.35  y 0.003 x 0 tw 0 fx 0
+fly 0.32 0.74 0.28 sp 1
+sound 0.30 bfly_swing 0.55 1.12
+sound 0.74 bfly_catch 0.85 1.04
+
+# ------------------------------------------------------------------------------------------------ as you walk
+
+# Tricks as you walk: each begins as a foot comes down (a step takes about 0.39 s at a walk), so its beats fall with
+# your steps; your arm keeps its swing as you walk while the wrist works the trick, and a toss flies its own arc.
+
+# held out to look at as you walk: the open knife up in front, its flat to you, then turned to show the other side
+pose wface x -0.16 y 0.22 z 0.0 tw 14 fx -2 ck -39 rl 0
+pose wfaceb x -0.18 y 0.20 z 0.0 tw 1 fx -3 ck -38 rl -180
+clip wbasics walk 1.9
+0.12  y 0.015 tw 8 fx -4 j0 0 j1 0
+0.30  j0 180 j1 0 tw 28 ck -8
+0.42  j1 -180 tw 10 ck -4
+0.62  y 0.025 tw 4 j0 180 j1 -180
+0.76  j1 0 tw -24 ck -16
+0.84  j0 95
+0.90  j0 0 tw -10 ck -10 y 0.03
+1.06  y 0.02 tw -4 ck -3
+1.45  y 0.003 tw 0 ck 0 fx 0
+sound 0.30 bfly_clack 0.7 1.08
+sound 0.42 bfly_clack 0.6 0.98
+sound 0.76 bfly_clack 0.7 1.04
+sound 0.90 bfly_latch 0.9 1.02
+clip wtoss walk 2.3
+0.16  y -0.08 x 0.015 z 0.03 tw -8 fx 20 ck 4
+0.30  y -0.075 z 0.028 fx 22
+0.42  y 0.14 x -0.03 z -0.035 tw 6 fx -20 ck -3
+0.52  y 0.19 x -0.05 z -0.045 tw 12 fx -26
+0.76  y 0.14 x -0.075 z -0.04 tw 16 fx -10 ck 0
+0.96  y 0.17 x -0.08 z -0.045 tw 12 fx -6
+1.08  y 0.06 x -0.06 z -0.01 tw 2 fx 10
+1.24  y 0.025 x -0.04 z 0.01 tw -4 fx 6
+1.42  y 0.06 x -0.025 z 0 tw -2 fx 0
+1.90  y 0.003 x 0 tw 0 fx 0 ck 0
+fly 0.42 1.08 0.46 sp -2 at 0 -0.25 0
+sound 0.40 bfly_swing 0.7 1.04
+sound 0.70 bfly_spin 0.4 1.1
+sound 1.08 bfly_catch 1 1
+clip wfan walk 2.1
+0.14  y 0.03 x -0.02 tw 14 fx 6 sp 0 j1 0
+0.26  y 0.01 x -0.01 z 0.01 tw 22 fx 10 sp 0
+0.38  y 0.06 x -0.035 z 0 tw -8 fx -8 sp -120 j1 -35
+0.54  y 0.08 x -0.045 tw -14 fx -6 sp -360 j1 -15
+0.66  y 0.045 x -0.02 tw 14 fx 8 sp -500 j1 -45
+0.82  y 0.08 x -0.045 tw -12 fx -6 sp -700 j1 -10
+0.90  y 0.07 tw -8 sp -720 j1 0
+1.02  y 0.06 x -0.03 tw -4 fx 0
+1.36  y 0.045 x -0.02 tw 2
+1.80  y 0.003 x 0 tw 0 fx 0 z 0
+sound 0.36 bfly_spin 0.6 1.02
+sound 0.66 bfly_spin 0.55 1.08
+sound 0.90 bfly_latch 0.85 1.02
+clip wlook walk 3.4
+0.12  y 0.02 x -0.01 tw 6 ck -6
+0.60  @wface
+0.80  @wface y 0.228 tw 11
+1.28  @wface y 0.217 tw 18 ck -37
+1.58  @wfaceb
+1.78  @wfaceb y 0.207 tw 4
+2.22  @wfaceb y 0.198 tw -3 fx -1
+2.50  y 0.11 x -0.07 z 0.0 tw -8 fx 0 ck -18 rl -360 j0 0 j1 0
+2.62  j0 180 tw 16 ck -10
+2.74  j1 -180 tw 6
+2.88  j1 0 tw -18 ck -12
+2.94  j0 95
+3.00  j0 0 tw -6 ck -6 y 0.03 x -0.01 z 0
+3.30  y 0.004 x 0 tw 0 ck 0 fx 0
+sound 0.98 bfly_tick 0.35 1.05
+sound 1.44 bfly_tick 0.35 1.1
+sound 2.62 bfly_clack 0.75 1.06
+sound 2.74 bfly_clack 0.6 0.96
+sound 2.88 bfly_clack 0.7 1.04
+sound 3.00 bfly_latch 0.9 1.02
+clip wrollover walk 2.1
+0.14  y 0.03 tw -10
+0.24  j0 0 rl 0 tw -3 x 0 y 0.03
+0.268 tw 0.1
+0.295 tw -2.6 x 0.013 y 0.023
+0.323 tw -13
+0.35  j0 180 rl 180 tw -17.2 x 0.0299 y 0.034
+0.378 tw -12.7
+0.405 tw -1.9 x 0.0197 y 0.0504
+0.432 tw 8.9
+0.46  j1 -180 rl 360 tw 13.5 x -0.0021 y 0.0569
+0.488 tw 9.3
+0.515 tw -1.1 x -0.0226 y 0.0507
+0.542 tw -11.5
+0.57  j1 0 rl 540 tw -15.8 x -0.0299 y 0.036
+0.598 tw -11.2
+0.625 tw -0.4 x -0.0113 y 0.0292
+0.653 tw 2.7
+0.68  j0 0 rl 720 tw 0 x 0 y 0.04
+0.86  y 0.06 x -0.03 tw 24 ck -14 rl 840 fx -6
+1.16  y 0.065 x -0.035 tw 26 ck -15 rl 830 fx -6
+1.34  rl 720 tw 12 sp 0
+1.62  sp 360 tw 2 y 0.015
+1.90  y 0 x 0 tw 0 ck 0 fx 0
+sound 0.35 bfly_clack 0.7 1.1
+sound 0.46 bfly_clack 0.6 0.96
+sound 0.57 bfly_tick 0.6 1.05
+sound 0.68 bfly_latch 0.75 1
+sound 1.45 bfly_spin 0.6 1
+sound 1.62 bfly_latch 0.8 1.03
+clip waerial walk 2.7 rare
+0.12  y 0.02 tw 6 j0 0 j1 0
+0.24  j0 180 j1 0 tw 20
+0.34  j1 -180 tw 8
+0.48  y -0.08 x 0.01 z 0.03 tw -6 fx 22 ck 4
+0.60  y 0.14 x -0.03 z -0.035 tw 6 fx -24 ck -4
+0.70  y 0.20 x -0.05 z -0.045 tw 12 fx -30 ck -2
+0.92  y 0.13 x -0.08 z -0.04 tw 18 fx -10 ck 0
+1.12  y 0.16 x -0.08 z -0.045 tw 14 fx -6
+1.24  y 0.05 x -0.06 z -0.005 tw 2 fx 12
+1.40  y 0.07 x -0.04 z 0 tw -6 fx 2 j0 180 j1 -180
+1.52  j1 0 tw -22 ck -14
+1.60  j0 95
+1.66  j0 0 tw -8 ck -10 y 0.05 fx 0
+1.82  y 0.055 x -0.02 tw -2 ck -4
+2.30  y 0.003 x 0 tw 0 ck 0
+fly 0.60 1.24 0.50 sp -2 at 0 -0.25 0
+sound 0.24 bfly_clack 0.8 1.06
+sound 0.34 bfly_clack 0.7 0.96
+sound 0.58 bfly_swing 0.7 1.02
+sound 0.86 bfly_spin 0.45 1.08
+sound 1.24 bfly_catch 1 1
+sound 1.52 bfly_clack 0.85 1.04
+sound 1.66 bfly_latch 1 1
+clip wcombo walk 3.1
+0.12  y 0.015 tw 8 fx -4 j0 0 j1 0
+0.30  j0 180 j1 0 tw 28 ck -8
+0.42  j1 -180 tw 10 ck -4
+0.58  y -0.06 x 0.01 z 0.025 tw -8 fx 18 ck 4
+0.72  y 0.10 x -0.02 z -0.02 tw 6 fx -18 ck -3
+0.80  y 0.13 x -0.03 tw 10 fx -22
+0.98  y 0.08 x -0.04 tw 12 fx -8 ck 0
+1.10  y 0.10 x -0.04 tw 9 fx -6
+1.18  y 0.03 x -0.03 z 0 tw 2 fx 10
+1.34  y 0.04 x -0.02 tw 4 j0 180 j1 -180
+1.46  j1 0 tw -24 ck -16
+1.54  j0 95
+1.60  j0 0 tw -10 ck -10 y 0.03
+1.76  y 0.02 tw -4 ck -3
+2.30  y 0.003 x 0 tw 0 ck 0 fx 0 z 0
+fly 0.72 1.18 0.28 sp 1 at 0 -0.25 0
+sound 0.30 bfly_clack 0.7 1.08
+sound 0.42 bfly_clack 0.6 0.98
+sound 0.70 bfly_swing 0.55 1.12
+sound 1.18 bfly_catch 0.85 1.04
+sound 1.46 bfly_clack 0.7 1.04
+sound 1.60 bfly_latch 0.9 1.02
+clip wtap walk 1.2
+0.12  tw -8 j1 0
+0.30  j1 -180 tw 6
+0.42  j1 0 tw -6
+0.58  tw 0
+sound 0.30 bfly_clack 0.55 1.1
+sound 0.42 bfly_latch 0.6 1.05
+
+# ------------------------------------------------------------------------------------------------ attacks
+
+clip forehand slash 0.46 strike 0.09 spring 11 0.7
+0.05  x 0.18 y 0.16 z 0.02 tw 30 fx 4
+0.13  x -0.40 y -0.13 z -0.14 tw -32 fx -20
+0.21  x -0.50 y -0.24 z -0.08 tw -38 fx -14
+
+clip backhand slash 0.46 strike 0.09 spring 11 0.7
+0.05  x -0.28 y 0.06 z 0.02 tw -20 fx 4
+0.13  x 0.24 y -0.06 z -0.12 tw 35 rl 60 fx -15
+0.21  x 0.32 y -0.16 z -0.06 tw 42 rl 70 fx -10
+
+clip cross slash 0.48 strike 0.10 spring 11 0.7
+0.05  x 0.10 y -0.20 z 0.03 tw 24 fx 10
+0.14  x -0.30 y 0.14 z -0.14 tw -26 fx -20 ck -8
+0.22  x -0.38 y 0.20 z -0.07 tw -30 fx -14
+
+clip thrust stab 0.5 strike 0.09 spring 11 0.7
+0.05  z 0.08 y -0.04 x 0.04 fx 6
+0.11  z -0.32 y 0.04 x -0.12 fx -30 ck -10
+0.22  z -0.30 y 0.03 x -0.11 fx -28 ck -10
+
+clip jab quick 0.32 strike 0.06 spring 12 0.72
+0.03  x 0.05 y 0.05 tw 10
+0.09  x -0.16 y -0.06 tw -14 z -0.05 fx -8

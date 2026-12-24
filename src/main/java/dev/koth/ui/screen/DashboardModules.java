@@ -527,10 +527,20 @@ public abstract class DashboardModules extends DashboardBase {
         return value;
     }
 
+    private static final java.util.Map<String, String> OWN_DESCRIPTIONS = new java.util.HashMap<>();
+
     protected String moduleDescription(KothCatalog.Entry item) {
         String rated = KothBlatancy.description(item.name());
         if (!rated.isEmpty()) return rated;
-        return MODULE_DESCRIPTIONS.getOrDefault(item.name(), "Configure " + KothCatalog.displayName(item.name()) + ".");
+        String written = MODULE_DESCRIPTIONS.get(item.name());
+        if (written != null) return written;
+        return OWN_DESCRIPTIONS.computeIfAbsent(item.name(), name -> {
+            // Modules that came with their own text.
+            String own = dev.koth.addon.fx.KothPortedVisuals.description(name);
+            var visual = own == null ? dev.koth.addon.fx.KothFxVisuals.module(name) : null;
+            if (visual != null) own = visual.description();
+            return own != null && !own.isBlank() ? own : "Configure " + KothCatalog.displayName(name) + ".";
+        });
     }
 
     protected void selectModule(KothCatalog.Entry item) {

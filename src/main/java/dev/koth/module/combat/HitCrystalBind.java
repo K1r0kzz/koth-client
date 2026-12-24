@@ -17,6 +17,7 @@ import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
+import dev.koth.combatengine.client.modules.impl.utility.PearlCatch;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -185,6 +186,11 @@ public final class HitCrystalBind {
             down = real || testDown;
             if (boundKey < 0) return;
             if (!tap && (keyDown.getOrDefault(module, false) || !real)) return;
+            if (PearlCatch.takesKey(boundKey)) {
+                // Stored as seen, so the engine's own check at the end of the tick does not start the sequence either.
+                keyDown.put(module, true);
+                return;
+            }
             if (whileHeld() && (boolean) enabled.invoke(module)) {
                 // A second press means "again", not "stop": tapping fast must not cancel the crystal on its way.
                 keyDown.put(module, true);
@@ -201,6 +207,14 @@ public final class HitCrystalBind {
             failed = true;
             LOG.warn("Auto Hit Crystal V2 key stays on the engine's own timing", error);
         }
+    }
+
+    /**
+     * Switches a waiting sequence off. While it is on (up to five seconds without a block under the crosshair) every item
+     * use is cancelled, so a pearl catch could throw nothing.
+     */
+    public static void giveWay() {
+        if (module instanceof AutoHitCrystalV2 sequence && sequence.isEnabled()) sequence.setEnabled(false);
     }
 
     /** Vanilla looks again at what is under the crosshair right before a click; the sequence used the last frame's answer. */

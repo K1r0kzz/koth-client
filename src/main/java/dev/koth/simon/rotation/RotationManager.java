@@ -204,18 +204,37 @@ public class RotationManager {
       return player.getYaw();
    }
 
+   /**
+    * Shows the silent rotation on your player. While a silent aim turns, that is where it is in this very frame; one
+    * position per tick with straight lines between them made a fast turn look jerky. Only what you see, not what is sent.
+    */
    private void applyRenderRotation(ClientPlayerEntity player) {
+      boolean live = this.hasAdaptiveController();
+      float liveYaw = 0.0F;
+      float livePitch = 0.0F;
+      if (live) {
+         AdaptiveRotationController controller = (AdaptiveRotationController)this.activeController;
+         liveYaw = controller.getRenderedYaw();
+         livePitch = MathUtil.clamp(controller.getRenderedPitch(), -90.0F, 90.0F);
+         if (!this.renderRotationActive && (liveYaw != player.getYaw() || livePitch != player.getPitch())) {
+            // The turn began after the last movement packet.
+            this.renderBodyYaw = player.bodyYaw;
+            this.previousRenderBodyYaw = player.lastBodyYaw;
+            this.renderRotationActive = true;
+         }
+      }
+
       if (this.renderRotationActive) {
          this.savedPlayerYaw = player.getYaw();
          this.savedPreviousYaw = player.lastYaw;
          this.savedPlayerPitch = player.getPitch();
          this.savedPreviousPitch = player.lastPitch;
-         player.setHeadYaw(this.motionYaw);
-         player.lastHeadYaw = this.previousMotionYaw;
+         player.setHeadYaw(live ? liveYaw : this.motionYaw);
+         player.lastHeadYaw = live ? liveYaw : this.previousMotionYaw;
          player.bodyYaw = this.renderBodyYaw;
          player.lastBodyYaw = this.previousRenderBodyYaw;
-         player.setPitch(this.motionPitch);
-         player.lastPitch = this.previousMotionPitch;
+         player.setPitch(live ? livePitch : this.motionPitch);
+         player.lastPitch = live ? livePitch : this.previousMotionPitch;
       }
    }
 
@@ -790,6 +809,12 @@ public class RotationManager {
       }
 
       this.refreshReachRayTraces();
+   }
+
+   /** How much of this tick's turning is still to come, from 1 (all of it) to nearly 0. */
+   public double tickFractionLeft() {
+      double total = Math.max(1.0, Math.round(50.0F * this.getSensitivityTimeScale()));
+      return Math.max(1.0, total - this.controllerUpdatesThisTick) / total;
    }
 
    /** chat-v4 onTickHighest (EventPreTick, HIGHEST). */

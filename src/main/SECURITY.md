@@ -52,24 +52,19 @@ If you install the open-source **In-Game Account Switcher** mod (IAS, LGPL-3.0, 
 
 If a scanner reports **"access token"** on a KOTH jar, check whether IAS was bundled into that build: IAS necessarily handles Microsoft login tokens (`login.live.com`, Xbox Live, `minecraftservices.com`). The official KOTH jar does not contain it.
 
-### Running PowerShell (Spotify HUD, Screenshots) — the most likely source of false flags
-If a scanner reports **"runs PowerShell"**, **"hidden process"**, **"execution policy bypass"** or **"executes system commands"**, it is the Spotify HUD or the Screenshots module. Nothing runs PowerShell unless you switch one of them on.
+### Windows calls (Spotify HUD, Screenshots)
+Older builds (up to 0.3.0-beta.3 of 24 December 2026) ran hidden PowerShell scripts for these features, and scanners flagged it. They were removed: the same features now call Windows' own functions from inside the game (through JNA, a library Minecraft already ships). No program is started and no script is written to disk.
 
-The Spotify HUD uses Windows PowerShell for four things, and only while it is switched on:
+- **The current song, the album cover and the buttons** (`SpotifySession`): Windows' media controls (`GlobalSystemMediaTransportControlsSessionManager`), the same source as the Windows volume flyout. It reads title, artist, position, play state and cover, and presses previous / play-pause / next / repeat or jumps in the song when you click them. Only if the player publishes no cover does KOTH look the song up on iTunes (title and artist only).
+- **Spotify's volume and level** (`KothSpotifyAudio`): Spotify's own entry in the Windows volume mixer (Core Audio). It reads the level meter, never the sound.
+- **Copying a screenshot** (`WindowsClipboard`): the normal Windows clipboard functions, only to put your screenshot on the clipboard. It never reads the clipboard.
+- **GPU load on the HUD** (`KothGpuTelemetry`): NVIDIA's `nvml.dll` from your own Windows folder, if you have it. The number is only drawn on screen.
 
-1. **Showing the current song.** A small script written by the client itself (`koth_spotify.ps1`, started with `-ExecutionPolicy Bypass -WindowStyle Hidden`) reads Windows' media session for Spotify: title, artist, progress and play state. `Bypass` is needed because Windows blocks local scripts by default; `Hidden` only stops a console window from flashing on screen.
-2. **The previous / play-pause / next buttons.** Clicking one (with the chat open) runs one short PowerShell command that calls Windows' own media controls (`TrySkipPreviousAsync`, `TryTogglePlayPauseAsync`, `TrySkipNextAsync`) on the Spotify session.
-
-3. **The album cover.** When the song changes, one short PowerShell command reads the cover image the Spotify app itself publishes to Windows' media controls (the same picture Windows shows in its volume flyout) and hands it to the HUD. Only if Spotify publishes no cover does KOTH look the song up on iTunes (title and artist only).
-
-4. **The volume slider.** Moving Spotify's volume in the HUD keeps one hidden PowerShell open (a script KOTH writes to a temporary file) that reads and sets the volume of Spotify's own entry in the Windows volume mixer, so the game and other apps keep theirs.
-
-None of them downloads anything, sends anything over the network, or touches files other than those scripts. Turn the Spotify HUD off and none of them runs.
-
-The **Screenshots** module can copy a screenshot to your clipboard. Windows has no Java clipboard for images that works from the game, so it runs one short PowerShell command that loads that one picture and puts it on the clipboard (`System.Windows.Forms.Clipboard.SetImage`). The file path is passed in an environment variable, never built into the command.
+### Starting other programs (App in the world, normal edition only)
+The normal edition can show another program's window inside the world. To click in Spotify, Discord and similar apps it has to restart that app with a local debugging port (`--remote-debugging-port`, only reachable from your own PC), so `ChromiumControl` can start programs and end the one you chose, and only after you press the button for it. The **PvP edition does not have this feature and its jar does not contain that code**.
 
 ## How to check it yourself
 - Build the jar from this source (`build.bat`) and compare it with the released one.
 - Search the source for `http`, `openConnection` or `HttpClient`: every network call is listed above.
-- Search for `ProcessBuilder`: every PowerShell command is listed above.
+- Search for `ProcessBuilder`: the only use is `ChromiumControl`, explained above.
 - `safetyPatches` and `rebrandCombatEngine` in `build.gradle` show exactly what is changed in the prebuilt engines.

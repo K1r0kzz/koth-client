@@ -39,6 +39,9 @@ public final class KothPvpCombat {
         all.addAll(read(PORT_SETTINGS));
         all.addAll(dev.koth.addon.fx.KothFxVisuals.entries());
         all.addAll(new Gson().fromJson(dev.koth.FxVisuals.catalogJson(), new TypeToken<List<KothCatalog.Entry>>(){}.getType()));
+        var taken = new java.util.HashSet<String>();
+        for (var entry : all) taken.add(entry.name());
+        all.addAll(dev.koth.addon.fx.KothPortedVisuals.entries(taken));
         return all;
     }
     /** Catalog rows of the modules ported in 06-pvp-port (generated from Pvp's manifest). */
@@ -53,10 +56,12 @@ public final class KothPvpCombat {
         if (!modules.isEmpty()) return;
         coordination = new KothPvpCrystalCoordination();
         KothPvpPort.install();
+        dev.koth.addon.fx.KothPortedVisuals.migrate(settings);
         for (var entry : entries) {
             if (entry.name().equals(PREDICT)) modules.put(entry.name(), new KothPvpPredict(settings, entry));
             else if (entry.name().equals(ANCHOR)) modules.put(entry.name(), new KothPvpAnchor(settings, entry));
-            else if (KothPvpPort.ported(entry.name()) || dev.koth.addon.fx.KothFxVisuals.owns(entry.name())) modules.put(entry.name(), new KothPvpPort.Module(settings, entry));
+            else if (KothPvpPort.ported(entry.name()) || dev.koth.addon.fx.KothFxVisuals.owns(entry.name())
+                || dev.koth.addon.fx.KothPortedVisuals.owns(entry.name())) modules.put(entry.name(), new KothPvpPort.Module(settings, entry));
         }
     }
     public static JsonElement value(String name, String key) { var module = modules.get(name); return module == null ? null : module.valueOrNull(key); }

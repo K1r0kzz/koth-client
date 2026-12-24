@@ -1,7 +1,7 @@
 plugins {
     id 'net.fabricmc.fabric-loom-remap' version '1.18.4'
 }
-version = '0.3.0-beta.3'
+version = '0.3.0-beta.4'
 group = 'dev.koth'
 repositories {
     maven { url = 'https://maven.fabricmc.net/' }
@@ -100,6 +100,7 @@ tasks.register('prodClient', net.fabricmc.loom.task.prod.ClientProductionRunTask
 def pvpFiles = layout.buildDirectory.dir('pvp-edition')
 // Mixins of the World GUI, which the PvP edition leaves out. Their classes stay in the jar; only these injections go.
 def pvpDroppedMixin = ~/.*Hologram.*/
+def pvpDroppedClasses = ['AppWindowPanel', 'ChromiumControl', 'WindowCapture'].collectMany { ["dev/koth/ui/world/${it}.class".toString(), "dev/koth/ui/world/${it}\$*.class".toString()] }
 def preparePvp = tasks.register('preparePvp') {
     dependsOn tasks.named('remapJar')
     inputs.file(remappedClient)
@@ -140,6 +141,9 @@ tasks.register('buildPvp', Jar) {
     manifest.attributes('Fabric-Mapping-Namespace': 'intermediary', 'Fabric-Jar-Type': 'classes')
     from(remappedClient.map { zipTree(it.asFile) }) {
         exclude 'fabric.mod.json', 'META-INF/MANIFEST.MF', '*.mixins.json'
+        // The app panel (another program's window in the world; it can restart that program) is off in this edition:
+        // every use of it sits behind KothEdition.PVP, so its classes are left out of the jar.
+        exclude pvpDroppedClasses
     }
     from(pvpFiles)
 }

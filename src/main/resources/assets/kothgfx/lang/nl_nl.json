@@ -1,0 +1,15 @@
+{
+	"key.category.kothgfx.main": "KOTH",
+	"key.kothgfx.menu": "KOTH-menu openen",
+	"key.kothgfx.showcase": "Renderer-showcase openen",
+	"key.kothgfx.mount_action": "KOTH Garage: gas geven / wheelie / bel",
+	"key.kothgfx.mount_horn": "KOTH Garage: claxon",
+	"key.kothgfx.mount_shift_up": "KOTH Garage: opschakelen",
+	"key.kothgfx.mount_shift_down": "KOTH Garage: terugschakelen",
+	"kothgfx.mount.board": "Instappen",
+	"kothgfx.mount.approach": "Kom dichterbij",
+	"kothgfx.showcase.title": "KOTH Renderer",
+	"subtitles.kothgfx.uwu": "UwU",
+	"kothgfx.spiderman.mask_distance": "Je masker ligt %s blokken verderop. Ga dichterbij om het op te pakken.",
+	"kothgfx.spiderman.mask_other_dimension": "Je masker ligt nog in de dimensie waar je het hebt gegooid."
+}

@@ -134,14 +134,14 @@ public final class Inv {
     // ---- interactions (InventoryUtil2) -------------------------------------------------------
     public static boolean interactBlock(BlockHitResult hit) { return interactBlock(hit, Hand.MAIN_HAND); }
     public static boolean interactBlock(BlockHitResult hit, Hand hand) {
-        if (Hotbar.blocked()) return false;
+        if (Hotbar.blocked() || Rotations.held()) return false;
         ActionResult result = mc.interactionManager.interactBlock(mc.player, hand, hit);
         if (!mc.player.isSpectator()) Rotations.acted();
         if (result.isAccepted()) { mc.player.swingHand(hand); return true; }
         return false;
     }
     public static void attack(Entity target) {
-        if (Hotbar.blocked()) return;
+        if (Hotbar.blocked() || Rotations.held() || dev.koth.combatengine.client.modules.impl.utility.PearlCatch.threwThisTick()) return;
         // With Displace on, a hit on the crosshair entity goes through it like a real click (it may delay and redirect it).
         if (dev.koth.module.mace.EngineModule.engineTakesHit(target)) { Rotations.acted(); return; }
         mc.interactionManager.attackEntity(mc.player, target);
@@ -149,7 +149,7 @@ public final class Inv {
         Rotations.acted();
     }
     public static boolean use(Hand hand) {
-        if (Hotbar.blocked()) return false;
+        if (Hotbar.blocked() || Rotations.held()) return false;
         ActionResult result = mc.interactionManager.interactItem(mc.player, hand);
         if (!mc.player.isSpectator()) Rotations.acted();
         if (result.isAccepted()) { mc.player.swingHand(Hand.MAIN_HAND); return true; }

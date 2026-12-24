@@ -38,7 +38,7 @@ final class PvpOnline {
     private String communityImporting;
     private KothCommunityConfigs.ImportPlan communityPlan;
     private boolean planAllowRisky, keepBinds = true, keepHud = true, keepVisuals;
-    private String publishConfig, publishName = "", publishDescription = "", publishCategory = "Other", publishVisibility = "public", publishTags = "";
+    private String publishConfig, publishName = "", publishDescription = "", publishCategory = "", publishVisibility = "public", publishTags = "";
     private boolean publishing;
     private String lastPublishedCode;
     private String mineOpen, mineMode, mineUpdateConfig, mineUpdateNote = "", mineBusy, updating;
@@ -148,7 +148,9 @@ final class PvpOnline {
             if (more) {
                 int w = ui.pillWidth("Load more", false, T_BODY);
                 Box next = box(view.x + (view.w - w) / 2, view.y + INSET - shown + rows * (CARD_H + GAP), w, CONTROL_H);
-                ui.pill("online.more", next, "Load more", null, GHOST, !loading, () -> communityRefresh(communityPage + 1));
+                ui.pill("online.more", next, "Load more", null, GHOST, !loading, () ->
+                    // A page that failed is asked for again instead of skipped.
+                    communityRefresh(status == Status.ERROR ? communityPage : communityPage + 1));
             }
         });
         ui.edgeFades(view, shown, total);
@@ -176,9 +178,9 @@ final class PvpOnline {
         if (x + gui.textWidth("Keep my", T_LABEL, false) + 56 * GRID > limit) return;
         gui.text("Keep my", x, ui.ty(cy, T_LABEL, false), T_LABEL, gui.muted, false);
         x += gui.textWidth("Keep my", T_LABEL, false) + GRID * 2;
-        x = toggleChip("Keybinds", keepBinds, x, cy, limit, () -> keepBinds = !keepBinds);
-        x = toggleChip("HUD", keepHud, x, cy, limit, () -> keepHud = !keepHud);
-        toggleChip("Visuals", keepVisuals, x, cy, limit, () -> keepVisuals = !keepVisuals);
+        x = toggleChip("Keybinds", keepBinds, x, cy, limit, () -> { keepBinds = !keepBinds; keepChanged(); });
+        x = toggleChip("HUD", keepHud, x, cy, limit, () -> { keepHud = !keepHud; keepChanged(); });
+        toggleChip("Visuals", keepVisuals, x, cy, limit, () -> { keepVisuals = !keepVisuals; keepChanged(); });
     }
 
     private int toggleChip(String label, boolean on, int x, int cy, int limit, Runnable toggle) {
@@ -379,15 +381,15 @@ final class PvpOnline {
         Box seen = box(cancel.x - GRID * 2 - pickW, y, pickW, CONTROL_H), kind = box(seen.x - GRID * 2 - pickW, y, pickW, CONTROL_H);
         ui.input(TAGS_ID, box(x, y, kind.x - GRID * 2 - x, CONTROL_H), publishTags, "Tags: crystal, fast", 80, false,
             value -> publishTags = value, () -> gui.edit = null);
-        ui.pill("publish.kind", kind, publishCategory, null, GHOST, true, () ->
+        ui.pill("publish.kind", kind, publishCategory.isEmpty() ? "Category" : publishCategory, null, GHOST, true, () ->
             gui.showPopup(kind, publishCategory, KothCommunityConfigs.CATEGORIES, chosen -> publishCategory = chosen));
         if (ui.over(kind)) ui.tip("Category", kind);
         ui.pill("publish.seen", seen, DashboardPages.visibilityLabel(publishVisibility), null, GHOST, true, () -> chooseVisibility(seen, publishVisibility,
             chosen -> publishVisibility = chosen));
         if (ui.over(seen)) ui.tip("Public: in the list. Unlisted: only with the code. Private: only you.", seen);
         ui.pill("publish.cancel", cancel, "Cancel", null, GHOST, true, () -> publishConfig = null);
-        ui.pill("publish.share", share, publishing ? "..." : "Share", "upload", PRIMARY, !publishing && !publishName.isBlank(), this::publish);
-        if (ui.over(share)) ui.tip("Uploads it with your Minecraft name. Servers, webhooks and paths are removed first.", share);
+        ui.pill("publish.share", share, publishing ? "..." : "Share", "upload", PRIMARY, !publishing && !publishName.isBlank() && !publishCategory.isEmpty(), this::publish);
+        if (ui.over(share)) ui.tip(publishCategory.isEmpty() ? "Choose a category first." : "Uploads it with your Minecraft name. Servers, webhooks and paths are removed first.", share);
     }
 
     private void publish() {
@@ -713,7 +715,7 @@ final class PvpOnline {
         publishConfig = config;
         publishName = config;
         publishDescription = "";
-        publishCategory = "Other";
+        publishCategory = "";
         publishVisibility = "public";
         publishTags = "";
         lastPublishedCode = null;
@@ -743,14 +745,27 @@ final class PvpOnline {
         String id = KothCommunityConfigs.normalizeCode(code), share = KothCommunityConfigs.normalizeShareCode(code);
         if (id == null && share == null) { configNotice("Not a KOTH code", "Codes look like KOTH-ABCD2345", false); return; }
         communityImporting = id != null ? id : share;
-        KothCommunityConfigs.preview(gui.settings, code, new KothCommunityConfigs.KeepMine(keepBinds, keepHud, keepVisuals), version)
+        var asked = keepMine();
+        KothCommunityConfigs.preview(gui.settings, code, asked, version)
             .whenComplete((plan, failure) -> later(() -> {
                 communityImporting = null;
                 if (failure != null) { configNotice("Could not open it", KothCommunityConfigs.message(failure), false); return; }
                 communityPlan = plan;
                 planAllowRisky = false;
                 loadArmedAt = 0;
+                if (!asked.equals(keepMine())) keepChanged();
             }));
+    }
+
+    private KothCommunityConfigs.KeepMine keepMine() { return new KothCommunityConfigs.KeepMine(keepBinds, keepHud, keepVisuals); }
+
+    /** Works the open preview out again, so it installs what "Keep my" says now. */
+    private void keepChanged() {
+        if (communityPlan == null) return;
+        var next = KothCommunityConfigs.replan(gui.settings, communityPlan, keepMine());
+        // Risky modules you have not seen in the list need a new yes.
+        if (!communityPlan.risky().containsAll(next.risky())) planAllowRisky = false;
+        communityPlan = next;
     }
 
     private void installPlan(boolean load) {

@@ -41,13 +41,16 @@ public final class KothPvpCrystalRuntime implements KothPvpCrystalBinding.Polici
     }
     public void key(int value) {
         controls.initialize();
-        settings.preferences.modules.get(KothPvpCrystalModule.NAME).options.put("__Koth Bind", new com.google.gson.JsonPrimitive(value));
+        var options = settings.preferences.modules.get(KothPvpCrystalModule.NAME).options;
+        options.put("__Koth Bind", new com.google.gson.JsonPrimitive(value));
+        // A new key starts in Hold: Auto Crystal runs only while the key is held down.
+        if (value != -1) options.put("__Koth Hold", new com.google.gson.JsonPrimitive(true));
         settings.save();
     }
     public boolean hold() {
         controls.initialize();
         return settings.preferences.modules.get(KothPvpCrystalModule.NAME).options
-            .getOrDefault("__Koth Hold", new com.google.gson.JsonPrimitive(false)).getAsBoolean();
+            .getOrDefault("__Koth Hold", new com.google.gson.JsonPrimitive(true)).getAsBoolean();
     }
     public void hold(boolean value) {
         controls.initialize();

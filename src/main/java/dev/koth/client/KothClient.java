@@ -153,8 +153,11 @@ public final class KothClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         dev.koth.config.KothSafeMode.begin();
+        // Pictures are read from memory; the default writes each one to a temporary file first, on the render thread.
+        javax.imageio.ImageIO.setUseCache(false);
         KothAutoTest.init();
         settings = new KothSettings();
+        dev.koth.addon.fx.KothPortedVisuals.init();
         dev.koth.ui.menu.KothServerSwitcher.init();
         ClientTickEvents.END_CLIENT_TICK.register(client -> dev.koth.ui.menu.KothStarBoard.tick());
         // World GUI and app panel: not in the PvP edition.

@@ -69,6 +69,8 @@ public final class KothRuntimeModules {
         Map.entry("Bots",KothHud.Widget.BOTS),
         Map.entry("Blink & Fake Lag",KothHud.Widget.PACKETS),
         Map.entry("Tasks",KothHud.Widget.TASKS),
+        Map.entry("Zoom & Freelook",KothHud.Widget.ZOOM),
+        Map.entry("ESP Counts",KothHud.Widget.ESP),
         Map.entry("Status Bars",KothHud.Widget.VITALS),
         Map.entry("Resources",KothHud.Widget.RESOURCES),
         Map.entry("Nearby Players",KothHud.Widget.NEARBY),

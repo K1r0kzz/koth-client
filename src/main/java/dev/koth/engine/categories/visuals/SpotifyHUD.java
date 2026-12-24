@@ -19,13 +19,12 @@ import dev.koth.engine.render.VertexTextureFont;
 import dev.koth.engine.skylyrics.SkyLyricsSource;
 import dev.koth.engine.utils.HudFontUtils;
 import dev.koth.engine.utils.IconsPngType;
+import dev.koth.module.KothSpotifyBridge;
+import dev.koth.visuals.hud.music.media.SpotifySession;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
-import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -34,7 +33,6 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpClient.Redirect;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -153,6 +151,7 @@ public class SpotifyHUD extends Module {
          SpotifyHUD.Track snapshot = track;
          SpotifyHUD.Lyrics.Doc document = SpotifyHUD.Lyrics.getDoc(snapshot.lyricKey());
          String line = "";
+         float sung = 1.0F;
          if (document != null && document.lines().length > 0 && snapshot.playing()) {
             long position = snapshot.getMin(System.currentTimeMillis()) + 200L;
             SpotifyHUD.Lyrics.Line[] lines = document.lines();
@@ -191,6 +190,12 @@ public class SpotifyHUD extends Module {
                }
 
                line = joined.toString();
+               long end = first + 1 < lines.length ? lines[Math.min(lines.length - 1, index + 1)].start() : lines[index].end();
+               double span = dev.koth.engine.skylyrics.WorldLyricsText.singingMs(line);
+               if (end > timestamp) {
+                  span = Math.min(span, (end - timestamp) * 0.96);
+               }
+               sung = Math.clamp((float)((position - 200L - timestamp) / Math.max(1.0, span)), 0.0F, 1.0F);
             }
          }
 
@@ -200,6 +205,7 @@ public class SpotifyHUD extends Module {
             snapshot.title(),
             snapshot.playing(),
             line,
+            sung,
             settings.follow.isEnabled(),
             settings.title.isEnabled(),
             (float)settings.height.getValue(),
@@ -1650,9 +1656,7 @@ public class SpotifyHUD extends Module {
    }
 
    private static final class SpotifyDetector {
-      private static volatile Process start;
-      private static volatile boolean spotifyDetectFlag;
-      private static final String ERROR_ACTION_PREFERENCE = "$ErrorActionPreference = 'SilentlyContinue'\n[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\nAdd-Type -AssemblyName System.Runtime.WindowsRuntime\n$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]\nfunction Await($op, $type) { $t = $asTaskGeneric.MakeGenericMethod($type).Invoke($null, @($op)); $t.Wait(-1) | Out-Null; $t.Result }\n$mgrType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]\n$mgr = Await ($mgrType::RequestAsync()) $mgrType\n$sep = [char]31\nwhile ($true) {\n  try {\n    $sessions = $mgr.GetSessions()\n    $s = $sessions | Where-Object { $_.SourceAppUserModelId -like '*Spotify*' } | Select-Object -First 1\n    if (-not $s) { $s = $mgr.GetCurrentSession() }\n    if ($s) {\n      $m = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])\n      $tl = $s.GetTimelineProperties()\n      $pb = $s.GetPlaybackInfo()\n      $posMs = $tl.Position.TotalMilliseconds\n      if ([int]$pb.PlaybackStatus -eq 4) { $age = ([DateTimeOffset]::Now - $tl.LastUpdatedTime).TotalMilliseconds; if ($age -gt 0 -and $age -lt 900000) { $posMs += $age } }\n      Write-Output (\"T\" + $sep + $m.Title + $sep + $m.Artist + $sep + ([int]$tl.Position.TotalSeconds) + $sep + ([int]$tl.EndTime.TotalSeconds) + $sep + ([int]$pb.PlaybackStatus) + $sep + ([long]$posMs))\n    } else { Write-Output \"NONE\" }\n  } catch { Write-Output \"NONE\" }\n  [Console]::Out.Flush()\n  Start-Sleep -Milliseconds 350\n}\n";
+      private static volatile Thread start;
       private static volatile long timeMillis;
 
       static synchronized void updateSpotifyDetect() {
@@ -1660,115 +1664,92 @@ public class SpotifyHUD extends Module {
             long currentTimeMillis = System.currentTimeMillis();
             if (currentTimeMillis - timeMillis >= 5000L) {
                timeMillis = currentTimeMillis;
-
-               try {
-                  File tempFile = File.createTempFile("koth_spotify", ".ps1");
-                  tempFile.deleteOnExit();
-                  Files.writeString(
-                     tempFile.toPath(),
-                     "$ErrorActionPreference = 'SilentlyContinue'\n[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\nAdd-Type -AssemblyName System.Runtime.WindowsRuntime\n$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]\nfunction Await($op, $type) { $t = $asTaskGeneric.MakeGenericMethod($type).Invoke($null, @($op)); $t.Wait(-1) | Out-Null; $t.Result }\n$mgrType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]\n$mgr = Await ($mgrType::RequestAsync()) $mgrType\n$sep = [char]31\nwhile ($true) {\n  try {\n    $sessions = $mgr.GetSessions()\n    $s = $sessions | Where-Object { $_.SourceAppUserModelId -like '*Spotify*' } | Select-Object -First 1\n    if (-not $s) { $s = $mgr.GetCurrentSession() }\n    if ($s) {\n      $m = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])\n      $tl = $s.GetTimelineProperties()\n      $pb = $s.GetPlaybackInfo()\n      $posMs = $tl.Position.TotalMilliseconds\n      if ([int]$pb.PlaybackStatus -eq 4) { $age = ([DateTimeOffset]::Now - $tl.LastUpdatedTime).TotalMilliseconds; if ($age -gt 0 -and $age -lt 900000) { $posMs += $age } }\n      Write-Output (\"T\" + $sep + $m.Title + $sep + $m.Artist + $sep + ([int]$tl.Position.TotalSeconds) + $sep + ([int]$tl.EndTime.TotalSeconds) + $sep + ([int]$pb.PlaybackStatus) + $sep + ([long]$posMs))\n    } else { Write-Output \"NONE\" }\n  } catch { Write-Output \"NONE\" }\n  [Console]::Out.Flush()\n  Start-Sleep -Milliseconds 350\n}\n"
-                  );
-                  Process process = new ProcessBuilder(
-                        "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", tempFile.getAbsolutePath()
-                     )
-                     .start();
-                  start = process;
-                  Thread thread = new Thread(() -> handleNoneUtf(process), "koth-spotify-detect");
-                  thread.setDaemon(true);
-                  thread.start();
-                  if (!spotifyDetectFlag) {
-                     spotifyDetectFlag = true;
-                     Runtime.getRuntime().addShutdownHook(new Thread(SpotifyHUD.SpotifyDetector::updateStart));
-                  }
-               } catch (Exception var5) {
-               }
+               Thread thread = new Thread(SpotifyHUD.SpotifyDetector::handleNoneUtf, "koth-spotify-detect");
+               thread.setDaemon(true);
+               start = thread;
+               thread.start();
             }
          }
       }
 
       static synchronized void updateStart() {
-         Process start2 = start;
+         Thread start2 = start;
          start = null;
          if (start2 != null) {
-            start2.destroyForcibly();
+            start2.interrupt();
          }
       }
 
-      private static void handleNoneUtf(Process process) {
+      /** Asks Windows' media controls for the song every 350 ms, until this thread is no longer the current one. */
+      private static void handleNoneUtf() {
          String noneUtfText = null;
          String referenceAtomicText2 = null;
          String noneUtfText3 = null;
          String moneyEnoughText = null;
          int noneUtfValue = 0;
          int noneUtfCounter = 0;
+         SpotifySession spotifySession = new SpotifySession();
 
-         String readLine5;
-         try (BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-            while ((readLine5 = bufferedReader.readLine()) != null) {
-               if (!readLine5.isEmpty() && !readLine5.startsWith("NONE")) {
-                  String[] split = readLine5.split("\u001f", -1);
-                  if (split.length >= 6 && "T".equals(split[0])) {
-                     String songText = split[1];
-                     String referenceAtomicText = split[2];
-                     int maxParseInt = Math.max(1, getParseInt(split[4]));
-                     boolean noneUtfFlag = getParseInt(split[5]) == 4;
-                     long noneUtfLimit = split.length >= 7 ? getTime(split[6], -1L) : -1L;
-                     SpotifyHUD.handleReferenceAtomic(referenceAtomicText, songText);
-                     if (maxParseInt <= 1) {
-                        if (++noneUtfCounter < 4) {
-                           SpotifyHUD.handleTrackSong(songText, referenceAtomicText, noneUtfFlag);
-                           continue;
-                        }
-                     } else {
-                        noneUtfCounter = 0;
-                     }
+         try {
+            for (; start == Thread.currentThread(); Thread.sleep(350L)) {
+               SpotifySession.State state = null;
 
-                     long noneUtfValue2 = noneUtfLimit >= 0L ? noneUtfLimit : getParseInt(split[3]) * 1000L;
-                     boolean noneUtfFlag2 = !songText.equals(noneUtfText) || !referenceAtomicText.equals(referenceAtomicText2);
-                     if (!noneUtfFlag2
-                        || maxParseInt <= 1
-                        || maxParseInt != noneUtfValue
-                        || noneUtfValue2 <= 3000L
-                        || songText.equals(noneUtfText3) && referenceAtomicText.equals(moneyEnoughText)) {
-                        noneUtfText3 = null;
-                        moneyEnoughText = null;
-                        if (noneUtfLimit >= 0L) {
-                           SpotifyHUD.handleTrackSong(songText, referenceAtomicText, noneUtfLimit, maxParseInt, noneUtfFlag, 900L);
-                        } else {
-                           SpotifyHUD.handle(songText, referenceAtomicText, getParseInt(split[3]), maxParseInt, noneUtfFlag);
-                        }
+               try {
+                  state = spotifySession.state();
+               } catch (IOException var20) {
+               }
 
-                        if (maxParseInt > 1) {
-                           noneUtfText = songText;
-                           referenceAtomicText2 = referenceAtomicText;
-                           noneUtfValue = maxParseInt;
-                           SpotifyHUD.Lyrics.handleDocLines(referenceAtomicText, songText, maxParseInt);
-                        }
-                     } else {
-                        noneUtfText3 = songText;
-                        moneyEnoughText = referenceAtomicText;
+               KothSpotifyBridge.observe(state != null);
+               if (state != null) {
+                  String songText = state.title();
+                  String referenceAtomicText = state.artist();
+                  int maxParseInt = Math.max(1, state.endSec());
+                  boolean noneUtfFlag = state.playing();
+                  long noneUtfLimit = state.positionMs();
+                  SpotifyHUD.handleReferenceAtomic(referenceAtomicText, songText);
+                  if (maxParseInt <= 1) {
+                     if (++noneUtfCounter < 4) {
                         SpotifyHUD.handleTrackSong(songText, referenceAtomicText, noneUtfFlag);
+                        continue;
                      }
+                  } else {
+                     noneUtfCounter = 0;
+                  }
+
+                  long noneUtfValue2 = noneUtfLimit >= 0L ? noneUtfLimit : state.positionSec() * 1000L;
+                  boolean noneUtfFlag2 = !songText.equals(noneUtfText) || !referenceAtomicText.equals(referenceAtomicText2);
+                  if (!noneUtfFlag2
+                     || maxParseInt <= 1
+                     || maxParseInt != noneUtfValue
+                     || noneUtfValue2 <= 3000L
+                     || songText.equals(noneUtfText3) && referenceAtomicText.equals(moneyEnoughText)) {
+                     noneUtfText3 = null;
+                     moneyEnoughText = null;
+                     if (noneUtfLimit >= 0L) {
+                        SpotifyHUD.handleTrackSong(songText, referenceAtomicText, noneUtfLimit, maxParseInt, noneUtfFlag, 900L);
+                     } else {
+                        SpotifyHUD.handle(songText, referenceAtomicText, state.positionSec(), maxParseInt, noneUtfFlag);
+                     }
+
+                     if (maxParseInt > 1) {
+                        noneUtfText = songText;
+                        referenceAtomicText2 = referenceAtomicText;
+                        noneUtfValue = maxParseInt;
+                        SpotifyHUD.Lyrics.handleDocLines(referenceAtomicText, songText, maxParseInt);
+                     }
+                  } else {
+                     noneUtfText3 = songText;
+                     moneyEnoughText = referenceAtomicText;
+                     SpotifyHUD.handleTrackSong(songText, referenceAtomicText, noneUtfFlag);
                   }
                }
             }
-         } catch (Exception var21) {
-         }
-      }
-
-      private static long getTime(String spotifyDetectorText, long spotifyDetectorValue) {
-         try {
-            return Long.parseLong(spotifyDetectorText.trim());
-         } catch (Exception var4) {
-            return spotifyDetectorValue;
-         }
-      }
-
-      private static int getParseInt(String intText) {
-         try {
-            return Integer.parseInt(intText.trim());
-         } catch (Exception var2) {
-            return 0;
+         } catch (InterruptedException | RuntimeException var21) {
+         } finally {
+            spotifySession.close();
+            if (start == null) {
+               KothSpotifyBridge.observe(false);
+            }
          }
       }
    }

@@ -107,13 +107,16 @@ public final class Port {
     public static void tickHead() {
         sync();
         Rotations.tickHead();
+        Rotations.hold(false);
         Hotbar.tick();
         if (!ready()) return;
+        Loot.watch();
         // chat-v4 EventPreTick order: RotationManager HIGHEST, modules, RotationManager LOWEST, LOWEST modules (SilentAura).
         dev.koth.simon.rotation.RotationManager.INSTANCE.onTickHighest();
         each(PortModule::onTickHead);
         dev.koth.simon.rotation.RotationManager.INSTANCE.onTick();
         each(PortModule::onTickHeadLowest);
+        Rotations.hold(dev.koth.module.mace.AutoMace.hitsThisTick());
     }
     public static void tick() {
         if (!ready()) return;
@@ -125,6 +128,9 @@ public final class Port {
     }
     public static boolean attackKey() {
         if (!ready()) return false;
+        // Attack after a use in one tick is out of order (Grim PacketOrderI), so this one tick has none.
+        if (dev.koth.combatengine.client.modules.impl.utility.PearlCatch.threwThisTick()
+            || dev.koth.module.combat.KothPvpAnchor.clickedThisTick()) return true;
         syntheticAttack = dev.koth.simon.input.AttackKeyController.takeSyntheticPress();
         try { return any(PortModule::onAttackKey); } finally { syntheticAttack = false; }
     }
@@ -147,7 +153,8 @@ public final class Port {
         float[] managed = silentAim.onMotionUpdate(mc.player, yaw, pitch);
         if (silent) motion.set(managed[0], managed[1]);
         each(module -> module.onMotion(motion));
-        Rotations.motion(motion);
+        if (!Rotations.held()) Rotations.motion(motion);
+        else if (motion.yaw != managed[0] || motion.pitch != managed[1]) motion.set(managed[0], managed[1]);
         silentAim.onMotionSent(mc.player, motion.yaw, motion.pitch);
         return motion;
     }
@@ -177,8 +184,10 @@ public final class Port {
             if (any(module -> module.onPacketOut(packet))) return null;
             Anchors.packetOut(packet);
             Packet<?> out = Rotations.outbound(packet);
+            // Rotations also has the last word on the movement packet (motionPre), so its use-item rotation stays.
+            if (out != packet) return out;
             // chat-v4 RotationManager.onPacketSend (LOWEST): use-item packet carries the managed rotation
-            return out == null ? null : dev.koth.simon.rotation.RotationManager.INSTANCE.onPacketSend(out);
+            return dev.koth.simon.rotation.RotationManager.INSTANCE.onPacketSend(out);
         } finally { dispatching = false; }
     }
     public static void join() { dev.koth.simon.rotation.RotationManager.INSTANCE.reset(); Targets.join(); Rotations.joined(); Hotbar.reset(); if (host != null) { sync(); each(PortModule::onJoin); } }

@@ -336,6 +336,7 @@ public final class KothDashboard extends DashboardHudEditor {
     protected void drawCompactNavigation(Box window) {
         paint.panel(graphics, window.x + 1, window.y + 1, window.w - 2, 102, 12, glassSurface(), base, 0, 130);
         graphics.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, window.x + 14, window.y + 8, 0, 0, 30, 30, 128, 128, 128, 128);
+        dev.koth.ui.KothFestiveLogo.hat(graphics, window.x + 14, window.y + 8, 30, 1);
         text("KOTH", window.x + 52, window.y + 10, 22, INK, true);
         dragHandle(new Box(window.x + 1, window.y + 1, window.w - 2, 38));
         toolStrip(new Box(window.x + 14, window.y + 41, window.w - 28, 27), VIEWS, view, true);
@@ -522,6 +523,7 @@ public final class KothDashboard extends DashboardHudEditor {
         boolean motion = settings.preferences.motion;
         // The mark and the word, still and crisp: no glow discs, shimmer, drop shadow or sweeping underline.
         graphics.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, x + 4, top + 20, 0, 0, 34, 34, 128, 128, 128, 128);
+        dev.koth.ui.KothFestiveLogo.hat(graphics, x + 4, top + 20, 34, 1);
         int cursor = x + 47;
         String word = "KOTH";
         for (int i = 0; i < word.length(); i++) {

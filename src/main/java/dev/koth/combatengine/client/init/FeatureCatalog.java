@@ -24,7 +24,6 @@ import dev.koth.combatengine.client.modules.impl.combat.TriggerBot;
 import dev.koth.combatengine.client.modules.impl.combat.XBow;
 import dev.koth.combatengine.client.modules.impl.internals.Prevent;
 import dev.koth.combatengine.client.modules.impl.internals.Protect;
-import dev.koth.combatengine.client.modules.impl.internals.SelfDestruct;
 import dev.koth.combatengine.client.modules.impl.internals.Transactions;
 import dev.koth.combatengine.client.modules.impl.movement.AutoWalk;
 import dev.koth.combatengine.client.modules.impl.movement.DiveBomb;
@@ -85,6 +84,7 @@ import dev.koth.combatengine.client.modules.impl.utility.PearlGrapple;
 import dev.koth.combatengine.client.modules.impl.utility.PotRefill;
 import dev.koth.combatengine.client.modules.impl.utility.Replenish;
 import dev.koth.combatengine.client.modules.impl.utility.SmartPot;
+import dev.koth.combatengine.client.modules.impl.utility.Surround;
 import dev.koth.combatengine.client.modules.impl.utility.TotemHand;
 import dev.koth.combatengine.client.modules.impl.world.AttributeMine;
 import dev.koth.combatengine.client.modules.impl.world.AutoTool;
@@ -115,7 +115,6 @@ public final class FeatureCatalog {
          new FeatureDefinition("Trajectories", ModuleCategory.RENDER, Trajectories::new, Module -> FeatureDefaults.initialize((Trajectories)Module)),
          new FeatureDefinition("Targets", ModuleCategory.INTERNALS, Targets::new, Module -> FeatureDefaults.initialize((Targets)Module)),
          new FeatureDefinition("Multi Use", ModuleCategory.UTILITY, MultiUse::new, Module -> FeatureDefaults.initialize((MultiUse)Module)),
-         new FeatureDefinition("Self Destruct", ModuleCategory.INTERNALS, SelfDestruct::new, Module -> FeatureDefaults.initialize((SelfDestruct)Module)),
          new FeatureDefinition("Potion Effects", ModuleCategory.RENDER, PotionEffects::new, Module -> FeatureDefaults.initialize((PotionEffects)Module)),
          new FeatureDefinition("Prevent", ModuleCategory.INTERNALS, Prevent::new, Module -> FeatureDefaults.initialize((Prevent)Module)),
          new FeatureDefinition("Shield Breaker", ModuleCategory.COMBAT, ShieldBreaker::new, Module -> FeatureDefaults.initialize((ShieldBreaker)Module)),
@@ -158,6 +157,7 @@ public final class FeatureCatalog {
          new FeatureDefinition("Totem Hand", ModuleCategory.UTILITY, TotemHand::new, Module -> FeatureDefaults.initialize((TotemHand)Module)),
          new FeatureDefinition("Aim Assist", ModuleCategory.COMBAT, AimAssist::new, Module -> FeatureDefaults.initialize((AimAssist)Module)),
          new FeatureDefinition("Auto Trap", ModuleCategory.UTILITY, AutoTrap::new, Module -> FeatureDefaults.initialize((AutoTrap)Module)),
+         new FeatureDefinition("Surround", ModuleCategory.UTILITY, Surround::new, Module -> FeatureDefaults.initialize((Surround)Module)),
          new FeatureDefinition("Auto Clicker", ModuleCategory.COMBAT, AutoClicker::new, Module -> FeatureDefaults.initialize((AutoClicker)Module)),
          new FeatureDefinition("Info Bar", ModuleCategory.RENDER, InfoBar::new, Module -> FeatureDefaults.initialize((InfoBar)Module)),
          new FeatureDefinition("Jump Reset", ModuleCategory.MOVEMENT, JumpReset::new, Module -> FeatureDefaults.initialize((JumpReset)Module)),

@@ -113,8 +113,12 @@ final class PvpSidebar {
         gui.softGlow(lx + LOGO / 2, ly + LOGO / 2 + 2, LOGO * 2, badgeFill, 60);
         gui.plate(new DashboardBase.Box(lx, ly, LOGO, LOGO), 9, badgeFill, badgeFill, DashboardBase.alpha(0xFFFFFFFF, .16f));
         int mark = 20, inset = (LOGO - mark) / 2;
-        gui.graphics.drawTexture(RenderPipelines.GUI_TEXTURED, DashboardBase.LOGO, lx + inset, ly + inset, 0, 0, mark, mark,
+        // With the Christmas hat the mark moves a little down and right, so the hat sits inside the badge.
+        int nudge = dev.koth.ui.KothFestiveLogo.season() ? 2 : 0;
+        int markX = lx + inset + nudge / 2, markY = ly + inset + nudge;
+        gui.graphics.drawTexture(RenderPipelines.GUI_TEXTURED, DashboardBase.LOGO, markX, markY, 0, 0, mark, mark,
             128, 128, 128, 128, gui.faded(PvpTheme.onAccent(badgeFill)));
+        dev.koth.ui.KothFestiveLogo.hat(gui.graphics, markX, markY, mark, gui.fade);
 
         if (labels > .01f) {
             int tx = box.x + TEXT_X - slide(labels);

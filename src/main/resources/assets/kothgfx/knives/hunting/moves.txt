@@ -1,0 +1,405 @@
+# Hunting knife: first-person moves (dev.koth.visuals.knives.motion.Moves). Lengths in blocks, turns in degrees.
+# The model (blocks): the pin at the origin, the handle out to -X, the blade out to +X with its edge to +Y; +Z out of its
+# flat. The blade folds in about the pin by j0 (0 open, 175 shut, the edge leading into the handle).
+
+fist 0.46 -0.44 -0.95
+forearm 12 28
+twist 0
+reach 0.9
+look 62 20 15
+axes 1 0 0  0 0 1
+hold -0.24 0 0
+scale 1.0
+spin -0.24 0 0
+tumble -0.1 0 0
+roll 0 0 0
+spring 7.5 0.62
+elbow 0.45 0.35 0.45 4.5 0.8
+assembly folding 3 2
+rest j0 0
+
+pose shut j0 175
+# held up to look at: side A upright and leaning away, side B square to you and leaning left (the knife rolled over)
+pose sidea x 0.03 y 0.2 z -0.02 tw 31 fx 12 ck -41
+pose sideb x 0.0 y 0.16 z -0.02 tw -15 fx 24 ck -45 rl -180
+
+# ------------------------------------------------------------------------------------------------ draws
+
+clip flick draw 1.1 label Flick open
+0     y -0.52 x 0.08 tw -20 fx 20 @shut
+0.14  y -0.12 tw -10 fx 10 j0 175
+0.26  y -0.02 fx 28 tw -4
+0.31  fx -16 j0 130
+0.36  j0 0 fx -14
+0.44  fx 5 y 0.035
+0.60  y 0.015 fx 2 tw 0
+0.85  y 0.003 fx 0
+sound 0.02 hunt_draw 0.8 1
+sound 0.30 hunt_swing 0.55 1.15
+sound 0.36 hunt_lock 1 1
+
+clip thumb draw 1.5 label Thumb open
+0     y -0.5 x 0.05 tw 30 fx 10 @shut
+0.16  y -0.06 x 0.02 tw 40 fx 6 ck -10 j0 175
+0.36  j0 168
+0.44  j0 150
+0.70  j0 40
+0.78  j0 0 tw 36
+0.90  tw 30 y -0.03
+1.10  y 0.01 tw 6 ck -2
+1.30  y 0.002 tw 0 ck 0 fx 0
+sound 0.02 hunt_draw 0.75 0.97
+sound 0.44 hunt_tick 0.6 1
+sound 0.78 hunt_lock 1 1.03
+
+clip spinopen draw 1.5 rare label Spin open
+0     y -0.52 x 0.06 tw -10 fx 16 @shut sp 0
+0.14  y -0.1 tw -6 fx 8 j0 175
+0.26  y -0.01 x 0.01 tw 10 fx 6 sp 0
+0.36  y 0.03 x -0.01 tw -12 fx -8 sp -150 j0 150
+0.48  y 0.05 tw -16 sp -330 j0 60
+0.56  y 0.04 tw -10 sp -400 j0 0
+0.68  sp -360 y 0.03 tw -4 fx -2
+0.80  y 0.012 x 0 tw -2 fx 0
+1.10  y 0.002 tw 0 fx 0
+sound 0.02 hunt_draw 0.8 1.02
+sound 0.30 hunt_swing 0.7 0.95
+sound 0.56 hunt_lock 1 1
+sound 0.68 hunt_catch 0.6 1
+
+# ------------------------------------------------------------------------------------------------ inspects
+
+clip tossdraw draw 1.7 rare label Toss open
+0     y -0.52 x 0.08 tw -20 fx 20 @shut
+0.14  y -0.14 x 0.04 tw -10 fx 12 j0 175
+0.28  y -0.03 x 0.02 z 0.02 tw -6 fx 26
+0.40  y 0.12 x -0.02 z -0.02 tw 6 fx -20 j0 175
+0.50  y 0.16 x -0.03 tw 10 fx -24
+0.56  j0 150
+0.68  y 0.10 x -0.05 tw 14 fx -10 j0 0
+0.88  y 0.13 x -0.05 tw 10 fx -6
+1.00  y 0.04 x -0.04 z 0 tw 2 fx 12
+1.18  y 0.06 x -0.02 tw -2 fx 0
+1.45  y 0.003 x 0 tw 0 fx 0
+fly 0.40 0.90 0.42 sp 2
+sound 0.02 hunt_draw 0.8 1
+sound 0.38 hunt_toss 0.8 1.02
+sound 0.68 hunt_lock 0.8 1.05
+sound 0.90 hunt_catch 1 0.98
+
+clip look inspect 5.6 label Look over
+0.30  y 0.05 tw 12 fx 2
+0.95  @sidea
+1.10  @sidea y 0.205 tw 29
+1.75  @sidea y 0.195 tw 33 ck -40
+2.75  @sideb
+2.95  @sideb y 0.165 tw -13
+3.30  @sideb tw -16 fx 23
+4.10  @sidea
+4.40  @sidea y 0.205 tw 30
+5.00  @sidea tw 33 ck -42
+5.40  y 0.02 tw 4 fx 0 ck -2 rl 0
+sound 2.10 hunt_slide 0.35 1
+sound 3.85 hunt_slide 0.3 1.05
+
+clip mechanism inspect 4.6 label Mechanism
+0.30  y 0.06 x 0.01 tw 30 fx 4 ck -10 j0 0
+0.50  y 0.08 tw 40 ck -14
+0.62  j0 0
+0.70  j0 12
+1.20  j0 95
+1.50  j0 100
+1.90  j0 160
+2.00  j0 175 y 0.07
+2.40  j0 175 y 0.075 tw 44
+2.56  fx 26 j0 175
+2.62  fx -18 j0 120
+2.68  j0 0 fx -14
+2.80  fx 4 y 0.08
+3.20  tw 42 ck -14 y 0.082
+3.70  y 0.07 tw 36
+4.20  y 0.005 tw 0 ck 0 fx 0
+sound 0.66 hunt_unlock 0.9 1
+sound 1.96 hunt_close 0.9 1
+sound 2.60 hunt_swing 0.55 1.15
+sound 2.68 hunt_lock 1 1
+
+# flipped half round in the air into an ice-pick grip, held up to show, a stab down, and flipped back
+clip reverse inspect 3.5 label Reverse grip
+0.20  y -0.06 x 0.01 z 0.02 tw -8 fx 16 ck 0 sp 0
+0.34  y 0.09 x -0.02 z -0.01 tw 6 fx -14 ck -10 sp 0
+0.62  x -0.100 y 0.230 z 0.000 tw 10 fx 4 ck -95 sp 180
+0.72  x -0.100 y 0.200 z 0.000 tw 10 fx 8 ck -99
+0.95  x -0.100 y 0.240 z -0.020 tw 10 fx 4 ck -105
+1.14  x -0.095 y 0.260 z 0.000 tw 10 fx 0 ck -101
+1.28  x -0.130 y 0.160 z -0.180 tw 10 fx 10 ck -117
+1.42  x -0.105 y 0.220 z -0.050 tw 10 fx 4 ck -109
+1.85  x -0.100 y 0.240 z -0.020 tw 10 fx 4 ck -105
+2.04  x -0.095 y 0.18 z 0.01 tw 10 fx 10 ck -102 sp 180
+2.18  x -0.08 y 0.27 z -0.02 tw 8 fx -4 ck -88 sp 180
+2.46  y 0.07 x -0.03 z 0 tw 2 fx -6 ck 0 sp 360
+2.58  y 0.01 x -0.02 tw 0 fx 8
+2.80  y 0.04 x -0.01 tw -2 fx 0
+3.25  y 0.003 x 0 tw 0 fx 0 ck 0
+fly 0.34 0.62 0.20
+fly 2.18 2.46 0.20
+sound 0.32 hunt_toss 0.6 1.12
+sound 0.62 hunt_catch 0.85 1.05
+sound 1.22 hunt_swing 0.55 1.05
+sound 2.16 hunt_toss 0.6 1.1
+sound 2.46 hunt_catch 0.9 1.02
+
+# rare: tossed up end over end, the arm reaching after it; caught by the handle, then a look at it
+clip toss inspect 3.4 rare label Toss
+0.24  y -0.09 x 0.01 z 0.035 tw -10 fx 22 ck 6 kx 0 ky 0 kz 0 sp 0 tb 0
+0.34  y -0.085 z 0.03 fx 24
+0.48  y 0.13 x -0.03 z -0.03 tw 6 fx -22 ck -4
+0.58  y 0.19 x -0.05 tw 12 fx -28 ck -2
+0.80  y 0.13 x -0.08 tw 18 fx -10 ck 0
+1.06  y 0.16 x -0.08 tw 14 fx -6
+1.20  y 0.04 x -0.06 z 0 tw 2 fx 12
+1.38  y 0.07 x -0.04 tw -2 fx 2
+1.75  @sidea
+2.65  @sidea y 0.205 tw 33
+2.95  y 0.04 x 0 tw 6 fx 0 ck -2
+3.35  y 0.003 tw 0 ck 0 fx 0
+fly 0.48 1.08 0.50 sp 2
+sound 0.46 hunt_toss 0.85 1
+sound 0.72 hunt_swing 0.4 0.9
+sound 1.08 hunt_catch 1 1
+
+# ------------------------------------------------------------------------------------------------ idles
+
+clip turn idle 1.8
+0.40  y 0.03 tw 34 fx -6 ck -10
+1.10  y 0.035 tw 38 fx -8 ck -12
+1.55  y 0.003 tw 0 fx 0 ck 0
+
+clip halfshut idle 1.4
+0.10  j0 0 tw 6
+0.30  j0 38 tw 12
+0.46  j0 42
+0.56  j0 0 tw 2
+0.66  y 0.01
+1.00  y 0.002 tw 0
+sound 0.12 hunt_unlock 0.6 1.05
+sound 0.56 hunt_lock 0.8 1.04
+
+clip roll idle 1.6
+0.12  rl 0 y 0.01 x 0 fx 0
+0.25  fx -18 y 0.03 x -0.012
+0.40  rl -180 tw -22 y 0.02 x -0.004 fx 0
+0.80  rl -180 tw -26 y 0.025 x -0.004 fx 0
+0.93  fx -18 y 0.035 x -0.014
+1.08  rl -360 tw -6 y 0.01 x 0 fx 0
+1.40  y 0.002 tw 0 fx 0
+sound 0.30 hunt_tick 0.4 1.1
+sound 1.00 hunt_tick 0.4 1.05
+
+clip flip idle 1.6
+0.18  y -0.06 x 0.01 z 0.025 tw -8 fx 18 ck 4
+0.32  y 0.10 x -0.02 z -0.02 tw 6 fx -18 ck -3
+0.40  y 0.13 x -0.03 tw 10 fx -22
+0.58  y 0.08 x -0.04 tw 12 fx -8 ck 0
+0.72  y 0.10 x -0.04 tw 9 fx -6
+0.84  y 0.02 x -0.03 z 0 tw 2 fx 10
+1.00  y 0.045 x -0.02 tw -2 fx 0
+1.35  y 0.003 x 0 tw 0 fx 0
+fly 0.32 0.74 0.28 sp 1
+sound 0.30 hunt_toss 0.7 1.08
+sound 0.74 hunt_catch 0.85 1.04
+
+clip snapopen idle 1.9
+0.12  y 0.02 tw 10 fx -4 j0 0
+0.40  y 0.03 tw 20 fx -8 j0 175
+0.58  y 0.025 tw 16 j0 175
+0.74  y -0.01 x 0.01 tw 4 fx 26 j0 175
+0.80  fx -16 j0 130
+0.85  j0 0 fx -14 y 0.02
+0.93  fx 5 y 0.035 tw 2 x 0
+1.10  y 0.015 fx 2 tw 0
+1.45  y 0.003 fx 0
+sound 0.14 hunt_unlock 0.7 1.02
+sound 0.40 hunt_close 0.8 1
+sound 0.79 hunt_swing 0.5 1.15
+sound 0.85 hunt_lock 1 1.02
+
+# ------------------------------------------------------------------------------------------------ as you walk
+
+# Tricks as you walk: each begins as a foot comes down (a step takes about 0.39 s at a walk), so its beats fall with
+# your steps; your arm keeps its swing as you walk while the wrist works the trick, and a toss flies its own arc.
+
+# held out to look at as you walk: the arm out in front, side A, then rolled over to side B
+pose wsidea x -0.17 y 0.27 z 0.03 tw 16 fx -6 ck -36 rl 0
+pose wsideb x -0.19 y 0.24 z 0.03 tw 1 fx -5 ck -34 rl -180
+clip wflip walk 1.75
+0.12  y -0.05 x 0.01 z 0.02 tw -8 fx 16 ck 4
+0.30  y 0.11 x -0.025 z -0.025 tw 6 fx -18 ck -3
+0.38  y 0.14 x -0.035 tw 10 fx -22
+0.56  y 0.10 x -0.045 tw 12 fx -8 ck 0
+0.68  y 0.12 x -0.045 tw 9 fx -6
+0.78  y 0.035 x -0.035 z 0 tw 2 fx 10
+0.94  y 0.05 x -0.02 tw -2 fx 0
+1.40  y 0.003 x 0 z 0 tw 0 fx 0
+fly 0.30 0.78 0.30 sp 1
+sound 0.28 hunt_toss 0.7 1.08
+sound 0.78 hunt_catch 0.85 1.04
+clip wtoss walk 2.5
+0.16  y -0.08 x 0.015 z 0.03 tw -10 fx 22 ck 6
+0.30  y -0.075 z 0.028 fx 24
+0.42  y 0.15 x -0.035 z -0.04 tw 8 fx -24 ck -4
+0.52  y 0.22 x -0.055 z -0.05 tw 14 fx -30 ck -2
+0.76  y 0.16 x -0.08 z -0.04 tw 18 fx -12 ck 0
+0.98  y 0.20 x -0.085 z -0.05 tw 14 fx -8
+1.12  y 0.08 x -0.07 z -0.015 tw 4 fx 10
+1.28  y 0.03 x -0.045 z 0.01 tw -2 fx 6
+1.46  y 0.07 x -0.03 z 0 tw -4 fx 0
+1.95  y 0.003 x 0 tw 0 fx 0 ck 0
+fly 0.42 1.12 0.52 sp 2
+sound 0.40 hunt_toss 0.85 1
+sound 0.70 hunt_swing 0.35 0.9
+sound 1.12 hunt_catch 1 1
+clip wjuggle walk 2.3
+0.12  y -0.045 x 0.01 z 0.02 tw -6 fx 14 ck 3
+0.28  y 0.08 x -0.02 z -0.02 tw 6 fx -16 ck -3
+0.36  y 0.10 x -0.03 tw 8 fx -18
+0.54  y 0.07 x -0.04 tw 9 fx -6
+0.66  y 0.02 x -0.035 z 0.01 tw 2 fx 12
+0.76  y 0.01 x -0.03 tw 0 fx 14
+0.88  y 0.10 x -0.05 z -0.02 tw 10 fx -18 ck -4
+0.96  y 0.13 x -0.06 tw 12 fx -22
+1.14  y 0.09 x -0.06 tw 12 fx -8
+1.28  y 0.03 x -0.045 z 0.005 tw 2 fx 10
+1.44  y 0.05 x -0.025 tw -2 fx 0
+1.90  y 0.003 x 0 z 0 tw 0 fx 0 ck 0
+fly 0.28 0.66 0.22 sp 1
+fly 0.88 1.28 0.26 sp -1
+sound 0.26 hunt_toss 0.6 1.12
+sound 0.66 hunt_catch 0.7 1.06
+sound 0.86 hunt_toss 0.6 1.04
+sound 1.28 hunt_catch 0.85 1.02
+clip wlook walk 3.4
+0.12  y 0.025 x 0.005 tw 8 fx 3
+0.62  @wsidea
+0.82  @wsidea y 0.277 tw 13
+1.30  @wsidea y 0.266 tw 20 ck -33
+1.68  @wsideb
+1.88  @wsideb y 0.247 tw 4
+2.34  @wsideb y 0.236 tw -3 fx -2
+2.66  x -0.08 y 0.12 z 0.01 tw 4 fx 2 ck -16 rl -360
+3.20  y 0.003 x 0 z 0 tw 0 fx 0 ck 0 rl -360
+sound 0.95 hunt_slide 0.3 1
+sound 1.50 hunt_tick 0.35 1.1
+sound 2.20 hunt_slide 0.3 1.05
+clip wreverse walk 2.9
+0.16  y -0.06 x 0.01 z 0.02 tw -8 fx 16 ck 0 sp 0
+0.30  y 0.09 x -0.02 z -0.01 tw 6 fx -14 ck -10 sp 0
+0.58  x -0.100 y 0.230 z 0.000 tw 10 fx 4 ck -95 sp 180
+0.68  x -0.100 y 0.200 z 0.000 tw 10 fx 8 ck -99
+0.90  x -0.100 y 0.240 z -0.020 tw 10 fx 4 ck -105
+1.16  x -0.110 y 0.235 z -0.010 tw 18 fx 2 ck -108
+1.50  x -0.095 y 0.245 z -0.020 tw 6 fx 6 ck -102
+1.66  x -0.095 y 0.18 z 0.01 tw 10 fx 10 ck -102 sp 180
+1.80  x -0.08 y 0.27 z -0.02 tw 8 fx -4 ck -88 sp 180
+2.08  y 0.07 x -0.03 z 0 tw 2 fx -6 ck 0 sp 360
+2.20  y 0.01 x -0.02 tw 0 fx 8
+2.42  y 0.04 x -0.01 tw -2 fx 0
+2.80  y 0.003 x 0 tw 0 fx 0 ck 0
+fly 0.30 0.58 0.20
+fly 1.80 2.08 0.20
+sound 0.28 hunt_toss 0.6 1.12
+sound 0.58 hunt_catch 0.85 1.05
+sound 1.78 hunt_toss 0.6 1.1
+sound 2.08 hunt_catch 0.9 1.02
+clip wsnap walk 1.9
+0.12  y 0.02 tw 10 fx -4 j0 0
+0.38  y 0.03 tw 20 fx -8 j0 175
+0.58  y 0.025 tw 16 j0 175
+0.72  y -0.01 x 0.01 tw 4 fx 26 j0 175
+0.78  fx -16 j0 130
+0.83  j0 0 fx -14 y 0.02
+0.91  fx 5 y 0.035 tw 2 x 0
+1.08  y 0.015 fx 2 tw 0
+1.45  y 0.003 fx 0
+sound 0.14 hunt_unlock 0.7 1.02
+sound 0.38 hunt_close 0.8 1
+sound 0.77 hunt_swing 0.5 1.15
+sound 0.83 hunt_lock 1 1.02
+clip wspin walk 1.8
+0.12  y -0.01 x 0.01 tw 8 fx 6 sp 0
+0.20  x 0 y 0.03
+0.253 x 0.0108 y 0.039
+0.26  tw -10 fx -8 sp -110
+0.305 x -0.0012 y 0.0532
+0.358 x -0.0231 y 0.0474
+0.40  tw -16 sp -290
+0.41  x -0.0325 y 0.0325
+0.463 x -0.0243 y 0.0176
+0.50  tw -10 sp -375
+0.515 x -0.0038 y 0.0118
+0.568 x 0.007 y 0.026
+0.62  sp -360 tw -4 fx -2 x -0.005 y 0.035
+0.80  y 0.012 x 0 tw -2 fx 0
+1.20  y 0.002 tw 0 fx 0
+sound 0.24 hunt_swing 0.6 0.98
+sound 0.50 hunt_catch 0.6 1.02
+clip wcombo walk 3.1
+0.12  y -0.05 x 0.01 z 0.02 tw -8 fx 16 ck 4 j0 0
+0.30  y 0.11 x -0.025 z -0.025 tw 6 fx -18 ck -3
+0.38  y 0.14 x -0.035 tw 10 fx -22
+0.56  y 0.10 x -0.045 tw 12 fx -8 ck 0
+0.68  y 0.12 x -0.045 tw 9 fx -6
+0.78  y 0.035 x -0.035 z 0 tw 2 fx 10
+0.94  y 0.05 x -0.02 tw 8 fx 0 j0 0
+1.18  y 0.04 x -0.01 tw 20 fx -8 j0 175
+1.38  y 0.035 tw 16 j0 175
+1.52  y -0.01 x 0.01 tw 4 fx 26 j0 175
+1.58  fx -16 j0 130
+1.63  j0 0 fx -14 y 0.02
+1.71  fx 5 y 0.035 tw 2 x 0
+1.90  y 0.015 fx 2 tw 0
+2.40  y 0.003 x 0 z 0 tw 0 fx 0 ck 0
+fly 0.30 0.78 0.30 sp 1
+sound 0.28 hunt_toss 0.7 1.08
+sound 0.78 hunt_catch 0.85 1.04
+sound 0.96 hunt_unlock 0.65 1.04
+sound 1.18 hunt_close 0.8 1
+sound 1.57 hunt_swing 0.5 1.15
+sound 1.63 hunt_lock 1 1.02
+clip wthumb walk 1.3
+0.10  j0 0 tw 6
+0.28  j0 40 tw 12
+0.42  j0 44
+0.52  j0 0 tw 2
+0.62  y 0.01
+0.95  y 0.002 tw 0
+sound 0.12 hunt_unlock 0.55 1.06
+sound 0.52 hunt_lock 0.75 1.05
+
+# ------------------------------------------------------------------------------------------------ attacks
+
+clip forehand slash 0.46 strike 0.09 spring 11 0.7
+0.05  x 0.18 y 0.16 z 0.02 tw 30 fx 4
+0.13  x -0.40 y -0.13 z -0.14 tw -32 fx -20
+0.21  x -0.50 y -0.24 z -0.08 tw -38 fx -14
+
+clip backhand slash 0.46 strike 0.09 spring 11 0.7
+0.05  x -0.28 y 0.06 z 0.02 tw -20 fx 4
+0.13  x 0.24 y -0.06 z -0.12 tw 35 rl 60 fx -15
+0.21  x 0.32 y -0.16 z -0.06 tw 42 rl 70 fx -10
+
+clip upper slash 0.48 strike 0.10 spring 11 0.7
+0.05  x 0.10 y -0.20 z 0.03 tw 24 fx 10
+0.14  x -0.30 y 0.14 z -0.14 tw -26 fx -20 ck -8
+0.22  x -0.38 y 0.20 z -0.07 tw -30 fx -14
+
+clip thrust stab 0.55 strike 0.10 spring 10 0.7
+0.05  y -0.06 z 0.10 fx 12
+0.11  y 0.02 z -0.30 x -0.08 fx -18 ck -6
+0.30  z -0.27 x -0.07
+0.40  z -0.12
+
+clip jab quick 0.32 strike 0.07 spring 12 0.72
+0.04  z 0.05 y -0.02
+0.09  z -0.20 x -0.05 fx -10
+0.16  z -0.16 x -0.04

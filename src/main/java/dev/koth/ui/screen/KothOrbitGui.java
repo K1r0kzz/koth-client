@@ -607,6 +607,7 @@ public final class KothOrbitGui extends DropdownSettings {
             int logo = 78;
             graphics.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, -logo / 2, -logo / 2 - 8, 0, 0, logo, logo, 128, 128, 128, 128,
                 alpha(0xFFFFFFFF, fade));
+            dev.koth.ui.KothFestiveLogo.hat(graphics, -logo / 2, -logo / 2 - 8, logo, fade);
             String word = "KOTH";
             text(word, -textWidth(word, 12, true) / 2, 34, 12, alpha(INK, .78f * fade), true);
         } finally {

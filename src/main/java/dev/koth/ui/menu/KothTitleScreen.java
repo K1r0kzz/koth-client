@@ -427,6 +427,7 @@ public final class KothTitleScreen extends Screen {
         g.getMatrices().rotate(tilt);
         g.getMatrices().scale(scale, scale);
         g.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, -logo / 2, -logo / 2, 0, 0, logo, logo, 128, 128, 128, 128, alpha(0xFFFFFFFF, la));
+        dev.koth.ui.KothFestiveLogo.hat(g, -logo / 2, -logo / 2, logo, la);
         pop(g);
         pop(g);
 
