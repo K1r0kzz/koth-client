@@ -2,15 +2,38 @@
 
 A Fabric PvP and visuals client for **Minecraft 1.21.11**.
 
+- **Website:** https://kothclient.vercel.app
 - **Discord:** https://discord.gg/hvVKFmf2f
 - **Releases:** https://github.com/K1r0kzz/koth-client/releases
 
-KOTH is in beta (Beta v4, `0.3.0-beta.4`). Expect frequent releases and changes between them.
+KOTH is in beta. Expect frequent releases and changes between them.
+
+## Download
+
+The latest version is **Beta v4, the Christmas Update** (`0.3.0-beta.4`).
+
+| Edition | What you get | File |
+| --- | --- | --- |
+| **PvP** | The PvP GUI: one window with a sidebar and module cards | [Download](https://github.com/K1r0kzz/koth-client/releases/download/v0.3.0-beta.4/koth-client-fabric-0.3.0-beta.4.jar) |
+| **Dashboard** | The Dashboard, Dropdown, Orbit and World GUI | [Download](https://github.com/K1r0kzz/koth-client/releases/download/v0.3.0-beta.4/koth-client-fabric-0.3.0-beta.4-dashboard.jar) |
+
+Checksums are in the [release notes](https://github.com/K1r0kzz/koth-client/releases/tag/v0.3.0-beta.4).
+
+## New in Beta v4
+
+- **Christmas Hat:** Santa, Elf, Frost, Reindeer or Beanie, on your head.
+- **Snowy Menus:** snow falls in the menus, settles on them and drops off when they move.
+- **World Lyrics:** the lyrics of your Spotify song, standing in the world ahead of you.
+- **Surround:** one press puts a block on all four sides of your feet.
+- **Crystal Aura and Anchor Aura:** faster, with fewer ghost blocks, and they take turns. Crystal Aura also gets Auto Attack and Loot Protect.
+
+The full list is in the [changelog](CHANGELOG.md).
 
 ## Features
 
 - **300+ modules** in eight categories: Combat, Movement, Visuals, Utilities, DonutSMP, Bots, Network and Client settings.
-- **Four ways to open the GUI:**
+- **PvP GUI** (PvP edition): one window with a sidebar, module cards, a settings panel, online configs, friends and themes.
+- **Four more GUIs** (Dashboard edition):
   - **Dashboard:** the main window, with search, favorites, configs, friends, keybinds, themes and settings.
   - **Dropdown:** classic category columns.
   - **Orbit:** a radial ring.
@@ -21,18 +44,20 @@ KOTH is in beta (Beta v4, `0.3.0-beta.4`). Expect frequent releases and changes 
 
 ## Install
 
-### With the KOTH Launcher (recommended)
+### With the KOTH Launcher
 
 The KOTH Launcher is a Windows app that sets up Fabric 1.21.11 and a KOTH profile in the launcher you already use. It supports the official Minecraft Launcher, Prism Launcher and the Modrinth App; Lunar Client support is experimental. It keeps KOTH and Fabric API up to date. Download it from the releases page; its releases are tagged `launcher-v…`.
+
+The launcher still installs Beta v2. For Beta v4, install by hand.
 
 ### By hand
 
 1. Install the [Fabric Loader](https://fabricmc.net/use/) 0.19.5 or newer for Minecraft 1.21.11.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 in your `mods` folder.
-3. Download `koth-client-fabric-<version>.jar` (the PvP edition) from the releases page and put it in the same `mods` folder. The `-dashboard` jar next to it is the edition with the Dashboard and the World GUI.
+3. Download one of the two [editions](#download) and put it in the same `mods` folder.
 4. Start the game with Java 21 or newer.
 
-Keep only one KOTH jar in `mods`. Two copies load as the same mod, and the older one can win.
+Keep only one KOTH jar in `mods`. Delete the old one when you update.
 
 ## Keys
 
@@ -52,10 +77,13 @@ To turn on **World GUI**, tick **Settings → World GUI**. You can also open **S
 You need Windows and a JDK 21 or newer. The repository uses `gradlew.bat`.
 
 ```powershell
-.\gradlew.bat build
+.\gradlew.bat buildPvp
 ```
 
-The jar to use is `build/libs/koth-client-fabric-<version>-koth-gui.jar`. It contains both module engines from `libs/`. The plain `koth-client-fabric-<version>.jar` next to it does not.
+This writes both editions to `build/libs`:
+
+- `koth-client-fabric-<version>-pvp.jar`: the PvP edition
+- `koth-client-fabric-<version>.jar`: the Dashboard edition
 
 ### Developer runs
 
